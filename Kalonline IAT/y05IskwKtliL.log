@@ -1,0 +1,3 @@
+Failed to get Kernel32.GetPrivateProfileStringA, XTrap Bypass won't work!
+Failed to get USER32.CreateWindowExA, XTrap Bypass won't work!
+Failed to get USER32.SendMessageA, XTrap Bypass won't work!

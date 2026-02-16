@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="CPP">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Headers">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="d3d9.cpp">
+      <Filter>CPP</Filter>
+    </ClCompile>
+    <ClCompile Include="Log.cpp">
+      <Filter>CPP</Filter>
+    </ClCompile>
+    <ClCompile Include="FakeDirect3D9.cpp">
+      <Filter>CPP</Filter>
+    </ClCompile>
+    <ClCompile Include="FakeDirect3DDevice9.cpp">
+      <Filter>CPP</Filter>
+    </ClCompile>
+    <ClCompile Include="StackWalker.cpp">
+      <Filter>CPP</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Log.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="FakeDirect3D9.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="FakeDirect3DDevice9.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="ntdll.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="StackWalker.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="x86_instruction_length.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="SimpleIni.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="sion.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="XorString.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="d3d9.def">
+      <Filter>CPP</Filter>
+    </None>
+    <None Include="..\StartStub.dll" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1007 @@
+﻿  FakeDirect3D9.cpp
+  FakeDirect3DDevice9.cpp
+  Log.cpp
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\XorString.h(87,21): warning C4244: 'return': conversion from 'uint64_t' to 'unsigned char', possible loss of data
+  (compiling source file 'Log.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(30,4): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(32,4): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(54,3): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(60,4): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(62,3): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(66,5): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(69,3): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(53,3): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(57,5): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(59,5): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(65,5): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+  d3d9.cpp
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(66,9): warning C4005: 'STATUS_WAIT_0': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2611,9):
+      see previous definition of 'STATUS_WAIT_0'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(227,9): warning C4005: 'STATUS_ABANDONED_WAIT_0': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2612,9):
+      see previous definition of 'STATUS_ABANDONED_WAIT_0'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(250,9): warning C4005: 'STATUS_USER_APC': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2613,9):
+      see previous definition of 'STATUS_USER_APC'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(286,9): warning C4005: 'STATUS_TIMEOUT': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2614,9):
+      see previous definition of 'STATUS_TIMEOUT'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(295,9): warning C4005: 'STATUS_PENDING': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2615,9):
+      see previous definition of 'STATUS_PENDING'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(751,9): warning C4005: 'DBG_EXCEPTION_HANDLED': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2616,9):
+      see previous definition of 'DBG_EXCEPTION_HANDLED'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(760,9): warning C4005: 'DBG_CONTINUE': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2617,9):
+      see previous definition of 'DBG_CONTINUE'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(835,9): warning C4005: 'STATUS_SEGMENT_NOTIFICATION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2618,9):
+      see previous definition of 'STATUS_SEGMENT_NOTIFICATION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(998,9): warning C4005: 'STATUS_FATAL_APP_EXIT': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2619,9):
+      see previous definition of 'STATUS_FATAL_APP_EXIT'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1345,9): warning C4005: 'DBG_REPLY_LATER': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2620,9):
+      see previous definition of 'DBG_REPLY_LATER'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1363,9): warning C4005: 'DBG_TERMINATE_THREAD': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2621,9):
+      see previous definition of 'DBG_TERMINATE_THREAD'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1372,9): warning C4005: 'DBG_TERMINATE_PROCESS': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2622,9):
+      see previous definition of 'DBG_TERMINATE_PROCESS'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1381,9): warning C4005: 'DBG_CONTROL_C': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2623,9):
+      see previous definition of 'DBG_CONTROL_C'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1390,9): warning C4005: 'DBG_PRINTEXCEPTION_C': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2624,9):
+      see previous definition of 'DBG_PRINTEXCEPTION_C'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1399,9): warning C4005: 'DBG_RIPEXCEPTION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2625,9):
+      see previous definition of 'DBG_RIPEXCEPTION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1408,9): warning C4005: 'DBG_CONTROL_BREAK': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2626,9):
+      see previous definition of 'DBG_CONTROL_BREAK'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1417,9): warning C4005: 'DBG_COMMAND_EXCEPTION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2627,9):
+      see previous definition of 'DBG_COMMAND_EXCEPTION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1426,9): warning C4005: 'DBG_PRINTEXCEPTION_WIDE_C': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2628,9):
+      see previous definition of 'DBG_PRINTEXCEPTION_WIDE_C'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1458,9): warning C4005: 'STATUS_GUARD_PAGE_VIOLATION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2629,9):
+      see previous definition of 'STATUS_GUARD_PAGE_VIOLATION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1469,9): warning C4005: 'STATUS_DATATYPE_MISALIGNMENT': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2630,9):
+      see previous definition of 'STATUS_DATATYPE_MISALIGNMENT'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1480,9): warning C4005: 'STATUS_BREAKPOINT': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2631,9):
+      see previous definition of 'STATUS_BREAKPOINT'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1491,9): warning C4005: 'STATUS_SINGLE_STEP': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2632,9):
+      see previous definition of 'STATUS_SINGLE_STEP'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1794,9): warning C4005: 'STATUS_LONGJUMP': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2633,9):
+      see previous definition of 'STATUS_LONGJUMP'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1821,9): warning C4005: 'STATUS_UNWIND_CONSOLIDATE': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2634,9):
+      see previous definition of 'STATUS_UNWIND_CONSOLIDATE'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(1945,9): warning C4005: 'DBG_EXCEPTION_NOT_HANDLED': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2635,9):
+      see previous definition of 'DBG_EXCEPTION_NOT_HANDLED'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(2112,9): warning C4005: 'STATUS_ACCESS_VIOLATION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2636,9):
+      see previous definition of 'STATUS_ACCESS_VIOLATION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(2121,9): warning C4005: 'STATUS_IN_PAGE_ERROR': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2637,9):
+      see previous definition of 'STATUS_IN_PAGE_ERROR'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(2139,9): warning C4005: 'STATUS_INVALID_HANDLE': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2638,9):
+      see previous definition of 'STATUS_INVALID_HANDLE'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(2184,9): warning C4005: 'STATUS_INVALID_PARAMETER': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2639,9):
+      see previous definition of 'STATUS_INVALID_PARAMETER'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(2284,9): warning C4005: 'STATUS_NO_MEMORY': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2640,9):
+      see previous definition of 'STATUS_NO_MEMORY'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(2341,9): warning C4005: 'STATUS_ILLEGAL_INSTRUCTION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2641,9):
+      see previous definition of 'STATUS_ILLEGAL_INSTRUCTION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(2422,9): warning C4005: 'STATUS_NONCONTINUABLE_EXCEPTION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2642,9):
+      see previous definition of 'STATUS_NONCONTINUABLE_EXCEPTION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(2431,9): warning C4005: 'STATUS_INVALID_DISPOSITION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2643,9):
+      see previous definition of 'STATUS_INVALID_DISPOSITION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3364,9): warning C4005: 'STATUS_ARRAY_BOUNDS_EXCEEDED': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2644,9):
+      see previous definition of 'STATUS_ARRAY_BOUNDS_EXCEEDED'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3374,9): warning C4005: 'STATUS_FLOAT_DENORMAL_OPERAND': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2645,9):
+      see previous definition of 'STATUS_FLOAT_DENORMAL_OPERAND'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3384,9): warning C4005: 'STATUS_FLOAT_DIVIDE_BY_ZERO': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2646,9):
+      see previous definition of 'STATUS_FLOAT_DIVIDE_BY_ZERO'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3394,9): warning C4005: 'STATUS_FLOAT_INEXACT_RESULT': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2647,9):
+      see previous definition of 'STATUS_FLOAT_INEXACT_RESULT'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3404,9): warning C4005: 'STATUS_FLOAT_INVALID_OPERATION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2648,9):
+      see previous definition of 'STATUS_FLOAT_INVALID_OPERATION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3414,9): warning C4005: 'STATUS_FLOAT_OVERFLOW': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2649,9):
+      see previous definition of 'STATUS_FLOAT_OVERFLOW'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3424,9): warning C4005: 'STATUS_FLOAT_STACK_CHECK': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2650,9):
+      see previous definition of 'STATUS_FLOAT_STACK_CHECK'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3434,9): warning C4005: 'STATUS_FLOAT_UNDERFLOW': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2651,9):
+      see previous definition of 'STATUS_FLOAT_UNDERFLOW'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3444,9): warning C4005: 'STATUS_INTEGER_DIVIDE_BY_ZERO': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2652,9):
+      see previous definition of 'STATUS_INTEGER_DIVIDE_BY_ZERO'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3454,9): warning C4005: 'STATUS_INTEGER_OVERFLOW': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2653,9):
+      see previous definition of 'STATUS_INTEGER_OVERFLOW'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(3464,9): warning C4005: 'STATUS_PRIVILEGED_INSTRUCTION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2654,9):
+      see previous definition of 'STATUS_PRIVILEGED_INSTRUCTION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(4410,9): warning C4005: 'STATUS_STACK_OVERFLOW': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2655,9):
+      see previous definition of 'STATUS_STACK_OVERFLOW'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(4927,9): warning C4005: 'STATUS_DLL_NOT_FOUND': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2656,9):
+      see previous definition of 'STATUS_DLL_NOT_FOUND'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(4956,9): warning C4005: 'STATUS_ORDINAL_NOT_FOUND': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2657,9):
+      see previous definition of 'STATUS_ORDINAL_NOT_FOUND'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(4966,9): warning C4005: 'STATUS_ENTRYPOINT_NOT_FOUND': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2658,9):
+      see previous definition of 'STATUS_ENTRYPOINT_NOT_FOUND'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(4976,9): warning C4005: 'STATUS_CONTROL_C_EXIT': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2659,9):
+      see previous definition of 'STATUS_CONTROL_C_EXIT'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(5054,9): warning C4005: 'STATUS_DLL_INIT_FAILED': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2660,9):
+      see previous definition of 'STATUS_DLL_INIT_FAILED'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(6051,9): warning C4005: 'STATUS_CONTROL_STACK_VIOLATION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2661,9):
+      see previous definition of 'STATUS_CONTROL_STACK_VIOLATION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(7645,9): warning C4005: 'STATUS_FLOAT_MULTIPLE_FAULTS': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2662,9):
+      see previous definition of 'STATUS_FLOAT_MULTIPLE_FAULTS'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(7655,9): warning C4005: 'STATUS_FLOAT_MULTIPLE_TRAPS': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2663,9):
+      see previous definition of 'STATUS_FLOAT_MULTIPLE_TRAPS'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(7787,9): warning C4005: 'STATUS_REG_NAT_CONSUMPTION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2664,9):
+      see previous definition of 'STATUS_REG_NAT_CONSUMPTION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(8770,9): warning C4005: 'STATUS_HEAP_CORRUPTION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2665,9):
+      see previous definition of 'STATUS_HEAP_CORRUPTION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(8998,9): warning C4005: 'STATUS_STACK_BUFFER_OVERRUN': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2666,9):
+      see previous definition of 'STATUS_STACK_BUFFER_OVERRUN'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(9125,9): warning C4005: 'STATUS_INVALID_CRUNTIME_PARAMETER': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2667,9):
+      see previous definition of 'STATUS_INVALID_CRUNTIME_PARAMETER'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(9188,9): warning C4005: 'STATUS_ASSERTION_FAILURE': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2668,9):
+      see previous definition of 'STATUS_ASSERTION_FAILURE'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(10097,9): warning C4005: 'STATUS_ENCLAVE_VIOLATION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2669,9):
+      see previous definition of 'STATUS_ENCLAVE_VIOLATION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(10884,9): warning C4005: 'STATUS_INTERRUPTED': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2670,9):
+      see previous definition of 'STATUS_INTERRUPTED'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(10893,9): warning C4005: 'STATUS_THREAD_NOT_RUNNING': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2671,9):
+      see previous definition of 'STATUS_THREAD_NOT_RUNNING'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(11205,9): warning C4005: 'STATUS_ALREADY_REGISTERED': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2672,9):
+      see previous definition of 'STATUS_ALREADY_REGISTERED'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(15332,9): warning C4005: 'STATUS_SXS_EARLY_DEACTIVATION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2674,9):
+      see previous definition of 'STATUS_SXS_EARLY_DEACTIVATION'
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(15341,9): warning C4005: 'STATUS_SXS_INVALID_DEACTIVATION': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2675,9):
+      see previous definition of 'STATUS_SXS_INVALID_DEACTIVATION'
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\ntdll.h(2499,9): warning C4005: 'FLS_MAXIMUM_AVAILABLE': macro redefinition
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(12756,9):
+      see previous definition of 'FLS_MAXIMUM_AVAILABLE'
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\XorString.h(87,21): warning C4244: 'return': conversion from 'uint64_t' to 'unsigned char', possible loss of data
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(64,47): warning C4566: character represented by universal-character-name '\u5BF9' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(64,47): warning C4566: character represented by universal-character-name '\u65B9' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(64,47): warning C4566: character represented by universal-character-name '\u5173' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(64,47): warning C4566: character represented by universal-character-name '\u95ED' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(64,47): warning C4566: character represented by universal-character-name '\u4E86' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(64,47): warning C4566: character represented by universal-character-name '\u8FDE' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(64,47): warning C4566: character represented by universal-character-name '\u63A5' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(398,13): warning C4101: 'err': unreferenced local variable
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u5E95' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u5C42' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u7F51' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u7EDC' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u5B50' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u7CFB' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u7EDF' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u5C1A' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u672A' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u51C6' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u5907' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u597D' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u8FDB' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u884C' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u901A' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(429,19): warning C4566: character represented by universal-character-name '\u4FE1' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u6B64' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u7279' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u5B9A' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u5957' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u63A5' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u5B57' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u5B9E' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u73B0' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u4E0D' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u63D0' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u4F9B' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u8BF7' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u6C42' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u7684' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u652F' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u6301' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u7248' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(433,19): warning C4566: character represented by universal-character-name '\u672C' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(437,19): warning C4566: character represented by universal-character-name '\u6B63' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(437,19): warning C4566: character represented by universal-character-name '\u5728' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(437,19): warning C4566: character represented by universal-character-name '\u8FDB' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(437,19): warning C4566: character represented by universal-character-name '\u884C' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(437,19): warning C4566: character represented by universal-character-name '\u963B' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(437,19): warning C4566: character represented by universal-character-name '\u585E' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(437,19): warning C4566: character represented by universal-character-name '\u7684' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(437,19): warning C4566: character represented by universal-character-name '\u64CD' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(437,19): warning C4566: character represented by universal-character-name '\u4F5C' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u5DF2' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u8FBE' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u5230' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u5957' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u63A5' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u5B57' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u5B9E' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u73B0' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u652F' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u6301' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u7684' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u4EFB' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u52A1' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u6570' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u9650' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(441,19): warning C4566: character represented by universal-character-name '\u5236' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(448,19): warning C4566: character represented by universal-character-name '\u521D' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(448,19): warning C4566: character represented by universal-character-name '\u59CB' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(448,19): warning C4566: character represented by universal-character-name '\u5316' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(448,19): warning C4566: character represented by universal-character-name '\u9519' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(448,19): warning C4566: character represented by universal-character-name '\u8BEF' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(670,43): warning C4566: character represented by universal-character-name '\u89E3' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(670,43): warning C4566: character represented by universal-character-name '\u6790' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(670,43): warning C4566: character represented by universal-character-name '\u9519' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(670,43): warning C4566: character represented by universal-character-name '\u8BEF' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(937,60): warning C4566: character represented by universal-character-name '\u8BF7' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(937,60): warning C4566: character represented by universal-character-name '\u6C42' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(937,60): warning C4566: character represented by universal-character-name '\u65B9' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(937,60): warning C4566: character represented by universal-character-name '\u6CD5' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(937,60): warning C4566: character represented by universal-character-name '\u672A' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(937,60): warning C4566: character represented by universal-character-name '\u5B9A' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(937,60): warning C4566: character represented by universal-character-name '\u4E49' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u683C' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u5F0F' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u4E0D' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u5BF9' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u6216' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u8005' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u662F' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u7528' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u4E86' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u9664' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u5916' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u7684' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u534F' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(948,61): warning C4566: character represented by universal-character-name '\u8BAE' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u683C' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u5F0F' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u4E0D' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u5BF9' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u6216' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u8005' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u662F' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u7528' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u4E86' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u9664' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u5916' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u7684' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u534F' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(956,61): warning C4566: character represented by universal-character-name '\u8BAE' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1013,94): warning C4566: character represented by universal-character-name '\u5730' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1013,94): warning C4566: character represented by universal-character-name '\u5740' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1013,94): warning C4566: character represented by universal-character-name '\u8F6C' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1013,94): warning C4566: character represented by universal-character-name '\u6362' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1013,94): warning C4566: character represented by universal-character-name '\u9519' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1013,94): warning C4566: character represented by universal-character-name '\u8BEF' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1032,30): warning C4566: character represented by universal-character-name '\u8FDE' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1032,30): warning C4566: character represented by universal-character-name '\u63A5' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1032,30): warning C4566: character represented by universal-character-name '\u5931' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1032,30): warning C4566: character represented by universal-character-name '\u8D25' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1041,24): warning C4566: character represented by universal-character-name '\u9519' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1041,24): warning C4566: character represented by universal-character-name '\u8BEF' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1041,24): warning C4566: character represented by universal-character-name '\u7801' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1041,24): warning C4566: character represented by universal-character-name '\uFF1A' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1073,35): warning C4566: character represented by universal-character-name '\u7F51' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1073,35): warning C4566: character represented by universal-character-name '\u7EDC' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1073,35): warning C4566: character represented by universal-character-name '\u5F02' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1073,35): warning C4566: character represented by universal-character-name '\u5E38' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1073,35): warning C4566: character represented by universal-character-name '\u9519' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1073,35): warning C4566: character represented by universal-character-name '\u8BEF' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1073,35): warning C4566: character represented by universal-character-name '\u7801' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1073,35): warning C4566: character represented by universal-character-name '\uFF1A' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u4E00' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u4E2A' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u7EBF' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u7A0B' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u6C60' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u5B9E' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u4F8B' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u53EA' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u80FD' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\sion.h(1269,48): warning C4566: character represented by universal-character-name '\u6B21' cannot be represented in the current code page (1252)
+  (compiling source file 'd3d9.cpp')
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(281,9): warning C4005: 'PS_ATTRIBUTE_MITIGATION_OPTIONS': macro redefinition
+      B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\ntdll.h(1336,9):
+      see previous definition of 'PS_ATTRIBUTE_MITIGATION_OPTIONS'
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1168,3): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1188,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1192,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1202,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1223,10): warning C4996: 'strtok': This function or variable may be unsafe. Consider using strtok_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1240,11): warning C4996: 'strtok': This function or variable may be unsafe. Consider using strtok_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1245,18): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1275,2): warning C4102: 'exit': unreferenced label
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1284,19): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1292,9): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1354,3): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2438,7): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2536,2): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2553,3): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2915,6): warning C4101: 'm_nHp': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2916,6): warning C4101: 'm_nMp': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3191,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3356,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3369,8): warning C4101: 'v8': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3788,37): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4309,19): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4309,58): warning C4018: '<=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4310,22): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4310,61): warning C4018: '<=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4317,83): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4317,45): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4320,77): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4320,44): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4364,19): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4364,58): warning C4018: '<=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4365,22): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4365,61): warning C4018: '<=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4372,83): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4372,45): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4375,77): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4375,44): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4679,7): warning C4101: 'fileStreamBuffer': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4772,29): warning C4018: '<': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4958,6): warning C4101: 'v2': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5220,6): warning C4101: 'v19': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5365,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5413,5): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5515,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5563,5): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5661,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5663,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5665,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5667,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5693,38): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5715,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5717,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5719,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5721,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5749,38): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5777,7): warning C4101: 'TypeName': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5774,8): warning C4101: 'Name': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5776,6): warning C4101: 'Color': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5775,6): warning C4101: 'EntityType': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5767,6): warning C4101: 'i': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5773,6): warning C4101: 'Speed': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5771,8): warning C4101: 'Distance': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5770,6): warning C4101: 'Level': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5768,6): warning C4101: 'v4': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5769,6): warning C4101: 'ID': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5772,6): warning C4101: 'MyPlayerObject': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5848,15): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5850,54): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5853,60): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5892,15): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5894,54): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5897,60): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5809,22): warning C4101: 'myMapNew': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5808,22): warning C4101: 'myMapOld': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5953,40): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5957,65): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5959,70): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5995,40): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5999,65): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6001,70): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5920,22): warning C4101: 'myMapNew': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5919,22): warning C4101: 'myMapOld': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6068,18): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6567,16): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6570,53): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6607,19): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7279,20): warning C4018: '<': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7320,18): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7524,36): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7532,19): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7842,81): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7853,81): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8157,30): warning C4244: '=': conversion from 'float' to 'int', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8170,33): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8171,35): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8172,46): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8199,35): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8208,34): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10075,2): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10076,2): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10079,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10832,7): warning C4996: 'stricmp': The POSIX name for this item is deprecated. Instead, use the ISO C and C++ conformant name: _stricmp. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11291,10): warning C4101: 'getModuleFileNameExWAddr': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11292,10): warning C4101: 'k32EnumProcessModulesAddr': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11290,10): warning C4101: 'ntCreateProcessAddr': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11293,10): warning C4101: 'k32GetModuleInformationAddr': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11472,2): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11391,7): warning C4101: 'KeyName': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11392,7): warning C4101: 'ReturnedString': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11390,6): warning C4101: 'v1': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11705,2): warning C4996: 'freopen': This function or variable may be unsafe. Consider using freopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11706,2): warning C4996: 'freopen': This function or variable may be unsafe. Consider using freopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11707,2): warning C4996: 'freopen': This function or variable may be unsafe. Consider using freopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12076,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12080,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12152,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12153,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,30): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,30): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,78): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,78): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,84): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,84): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,90): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,90): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,96): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,96): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,102): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,102): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,108): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,108): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,120): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,120): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,126): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,126): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,132): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,132): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,150): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,150): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,156): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,156): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,36): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,36): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,48): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,48): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,54): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,54): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,60): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,60): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,72): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,72): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,78): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,78): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,84): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,84): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,90): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,90): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,96): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,96): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,102): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,102): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,108): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,108): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,114): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,114): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,120): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,120): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,144): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,144): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,150): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,150): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,156): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,156): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,30): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,30): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,66): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,66): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,72): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,72): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,78): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,78): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,84): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,84): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,90): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,90): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,108): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,108): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,114): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,114): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,138): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,138): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,144): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,144): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12787,2): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+  StackWalker.cpp
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\XorString.h(87,21): warning C4244: 'return': conversion from 'uint64_t' to 'unsigned char', possible loss of data
+  (compiling source file 'StackWalker.cpp')
+  
+  Generating Code...
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1544,1): warning C4715: 'KeyConverter': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7808,1): warning C4715: 'getCharCurrentYPosition': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7605,1): warning C4715: 'GetEntityType': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7794,1): warning C4715: 'getCharCurrentXPosition': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7652,1): warning C4715: 'getKMacroCode': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7617,1): warning C4715: 'GetId': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7638,1): warning C4715: 'GetName': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7666,1): warning C4715: 'GetMinHP': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7680,1): warning C4715: 'GetMaxHP': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7710,1): warning C4715: 'GetSpeed': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7766,1): warning C4715: 'm_iDie': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7738,1): warning C4715: 'm_n64MState': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7780,1): warning C4715: 'm_JobNo': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7752,1): warning C4715: 'm_n64MState2': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7822,1): warning C4715: 'getCharCurrentZPosition': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7836,1): warning C4715: 'getServerZPosition': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7876,1): warning C4715: 'SkillCompare1': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7889,1): warning C4715: 'SkillCompare2': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7902,1): warning C4715: 'SkillCompare3': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7916,1): warning C4715: 'SkillCompare5': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7929,1): warning C4715: 'SkillCompare0': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7956,1): warning C4715: 'PreSkill': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7969,1): warning C4715: 'Skill': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7986,1): warning C4715: 'SetMove': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7696,1): warning C4715: 'GetLevel': not all control paths return a value
+     Creating library B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\proxydll.lib and object B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\proxydll.exp
+detours.lib(detours.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(detours.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
+detours.lib(modules.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(modules.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
+detours.lib(disasm.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(disasm.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
+  proxydll.vcxproj -> B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9.dll

@@ -1,0 +1,4 @@
+LIBRARY StartStub
+
+EXPORTS
+	BugTrapBitch2 = f_BugTrapBitch2
