@@ -1,0 +1,1 @@
+strings d3d9.dll > strings.txt

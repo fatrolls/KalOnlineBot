@@ -1,0 +1,440 @@
+import idaapi
+import idautils
+import idc
+import sys
+
+# ---------- config: your target list ----------
+targets = [
+    ("KWindowCollector_CloseTop", 0x9273F0, "func"),
+    ("CControlEx_CProgress_SetTip", 0, "func"),
+    ("XBaseModel_Create", 0x992DC0, "func"),
+    ("KGameSys_AddInfoMessage", 0xA781F0, "func"),
+    ("HotKeysHook", 0xA7C080, "func"),
+    ("KGameSys_InGamePlay", 0xA83180, "func"),
+    ("CEditor_Clear", 0xA31530, "func"),
+    ("CEditor_Load", 0xA32800, "func"),
+    ("Control_CContext_SetFocus", 0xA29540, "func"),
+    ("ProcessSocketMsg", 0xAD2A30, "func"),
+    ("KGameSys_AddChattingMessage", 0xA77EC0, "func"),
+    ("KMacro_FindSkill", 0x979C10, "func"),
+    ("CGame_Character_FindCharacter", 0x9B4C00, "func"),
+    ("KMacro_CSkill_GetDelayTime", 0x97AB30, "func"),
+    ("KMacro_CSkill_GetDelayAmount", 0x97AA10, "func"),
+    ("KMacro_CSkill_EvaluateParameter", 0x978410, "func"),
+    ("KGameSys_SelUID", 0xA948A0, "func"),
+    ("KGameSys_GetTransformSkillNumber", 0xA798D0, "func"),
+    ("KMainCharInfo_LearnSkillLevel", 0xA85840, "func"),
+    ("SetMonsterTargetId", 0, "func"),
+    ("CGame_Character_Reset_ComboSkill", 0x9C19B0, "func"),
+    ("CGame_Character_Reset_RangeSkill", 0x9C1B00, "func"),
+    ("CGame_Character_Reset_PileSkill", 0x9C1A80, "func"),
+    ("KMacro_CSkill_SetPileCount", 0x98CE80, "func"),
+    ("TreeClear", 0xB317FA, "func"),
+    ("IteratorInc", 0x8B0660, "func"),
+    ("IteratorDeref", 0, "func"),
+    ("ToServer", 0, "func"),
+    ("KGameSys_SetTip_InGuildWar", 0, "func"),
+    ("KMacro_CSkill_SendSkill", 0x986CF0, "func"),
+    ("KGameSys_SetActionMacro", 0xA991F0, "func"),
+    ("CGameTarget_CollideBox", 0x9B25C0, "func"),
+    ("CGame_Character_CheckKeyState", 0xA8ACC0, "func"),
+    ("UseTabKey", 0, "func"),
+    ("KMacro_FindItem", 0x978FA0, "func"),
+    ("XEngine_CollidePoint", 0x959F30, "func"),
+    ("KBattle_UI_DrawOnCharacter", 0xA08740, "func"),
+    ("KGameSysOnLButtonDown", 0xA8AE20, "func"),
+    ("KGameSysOnRButtonDown", 0xA91C60, "func"),
+    ("KMainCharInfo_FindItemFromIID", 0xA81270, "func"),
+    ("KMsg_Get", 0x97AD00, "func"),
+    ("KMsg_Get_Prefix", 0x97A4C0, "func"),
+    ("KMacro_CItem_IsUseable", 0x97BA40, "func"),
+    ("KMsg_SkillName", 0x98D1F0, "func"),
+    ("KWindowCollector_Load", 0xA873D0, "func"),
+    ("HellRelated", 0, "func"),
+    ("KGameSys_SetHellTime", 0xA4A380, "func"),
+    ("KGameSys_RefreshHellTime", 0xA4A3C0, "func"),
+    ("KGameSys_m_pChattingControl", 0xC748B8, "global"),
+    ("CMyD3DApplication_g_pMyD3DApp", 0xC77900, "global"),
+    ("KMainCharInfo_m_byJob", 0xC7368E, "global"),
+    ("KMainCharInfo_m_byGrade", 0xC25098, "global"),
+    ("KGameSys_m_byMortal", 0xC746C2, "global"),
+    ("KGameSys_m_nMP", 0xC7480C, "global"),
+    ("CGame_Character_m_Master", 0xC60BD0, "global"),
+    ("CGame_Character_m_Target_Clicked", 0xC250A0, "global"),
+    ("EntityIDs", 0xC60F20, "global"),
+    ("EntityIDsEnd", 0xC60F24, "global"),
+    ("XSystem_m_originPatchX", 0xC24CFC, "global"),
+    ("XSystem_m_originPatchY", 0xC24D00, "global"),
+    ("CGame_Character_m_byUseComboSkill", 0xC60BE8, "global"),
+    ("KGameSys_m_nSelUID", 0xC250A0, "global"),
+    ("CGame_Character_m_bSkillCast", 0xC60BDA, "global"),
+    ("CGame_Character_m_bComboSkill", 0xC60BE4, "global"),
+    ("KGameSys_m_bGamePlay", 0xC74858, "global"),
+    ("TabKeyRange", 0, "global"),
+    ("KSetting_op_m_nParty_Refusal", 0xC250DD, "global"),
+    ("KSetting_op_m_nTrade_Refusal", 0xC250DC, "global"),
+    ("KSetting_op_m_nPVP_Refusal", 0xC250DE, "global"),
+    ("KGameSys_m_bTarget", 0xC747D8, "global"),
+    ("XEngine_m_nAction", 0xC5D3B4, "global"),
+    ("BattleIndicator", 0xC74DD8, "global"),
+    ("bSetFrame", 0xC7634C, "global"),
+    ("AttackPacketId", 0xA985CA, "packet"),
+    ("PreSkillPacketId", 0x9C5990, "packet"),
+    ("SkillPacketId", 0x9C624C, "packet"),
+    ("itemPickupPacketId", 0xA991A4, "packet"),
+    ("itemPickUpPacketAppender", 0, "packet")
+]
+
+
+# ---------- helpers ----------
+def is_data_address(val):
+    """Return True if 'val' points into a data segment (rdata/data/idata/bss)."""
+    if val is None:
+        return False
+    try:
+        segname = idc.get_segm_name(val)
+    except Exception:
+        segname = None
+    if not segname:
+        return False
+    return segname.lower() in (".rdata", ".data", ".idata", ".bss")
+
+def bytes_le(val, length=4):
+    """Return little-endian byte array of val (length bytes)."""
+    return [(val >> (8*i)) & 0xFF for i in range(length)]
+
+def find_bytes_in_list(haystack, needle):
+    """Find first index of needle (list) inside haystack (list). Return -1 if not found."""
+    if not needle:
+        return -1
+    n = len(needle)
+    for i in range(0, len(haystack) - n + 1):
+        if haystack[i:i+n] == needle:
+            return i
+    return -1
+
+def get_containing_func(ea):
+    """Return function start EA containing ea or None."""
+    f = idaapi.get_func(ea)
+    if f:
+        return f.start_ea
+    # fallback: iterate functions
+    for fs in idautils.Functions():
+        if fs <= ea < idc.get_func_attr(fs, idc.FUNCATTR_END):
+            return fs
+    return None
+
+def find_pattern_occurrences(pattern):
+    """Find all occurrences of a pattern in the binary."""
+    # Convert pattern string to bytes with wildcards
+    pattern_bytes = []
+    for part in pattern.split():
+        if part == "??":
+            pattern_bytes.append(None)
+        else:
+            pattern_bytes.append(int(part, 16))
+    
+    # Search through all segments
+    occurrences = []
+    for seg in idautils.Segments():
+        seg_start = idc.get_segm_start(seg)
+        seg_end = idc.get_segm_end(seg)
+        seg_size = seg_end - seg_start
+        
+        # Read segment bytes
+        seg_bytes = idc.get_bytes(seg_start, seg_size)
+        if not seg_bytes:
+            continue
+            
+        # Search for pattern in this segment
+        for i in range(len(seg_bytes) - len(pattern_bytes) + 1):
+            match = True
+            for j, pb in enumerate(pattern_bytes):
+                if pb is not None and seg_bytes[i + j] != pb:
+                    match = False
+                    break
+            if match:
+                occurrences.append(seg_start + i)
+    
+    return occurrences
+
+# ---------- masking/instruction processing ----------
+def mask_and_scan_instruction(ea, target_immediate=None):
+    """
+    Process instruction at ea.
+    - raw_bytes: list of ints
+    - produce masked list (ints or None for wildcards)
+    - if target_immediate (int) is found inside instruction raw bytes -> return index of first byte
+    """
+    size = idc.get_item_size(ea)
+    if size <= 0:
+        return [], None
+
+    raw = [idc.get_wide_byte(ea + i) for i in range(size)]
+    masked = list(raw)  # ints; replace with None where wildcard
+
+    found_index = None
+    # if target_immediate specified: scan raw bytes for its little-endian representation
+    if target_immediate is not None:
+        needle = bytes_le(target_immediate, 4)
+        idx = find_bytes_in_list(raw, needle)
+        if idx != -1:
+            found_index = idx
+
+    # Check if this is a call instruction (E8) and mask the call offset
+    mnemonic = idc.print_insn_mnem(ea)
+    if mnemonic == "call":
+        # For call instructions, mask the call offset (4 bytes after E8)
+        if size >= 5 and raw[0] == 0xE8:  # Check if it's a direct call
+            for i in range(1, 5):  # Mask the 4 bytes after E8
+                if i < len(masked):
+                    masked[i] = None
+
+    # Now decide which operands we must mask (absolute addresses).
+    for opnum in range(6):
+        try:
+            op_type = idc.get_operand_type(ea, opnum)
+        except Exception:
+            op_type = 0
+        if op_type == idc.o_void or op_type == 0:
+            continue
+
+        # Handle displacement operands (like mov edx, dword_C5D7D0[ecx])
+        if op_type == idc.o_displ:
+            val = idc.get_operand_value(ea, opnum)
+            if is_data_address(val) or (val is not None and val > 0x10000):
+                needle = bytes_le(val, 4)
+                idx = find_bytes_in_list(raw, needle)
+                if idx != -1:
+                    for i in range(idx, idx+4):
+                        masked[i] = None
+
+        # absolute memory reference (moffs32) / direct memory absolute address
+        elif op_type == idc.o_mem:
+            val = idc.get_operand_value(ea, opnum)
+            if val != 0:
+                needle = bytes_le(val, 4)
+                idx = find_bytes_in_list(raw, needle)
+                if idx != -1:
+                    for i in range(idx, idx+4):
+                        masked[i] = None
+
+        # immediate operand
+        elif op_type == idc.o_imm:
+            val = idc.get_operand_value(ea, opnum)
+            if is_data_address(val) or (val is not None and val > 0x10000):
+                needle = bytes_le(val, 4)
+                idx = find_bytes_in_list(raw, needle)
+                if idx != -1:
+                    for i in range(idx, idx+4):
+                        masked[i] = None
+
+    # convert masked ints to hex strings, None -> "??"
+    masked_strs = []
+    for b in masked:
+        if b is None:
+            masked_strs.append("??")
+        else:
+            masked_strs.append(f"{b:02X}")
+    return masked_strs, found_index
+
+def get_function_pattern(func_start, target_addr=None, target_is_inst=False, max_instructions=50):
+    """
+    Build pattern string for function starting at func_start.
+    Returns (pattern_string, offset)
+    """
+    if func_start is None:
+        return "", 0
+
+    pattern_bytes = []
+    total = 0
+    offset = None
+    instruction_count = 0
+
+    # iterate instructions in function
+    for ea in idautils.FuncItems(func_start):
+        if instruction_count >= max_instructions:
+            break
+            
+        size = idc.get_item_size(ea)
+        if size <= 0:
+            continue
+
+        # If searching for packet instruction EA, check whether this instruction is the target
+        if target_is_inst and target_addr is not None and ea == target_addr and offset is None:
+            offset = total  # pattern bytes up to this instruction
+
+        # scan & mask this instruction
+        masked_strs, found_index = mask_and_scan_instruction(ea, None if target_is_inst else target_addr)
+
+        # If immediate target found inside this instruction (global variable), compute offset
+        if (not target_is_inst) and target_addr is not None and offset is None and found_index is not None:
+            offset = total + found_index
+
+        # append masked_strs to pattern
+        for s in masked_strs:
+            pattern_bytes.append(s)
+        total += size
+        instruction_count += 1
+
+    if offset is None:
+        offset = 0
+    return " ".join(pattern_bytes), offset
+
+def find_best_xref_func_for_global(gaddr):
+    """
+    Find functions that xref the global address, return best candidate (function start, xref ea)
+    Best = smallest (xref_ea - func.start_ea) (closest to function start). Tie-break by shortest function size.
+    """
+    refs = list(idautils.XrefsTo(gaddr))
+    if not refs:
+        return None, None
+
+    candidates = []
+    for xr in refs:
+        frm = xr.frm
+        f = idaapi.get_func(frm)
+        if not f:
+            continue
+        fs = f.start_ea
+        fe = f.end_ea
+        dist = frm - fs
+        size = fe - fs
+        candidates.append((fs, frm, dist, size))
+
+    if not candidates:
+        return None, None
+
+    # pick minimal distance then minimal size
+    candidates.sort(key=lambda x: (abs(x[2]), x[3]))
+    best_fs, best_ref, _, _ = candidates[0]
+    return best_fs, best_ref
+
+def find_unique_pattern_for_global(gaddr):
+    """
+    Find a unique pattern for a global variable by trying multiple xrefs
+    and ensuring the pattern only matches once in the binary.
+    """
+    refs = list(idautils.XrefsTo(gaddr))
+    if not refs:
+        return None, None, None
+
+    # Try each xref to find a unique pattern
+    for xr in refs:
+        frm = xr.frm
+        f = idaapi.get_func(frm)
+        if not f:
+            continue
+            
+        func_start = f.start_ea
+        # Try different pattern lengths to find a unique one
+        for pattern_length in [10, 20, 30, 50, 100]:
+            pat, off = get_function_pattern(func_start, gaddr, False, pattern_length)
+            
+            # Check if this pattern is unique and actually contains the global reference
+            if off > 0:  # Only consider patterns that found the global
+                occurrences = find_pattern_occurrences(pat)
+                if len(occurrences) == 1:
+                    return pat, off, func_start
+                
+    # If no unique pattern found, return the first one that contains the global
+    for xr in refs:
+        frm = xr.frm
+        f = idaapi.get_func(frm)
+        if not f:
+            continue
+            
+        func_start = f.start_ea
+        pat, off = get_function_pattern(func_start, gaddr, False, 100)
+        if off > 0:
+            return pat, off, func_start
+        
+    return None, None, None
+
+# ---------- main loop with duplicate filtering ----------
+seen = set()
+
+for name, addr, typ in targets:
+    try:
+        if typ == "func":
+            if addr == 0:
+                print(f"// Function {name} missing address, skipping.")
+                continue
+            pat, off = get_function_pattern(addr, None, False)
+            key = (pat, off)
+            if key in seen:
+                continue
+            seen.add(key)
+            print(f"// Function: {name} at {hex(addr)}")
+            print(f"\t\t{name} = reinterpret_cast<{name}_t>(FindPattern(BaseAddressStart, BaseAddressEnd, XorStrOld(\"{pat}\"), {off}, FALSE));")
+            print()
+
+        elif typ == "global":
+            if addr == 0:
+                print(f"// Global {name} missing address, skipping.")
+                continue
+                
+            # Try to find a unique pattern
+            pat, off, func_start = find_unique_pattern_for_global(addr)
+            
+            if pat is None or off == 0:
+                print(f"// Global {name} at {hex(addr)} - no xrefs found or global not in pattern; attempting pattern at containing function")
+                containing = get_containing_func(addr)
+                if containing is None:
+                    print(f"// cannot find containing function for {hex(addr)}, skipping.\n")
+                    continue
+                pat, off = get_function_pattern(containing, addr, False, 100)
+            
+            key = (pat, off)
+            if key in seen:
+                continue
+            seen.add(key)
+            print(f"// Global: {name} at {hex(addr)} (offset {off})")
+            print(f'{name} = FindPattern(')
+            print(f'    BaseAddressStart,')
+            print(f'    BaseAddressEnd,')
+            print(f'    XorStrOld("{pat}"),')
+            print(f'    {off},  // offset to global')
+            print(f'    TRUE // extract global variable')
+            print(f');\n')
+
+        elif typ == "packet":
+            if addr == 0:
+                print(f"// Packet {name} missing address, skipping.")
+                continue
+            
+            # Get the actual instruction start address
+            inst_start = idc.get_item_head(addr)
+            func_start = get_containing_func(inst_start)
+            
+            if func_start is None:
+                print(f"// Packet {name} at {hex(addr)} - no containing function found, skipping.\n")
+                continue
+                
+            # Calculate the offset from function start to instruction start
+            offset_from_func_start = inst_start - func_start
+            
+            pat, off = get_function_pattern(func_start, inst_start, True)
+            
+            key = (pat, off)
+            if key in seen:
+                continue
+            seen.add(key)
+            print(f"// Packet: {name} at {hex(addr)} (offset {offset_from_func_start})")
+            print(f'{name} = FindPattern(')
+            print(f'    BaseAddressStart,')
+            print(f'    BaseAddressEnd,')
+            print(f'    XorStrOld("{pat}"),')
+            print(f'    {offset_from_func_start},  // offset to packet instruction (inst start)')
+            print(f'    FALSE // extract packet instruction')
+            print(f');\n')
+
+        else:
+            print(f"// Unknown typ '{typ}' for {name}, skipping.")
+    except Exception as e:
+        print(f"// Exception processing {name}: {e}")
+        import traceback
+        traceback.print_exc()
+        print()
+
+print("// Done.")

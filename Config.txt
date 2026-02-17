@@ -1,0 +1,264 @@
+[Config]
+
+;Enable Console 1=On 0=Off
+EnableConsole = 0
+
+;Heal Health at 80%
+HealthHealPercentage = 0.800000
+
+;Heal Mana at 50%
+ManaHealPercentage = 0.500000
+
+;How far Auto Target bot works.
+TargetSearchRange = 50000
+
+;How far the Key [Y] works.
+TargetSearchRangeTab = 100
+
+;Makes F2 Key work (Attack with Skill), Actives with F3 Key.
+AttackHack = 1
+
+;This is the delay for the 1 Hit hack.
+AttackSpamDelay = 100
+
+;This is for 1 Hit Hack make it 0=Non-protected servers, 1=Protected servers.
+AttackSpamProtection = 0
+
+;Extra Delay in between each skill use. Enter in milliseconds.
+SkillDelay = 700
+
+;How long can you use F3 Key until the game closes. Enter in milliseconds. 0 = Instant Close of game when pressing F3.
+ShutdownTime = 18000
+
+;Enables TAB Key to work again.
+EnableTab = 1
+
+;Turns off game when you die. Enter in milliseconds.
+ShutdownOnDeath = 0
+
+;Spin Slash Max Changes anything over 1 makes it work.
+SpinSlashMaxCharge = 5
+
+;Range (distance) of auto charge to find targets.
+AutoChargeRange = 120
+
+;Delay in milliseconds to stop on last point of movement with Auto lurer. (Set to stop for 5 seconds).
+StopTimeOnLastPoint = 5000
+
+;This delay is used for Spin Slash skill, if Spin Slash Mode = 2
+DelayUseOnLastPoint = 0
+
+;Spin Slash mode 1=Always use skill 2=Use with DelayUseOnLastPoint, 0=Use AutoTarget Bot.
+SpinSlashMode = 1
+
+;Use Divine Punishment if its replaced with Spin Slash this is faster (no charging required).
+UseDivinePunishment = 0
+
+;If set to 0 it won't use Half Swing to Charge (won't use skill).
+UseHalfSwingToCharge = 1
+
+;Changes model animation mAcSubNo from 42 to 127, Preventing animation locking
+SpinSlashRun = 1
+
+;Lowest grade for messages about Weapons to appear in Drop Chat.
+DropMsgWeaponGrade = 0
+
+;Lowest grade for messages about Armor to appear in Drop Chat.
+DropMsgArmorGrade = 0
+
+;Attack only monsters with Full Health only.
+AttackOnlyFullHp = 0
+
+;Distance how big to hunt monsters in sqaure.
+SpotRadius = 0
+
+;Delay for Left mouse button click (Clicks which target you have selected). Enter in milliseconds.
+LeftClickTime = 100
+
+;AFK Bypass 0=Uppercase letters 1=Lowercase letters.
+AfkCheckType = 1
+
+;How long to wait until the Target you clicked on is reset. Enter in milliseconds.
+ResetTargetIfNoDamageFor = 5000
+
+;Ignores monsters that are stuck behind objects and not attack them 1=On 0=Off
+IgnoreMonstersBehindObjects = 1
+
+;How long to wait after target is dead. (Item Pickup timer). Enter in milliseconds.
+IdleeTimeAfterTargetsDeath = 100
+
+;How long to wait after target is kneeing down. (Behead timer). Enter in milliseconds.
+IdleetimeAfterTargetKnee = 100
+
+;How far TAB key reaches in distance the default value of 352 is pretty good.
+TabMaxRange = 352
+
+;Pick up all items 1=Yes 0=No
+PickUpAllItems = 1
+
+; Behead monsters using packets (quickly) 1=Yes 0=No
+BeheadWithPacket = 1
+
+; Behead in between each behead the delay (500 is half a second per behead), setting it to 0 will crash on some servers.
+BeheadDelay = 500
+
+;Pick up all items very quickly using packets (quickly) 1=Yes 0=No
+PickUpAllItemsWithPacket = 1
+
+;Show message about picking up Talismans / Bead of fire etc..
+ShowTalismanDrops = 0
+
+;Drop Prefix for drop messages like "[UAE] [Drop] [Pick] You got a Sword.", this is for the [UAE] part.
+DropPrefix = 
+
+;Add drop names here like DropName1=Sword so drop messages show whenever any sword is dropped.
+;Can add up to 5 items to show in chat when dropped.
+DropName1 = 
+DropName2 = 
+DropName3 = 
+DropName4 = 
+DropName5 = 
+
+;Auto use inventory items every X milliseconds. Up to 5 items. (3 example items added).
+;To get item index numbers press in game [Page Down].
+;Blessing Scroll G1 on Mythical Kal Item Index: 5424 every 60 seconds.
+;Eels Pack [1 time] on Mythical Kal Item Index: 9229 every 30 minutes.
+;Scrolls & Potion Pack [1 time] on Mythical Kal Item Index: 9328 every 1 hour.
+UseItemIndex1 = 5424
+UseItemCooldown1 = 60000
+UseItemIndex2 = 9229
+UseItemCooldown2 = 1800000
+UseItemIndex3 = 9328
+UseItemCooldown3 = 3600000
+UseItemIndex4 = 0
+UseItemCooldown4 = 0
+UseItemIndex5 = 0
+UseItemCooldown5 = 0
+
+;Adds to chat message when notice comes in about dropped items. (They have to be added to DropName1 to DropName5)
+DropNoticeOff = 0
+
+;Could be [nothing,leftclick,rightclick,leftclickShift,rightclickShift,resetAnimation,leftclick]
+;Works with LeftClickTime & ResetTargetIfNoDamageFor
+ActionAfterFindingNewTarget = leftclick
+
+;Show messages of Player Appeared in area, in yellow.
+EnableAppear = 1
+
+;PVPBattleUI no idea what this is but draws something on character with battle indicators. I'll leave it on for now.
+PvpBattleUI = 1
+
+;How far you can zoom in game with mouse wheel or Page Up/Page Down.
+Zoom = 5279.625000
+
+
+;Pick which skills you want to use or not use.
+[Skills]
+Knight_LightningSlash = 1
+Knight_WideningWound = 1
+Knight_PowerfulWideningWound = 1
+Knight_TranscendentalBlow = 1
+Knight_UpwardSlash = 1
+Knight_ProvocationOfBlow = 1
+Knight_PowerfulUpwardSlash = 1
+Knight_HalfSwing = 1
+Knight_BrutalAttack = 1
+Magician_FireMagic = 1
+Magician_IceMagic = 1
+Magician_LightningMagic = 1
+Magician_LightningBlow = 1
+Magician_ShockWave = 1
+Magician_SplashyIce = 1
+Magician_FireBlow = 1
+Magician_Frost = 1
+Magician_LightningSummons = 1
+Magician_Hail = 1
+Magician_FlameBomb = 1
+Magician_ColdBinding = 1
+Magician_ChainLightning = 1
+Magician_Thunder = 1
+Magician_ThunderStorm = 1
+Magician_IceRestriction = 1
+Magician_IceStorm = 1
+Magician_Explosion = 1
+Magician_ExplosiveBurst = 1
+Magician_FireStorm = 1
+Magician_Hypnotism = 1
+Magician_SoulDestruction = 1
+Magician_FlameInjection = 1
+Magician_Icicle = 1
+Magician_LightningArrow = 1
+Magician_Fireball = 1
+Magician_IceArrow = 1
+Magician_Thunderbolt = 1
+Archer_StaggeringBlow = 1
+Archer_PassiveAttack = 1
+Archer_HeartBreaker = 1
+Archer_FlamyArrow = 1
+Archer_PoisonArrow = 1
+Archer_BlowUpArrow = 1
+Archer_LifeAbsorption = 1
+Archer_Pain = 1
+Archer_SpeedOfAttackReducer = 1
+Archer_SightInterruption = 1
+Archer_CurseOfStrength = 1
+Archer_CurseOfHealth = 1
+Archer_CurseOfAgility = 1
+Archer_CurseOfIntelligence = 1
+Archer_CurseOfWisdom = 1
+Archer_CurseOfDefense = 1
+Archer_PoisonCloud = 1
+Archer_LossOfConfidence = 1
+Archer_ArrowExplosion = 1
+Archer_VirulentArrow = 1
+Archer_FocusShot = 1
+Archer_MysteriousArrow = 1
+Archer_ArrowRain = 1
+Archer_CombativeSpirit = 1
+Thief_SpinAttack = 1
+Thief_ArmorBreaker = 1
+Thief_TwinBladeStrike = 1
+Thief_LightningSlash = 1
+Thief_ShadowSlash = 1
+Thief_DualShadow = 1
+Thief_SpinBlade = 1
+Thief_FatalWound = 1
+Thief_VitalStrike = 1
+Thief_Rupture = 1
+Thief_FinalBlow = 1
+
+
+;Pick which buffs you want to use or not use.
+[Buffs]
+Knight_IncreasingConcentration = 1
+Knight_ForceOfDefense = 1
+Knight_CallOfDefense = 1
+Knight_PerfectDefense = 1
+Knight_Berserk = 1
+Magician_Meditation = 1
+Magician_DefensiveIncantation1 = 1
+Magician_DefensiveIncantation2 = 1
+Magician_DefensiveIncantation3 = 1
+Magician_DefensiveIncantation4 = 1
+Magician_DefensiveIncantation5 = 1
+Magician_SpeedUp = 1
+Magician_RefiningWeapon = 1
+Magician_DefenseImprovement = 1
+Magician_BlessingOfStrength = 1
+Magician_BlessingOfHealth = 1
+Magician_BlessingOfAgility = 1
+Magician_BlessingOfIntelligence = 1
+Magician_IncreaseOfCriticalHit = 1
+Magician_CounterDamage = 1
+Magician_Blessing = 1
+Magician_TherapeuticTouch = 1
+Magician_magicIntensification = 1
+Archer_MuscleSolidation = 1
+Archer_LightningResistance = 1
+Archer_IceResistance = 1
+Archer_FireResistance = 1
+Archer_CurseResistance = 1
+Archer_NonAttributionResistance = 1
+Thief_DanceOfKilling = 1
+Thief_CounterAttack = 1
+Thief_CounterOffensive = 1
