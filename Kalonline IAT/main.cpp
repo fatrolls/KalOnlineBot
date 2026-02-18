@@ -749,17 +749,18 @@ void CreateUserProcessAndRemoteThreadInject(char* filePath) {
 	RtlDestroyProcessParameters(ProcessParameters);
 }
 
-void CreateUserProcessAndRemoteThreadInjectEngine(char* filePath) {
+void CreateUserProcessAndRemoteThreadInjectEngine(char* filePath, char* cmdLine) {
 	// Path to the image file from which the process will be created
 	UNICODE_STRING NtImagePath, CommandLine, ImagePath;
 
 	std::wstring wFilePath = CharToWString(filePath);
+	std::wstring wCmdLine = CharToWString(cmdLine);
 	std::wstring ntPath = L"\\??\\" + wFilePath; // NT path
 
 	// Initialize UNICODE_STRING structures
 	RtlInitUnicodeString(&ImagePath, (PWSTR)wFilePath.c_str());
 	RtlInitUnicodeString(&NtImagePath, (PWSTR)ntPath.c_str());
-	RtlInitUnicodeString(&CommandLine, (PWSTR)L"");
+	RtlInitUnicodeString(&CommandLine, (PWSTR)wCmdLine.c_str());
 
 	// Create the process parameters
 	PRTL_USER_PROCESS_PARAMETERS ProcessParameters = NULL;
@@ -2080,13 +2081,16 @@ DWORD WINAPI SetupHack(LPVOID lpArg)
 	STARTUPINFO si = { sizeof(si) };
 	PROCESS_INFORMATION pi;
 	char programWithCommandLine[1000];
-	sprintf(programWithCommandLine, _XOR_("%s /run"), szFilePath);
+	sprintf(programWithCommandLine, _XOR_("/run"));
 
 	if (_stricmp(fileName, _XOR_("Start.exe")) == 0) {
 		CreateUserProcessAndRemoteThreadInject(szFilePath);
 	}
 	else if (_stricmp(fileName, _XOR_("engineUI.exe")) == 0) {
-		CreateProcess(szFilePath, NULL, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi);
+		char fileAndCommandLine[1000];
+		sprintf(fileAndCommandLine, _XOR_("%s /run"), szFilePath);
+
+		CreateProcess(fileAndCommandLine, NULL, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi);
 		ResumeThread(pi.hThread);
 		Sleep(2000);
 		// Create Remote Thread dll injection.
@@ -2098,8 +2102,8 @@ DWORD WINAPI SetupHack(LPVOID lpArg)
 			CloseHandle(pi.hThread);
 	}
 	else if (_stricmp(fileName, _XOR_("engine.exe")) == 0) {
-		//CreateUserProcessAndRemoteThreadInjectEngine(szFilePath);
-		CreateProcess(NULL, programWithCommandLine, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi);
+		CreateUserProcessAndRemoteThreadInjectEngine(szFilePath, programWithCommandLine);
+		/*CreateProcess(NULL, programWithCommandLine, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi);
 		UnHookPatches(pi.dwProcessId);
 		// Modify IAT table
 		ModifyIATTableToLoadDll(pi.dwProcessId);
@@ -2108,7 +2112,7 @@ DWORD WINAPI SetupHack(LPVOID lpArg)
 		if (pi.hProcess)
 			CloseHandle(pi.hProcess);
 		if (pi.hThread)
-			CloseHandle(pi.hThread);
+			CloseHandle(pi.hThread);*/
 	}
 
 	//Auto delete this exe.

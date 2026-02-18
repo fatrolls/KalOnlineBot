@@ -565,7 +565,6 @@ typedef int(__cdecl* XEngine_CollidePoint_t)(const Vector3 &, const Vector3 &);
 XEngine_CollidePoint_t XEngine_CollidePoint = reinterpret_cast<XEngine_CollidePoint_t>(0x497B30);
 typedef int(__thiscall* KBattle_UI_DrawOnCharacter_t)(DWORD, DWORD, DWORD, DWORD);
 KBattle_UI_DrawOnCharacter_t KBattle_UI_DrawOnCharacter = reinterpret_cast<KBattle_UI_DrawOnCharacter_t>(0x7850B0);
-
 typedef int(__cdecl* KGameSysOnLButtonDown_t)(DWORD, Vector3, DWORD);
 KGameSysOnLButtonDown_t KGameSysOnLButtonDown = reinterpret_cast<KGameSysOnLButtonDown_t>(0x6D1970);
 typedef int(__cdecl* KGameSysOnRButtonDown_t)(DWORD, Vector3, DWORD);
@@ -3838,9 +3837,10 @@ void __cdecl KeyPress(int charValue, int notUseKeyUp)
 				charValue = toupper(charValue);
 			}
 		}
-		SendMessageA(KalOnlineHWND, WM_KEYDOWN, charValue, 0x00170001);
-		SendMessageA(KalOnlineHWND, WM_CHAR, charValue, 0);
-		SendMessageA(KalOnlineHWND, WM_KEYUP, charValue, 0xC0170001);
+		PostMessageA(KalOnlineHWND, WM_KEYDOWN, toupper(charValue), 0x00170001);
+		PostMessageA(KalOnlineHWND, WM_CHAR, charValue, 0x00170001);
+		PostMessageA(KalOnlineHWND, WM_KEYUP, toupper(charValue), 0xC0170001);
+		AddInfoMessage(15073034, _XOR_("[AFK Check] Button pressed: [%s]"), charValue);
 	}
 }
 

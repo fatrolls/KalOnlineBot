@@ -777,26 +777,26 @@ B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.c
       B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\ntdll.h(1336,9):
       see previous definition of 'PS_ATTRIBUTE_MITIGATION_OPTIONS'
   
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1168,3): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1188,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1192,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1202,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1223,10): warning C4996: 'strtok': This function or variable may be unsafe. Consider using strtok_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1240,11): warning C4996: 'strtok': This function or variable may be unsafe. Consider using strtok_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1245,18): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1275,2): warning C4102: 'exit': unreferenced label
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1284,19): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1292,9): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1354,3): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2438,7): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2536,2): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2553,3): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2915,6): warning C4101: 'm_nHp': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2916,6): warning C4101: 'm_nMp': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3191,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3356,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3369,8): warning C4101: 'v8': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3788,37): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1167,3): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1187,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1191,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1201,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1222,10): warning C4996: 'strtok': This function or variable may be unsafe. Consider using strtok_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1239,11): warning C4996: 'strtok': This function or variable may be unsafe. Consider using strtok_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1244,18): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1274,2): warning C4102: 'exit': unreferenced label
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1283,19): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1291,9): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1353,3): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2437,7): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2535,2): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2552,3): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2914,6): warning C4101: 'm_nHp': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2915,6): warning C4101: 'm_nMp': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3190,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3355,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3368,8): warning C4101: 'v8': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3787,37): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4309,19): warning C4018: '>=': signed/unsigned mismatch
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4309,58): warning C4018: '<=': signed/unsigned mismatch
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4310,22): warning C4018: '>=': signed/unsigned mismatch
@@ -975,7 +975,7 @@ B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\XorStr
   (compiling source file 'StackWalker.cpp')
   
   Generating Code...
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1544,1): warning C4715: 'KeyConverter': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1543,1): warning C4715: 'KeyConverter': not all control paths return a value
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7808,1): warning C4715: 'getCharCurrentYPosition': not all control paths return a value
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7605,1): warning C4715: 'GetEntityType': not all control paths return a value
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7794,1): warning C4715: 'getCharCurrentXPosition': not all control paths return a value
@@ -1001,7 +1001,7 @@ B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.c
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7986,1): warning C4715: 'SetMove': not all control paths return a value
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7696,1): warning C4715: 'GetLevel': not all control paths return a value
      Creating library B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\proxydll.lib and object B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\proxydll.exp
-detours.lib(detours.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(detours.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
+detours.lib(detours.obj) : warning LNK4099: PDB '' was not found with 'detours.lib(detours.obj)' or at ''; linking object as if no debug info
 detours.lib(modules.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(modules.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
 detours.lib(disasm.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(disasm.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
   proxydll.vcxproj -> B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9.dll
