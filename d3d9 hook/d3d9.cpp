@@ -2145,12 +2145,11 @@ void afkBypass() {
 	if (!KWindowCollector_Find)
 	{
 		KWindowCollector_Find = (int(__cdecl*)(const char*))FindPattern(
-			(DWORD)BaseAddressStart,
+			BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 81 EC 88 00 00 00 A1 ?? ?? ?? ?? 89 45 C4 68 ?? ?? ?? ?? 8B 4D C4 51 8D 4D F8 E8 ?? ?? ?? ?? EB 08 8D 4D F8"),
+			_XOR_("55 8B EC 81 EC 88 00 00 00 A1 ?? ?? ?? ?? 89 45 C4 68 ?? ?? ?? ?? 8B 4D C4 51 8D 4D F8 E8 ?? ?? ?? ?? EB 08 8D 4D F8"),
 			0,
-			FALSE
-		); 
+			FALSE); 
 #ifdef DEBUGMODE
 		Log(false, _XOR_("KWindowCollector_Find: [%X]\n"), KWindowCollector_Find);
 #endif
@@ -2161,7 +2160,7 @@ void afkBypass() {
 		KWindowCollector_CloseReservation = (bool(__cdecl*)(const char*))FindPattern(
 			(DWORD)BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 83 EC 28 8D 45 F8 50 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? EB 08 8D 4D F8 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 89 4D E4 C7 45 EC 00 00 00 00 BA ?? ?? ?? ?? 85 D2 74 15"),
+			_XOR_("55 8B EC 83 EC 28 8D 45 F8 50 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? EB 08 8D 4D F8 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 89 4D E4 C7 45 EC 00 00 00 00 BA ?? ?? ?? ?? 85 D2 74 15"),
 			0,
 			FALSE
 		); 
@@ -2175,7 +2174,7 @@ void afkBypass() {
 		KHyperView_FindElement = (int(__thiscall*)(int, const char*))FindPattern(
 			(DWORD)BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 51 89 4D FC 8B 45 FC 83 78 74 00 74 19 8B 4D 08 51 8B 55 FC 8B 42 74 8B 4D FC 8B 49 74 8B 10 8B 42 44 FF D0 EB 02 33 C0 8B E5 5D C2 04 00"),
+			_XOR_("55 8B EC 51 89 4D FC 8B 45 FC 83 78 74 00 74 19 8B 4D 08 51 8B 55 FC 8B 42 74 8B 4D FC 8B 49 74 8B 10 8B 42 44 FF D0 EB 02 33 C0 8B E5 5D C2 04 00"),
 			0,
 			FALSE
 		);
@@ -2660,11 +2659,14 @@ unsigned int GetPlayerMaxMP()
 
 unsigned int GetDBItemIdByItemId(unsigned int itemId)
 {
+	unsigned int EachItemAddress = *(DWORD*)InventoryItemsArray;
+	unsigned int totalItems = 0;
+
 	__try {
 		if (isGameBango) {
 			if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
-				unsigned int EachItemAddress = *(DWORD*)InventoryItemsArray;
-				unsigned totalItems = 0;
+				totalItems = 0;
+				EachItemAddress = *(DWORD*)InventoryItemsArray;
 				while (totalItems < 144) {
 					if (EachItemAddress) {
 						unsigned int whichItemId = *(WORD*)(EachItemAddress + 32);
@@ -2684,8 +2686,8 @@ unsigned int GetDBItemIdByItemId(unsigned int itemId)
 		}
 
 		if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
-			unsigned int EachItemAddress = *(DWORD*)InventoryItemsArray;
-			unsigned totalItems = 0;
+			totalItems = 0;
+			EachItemAddress = *(DWORD*)InventoryItemsArray;
 			while (totalItems < 144) {
 				if (EachItemAddress) {
 					unsigned int whichItemId = *(WORD*)(EachItemAddress + 32);
@@ -2743,11 +2745,13 @@ unsigned int GetDBItemIdByItemId(unsigned int itemId)
 
 unsigned int GetItemAmountByItemId(unsigned int itemId)
 {
+	unsigned int EachItemAddress = *(DWORD*)InventoryItemsArray;
+	unsigned int totalItems = 0;
 	__try {
 		if (isGameBango) {
 			if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
-				unsigned int EachItemAddress = *(DWORD*)InventoryItemsArray;
-				unsigned totalItems = 0;
+				EachItemAddress = *(DWORD*)InventoryItemsArray;
+				totalItems = 0;
 				//Hexdump((void*)EachItemAddress, 9999); //use this to dump and fix the offsets.
 				while (totalItems < 144) {
 					if (EachItemAddress) {
@@ -2768,8 +2772,8 @@ unsigned int GetItemAmountByItemId(unsigned int itemId)
 		}
 
 		if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
-			unsigned int EachItemAddress = *(DWORD*)InventoryItemsArray;
-			unsigned totalItems = 0;
+			EachItemAddress = *(DWORD*)InventoryItemsArray;
+			totalItems = 0;
 			//Hexdump((void*)EachItemAddress, 9999); //use this to dump and fix the offsets.
 			while (totalItems < 144) {
 				if (EachItemAddress) {
@@ -2829,11 +2833,13 @@ unsigned int GetItemAmountByItemId(unsigned int itemId)
 
 void __cdecl GetItemsInformation()
 {
+	unsigned int EachItemAddress = *(DWORD*)InventoryItemsArray;
+	unsigned int totalItems = 0;
 	__try {
 		if (isGameBango) {
 			if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
-				unsigned int EachItemAddress = *(DWORD*)InventoryItemsArray;
-				unsigned totalItems = 0;
+				EachItemAddress = *(DWORD*)InventoryItemsArray;
+				totalItems = 0;
 				//Hexdump((void*)EachItemAddress, 9999); //use this to dump and fix the offsets.
 				while (totalItems < 144) {
 					if (EachItemAddress) {
@@ -2852,8 +2858,8 @@ void __cdecl GetItemsInformation()
 		}
 
 		if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
-			unsigned int EachItemAddress = *(DWORD*)InventoryItemsArray;
-			unsigned totalItems = 0;
+			totalItems = 0;
+			EachItemAddress = *(DWORD*)InventoryItemsArray;
 			//Hexdump((void*)EachItemAddress, 9999); //use this to dump and fix the offsets.
 			while (totalItems < 144) {
 				if (EachItemAddress) {
@@ -2939,7 +2945,7 @@ void CheckHealing() {
 	if (HPNeeded <= 0 || GetPlayerMinHP() == 0)
 		return;
 
-	unsigned databaseItemId = 0;
+	unsigned int databaseItemId = 0;
 
 	bool doHealthHeal = false;
 
@@ -3199,7 +3205,7 @@ void CheckMana() {
 	if (MPNeeded <= 0)
 		return;
 
-	unsigned databaseItemId = 0;
+	unsigned int databaseItemId = 0;
 
 	bool doManaHeal = false;
 
@@ -9167,7 +9173,7 @@ void DoHooks()
 			CHyperView_SetText = (void(__thiscall*)(int, const char*, const char*))FindPattern(
 				BaseAddressStart,
 				BaseAddressEnd,
-				XorStrOld("55 8B EC 83 EC 08 89 4D F8 8B 45 08 50 8B 4D F8 8B 51 70 8B 45 F8 8B 12 8B 48 70 8B 42 44 FF D0 89 45 FC 83 7D FC 00 74 12 8B 4D 0C 51 8B 55 FC 8B 02 8B 4D FC 8B 50 58 FF D2 90 8B E5 5D C2 08 00"),
+				_XOR_("55 8B EC 83 EC 08 89 4D F8 8B 45 08 50 8B 4D F8 8B 51 70 8B 45 F8 8B 12 8B 48 70 8B 42 44 FF D0 89 45 FC 83 7D FC 00 74 12 8B 4D 0C 51 8B 55 FC 8B 02 8B 4D FC 8B 50 58 FF D2 90 8B E5 5D C2 08 00"),
 				0,
 				FALSE);
 #ifdef DEBUGMODE
@@ -9177,7 +9183,7 @@ void DoHooks()
 
 		if (!KWindowCollector_Find)
 		{
-			KWindowCollector_Find = (int(__cdecl*)(const char*))FindPattern(BaseAddressStart, BaseAddressEnd, XorStrOld("55 8B EC 83 EC 3C C7 45 F0 ?? ?? ?? ?? 8B 45 F0 89 45 C8 8B 4D F0 8B 11 89 55 E0 8B 45 E0 89 45 F8 EB 09 8B 4D F8 83 C1 04 89 4D F8 C7 45 EC ?? ?? ?? ?? 8B 55 EC 89 55 C4 8B 45 EC 8B 48 04 89 4D DC 8B 55 DC 89 55 D8 8B 45 F8 3B 45 D8 75 09 C7 45 E8 01 00 00 00 EB 07 C7 45 E8 00 00 00 00 8A 4D E8 88 4D FF 0F B6 55 FF 85 D2 75 09 C7 45 E4 01 00 00 00 EB 07 C7 45 E4 00 00 00 00 8A 45 E4 88 45 FE 0F B6 4D FE 85 C9 74 49 8B 55 F8 89 55 D4 8B 45 D4 89 45 D0 8B 4D D0 8B 11 89 55 F4 83 7D F4 00 74 2A 8B 4D F4 81 C1 6C 01 00 00 E8 ?? ?? ?? ?? 89 45 CC 8B 45 CC 50 8B 4D 08 51 E8 ?? ?? ?? ?? 83 C4 08 85 C0 75 05 8B 45 F4 EB 07 E9 4E FF FF FF 33 C0 8B E5 5D C3"), 0, FALSE);
+			KWindowCollector_Find = (int(__cdecl*)(const char*))FindPattern(BaseAddressStart, BaseAddressEnd, _XOR_("55 8B EC 83 EC 3C C7 45 F0 ?? ?? ?? ?? 8B 45 F0 89 45 C8 8B 4D F0 8B 11 89 55 E0 8B 45 E0 89 45 F8 EB 09 8B 4D F8 83 C1 04 89 4D F8 C7 45 EC ?? ?? ?? ?? 8B 55 EC 89 55 C4 8B 45 EC 8B 48 04 89 4D DC 8B 55 DC 89 55 D8 8B 45 F8 3B 45 D8 75 09 C7 45 E8 01 00 00 00 EB 07 C7 45 E8 00 00 00 00 8A 4D E8 88 4D FF 0F B6 55 FF 85 D2 75 09 C7 45 E4 01 00 00 00 EB 07 C7 45 E4 00 00 00 00 8A 45 E4 88 45 FE 0F B6 4D FE 85 C9 74 49 8B 55 F8 89 55 D4 8B 45 D4 89 45 D0 8B 4D D0 8B 11 89 55 F4 83 7D F4 00 74 2A 8B 4D F4 81 C1 6C 01 00 00 E8 ?? ?? ?? ?? 89 45 CC 8B 45 CC 50 8B 4D 08 51 E8 ?? ?? ?? ?? 83 C4 08 85 C0 75 05 8B 45 F4 EB 07 E9 4E FF FF FF 33 C0 8B E5 5D C3"), 0, FALSE);
 #ifdef DEBUGMODE
 			Log(false, _XOR_("KWindowCollector_Find: [%X]\n"), KWindowCollector_Find);
 #endif
@@ -9185,7 +9191,7 @@ void DoHooks()
 
 		if (!KWindowCollector_CloseReservation)
 		{
-			KWindowCollector_CloseReservation = (bool(__cdecl*)(const char*))FindPattern(BaseAddressStart, BaseAddressEnd, XorStrOld("55 8B EC 83 EC 3C C7 45 F0 ?? ?? ?? ?? 8B 45 F0 89 45 C8 8B 4D F0 8B 11 89 55 E0 8B 45 E0 89 45 F8 EB 09 8B 4D F8 83 C1 04 89 4D F8 C7 45 EC ?? ?? ?? ?? 8B 55 EC 89 55 C4 8B 45 EC 8B 48 04 89 4D DC 8B 55 DC 89 55 D8 8B 45 F8 3B 45 D8 75 09 C7 45 E8 01 00 00 00 EB 07 C7 45 E8 00 00 00 00 8A 4D E8 88 4D FF 0F B6 55 FF 85 D2 75 09 C7 45 E4 01 00 00 00 EB 07 C7 45 E4 00 00 00 00 8A 45 E4 88 45 FE 0F B6 4D FE 85 C9 74 50 8B 55 F8 89 55 D4 8B 45 D4 89 45 D0 8B 4D D0 8B 11 89 55 F4 83 7D F4 00 74 31 8B 4D F4 81 C1 6C 01 00 00 E8 ?? ?? ?? ?? 89 45 CC 8B 45 CC 50 8B 4D 08 51 E8 ?? ?? ?? ?? 83 C4 08 85 C0 75 0C 8B 55 F4 52 E8 ?? ?? ?? ?? 83 C4 04 E9 47 FF FF FF 8B E5 5D C3"), 0, FALSE);
+			KWindowCollector_CloseReservation = (bool(__cdecl*)(const char*))FindPattern(BaseAddressStart, BaseAddressEnd, _XOR_("55 8B EC 83 EC 3C C7 45 F0 ?? ?? ?? ?? 8B 45 F0 89 45 C8 8B 4D F0 8B 11 89 55 E0 8B 45 E0 89 45 F8 EB 09 8B 4D F8 83 C1 04 89 4D F8 C7 45 EC ?? ?? ?? ?? 8B 55 EC 89 55 C4 8B 45 EC 8B 48 04 89 4D DC 8B 55 DC 89 55 D8 8B 45 F8 3B 45 D8 75 09 C7 45 E8 01 00 00 00 EB 07 C7 45 E8 00 00 00 00 8A 4D E8 88 4D FF 0F B6 55 FF 85 D2 75 09 C7 45 E4 01 00 00 00 EB 07 C7 45 E4 00 00 00 00 8A 45 E4 88 45 FE 0F B6 4D FE 85 C9 74 50 8B 55 F8 89 55 D4 8B 45 D4 89 45 D0 8B 4D D0 8B 11 89 55 F4 83 7D F4 00 74 31 8B 4D F4 81 C1 6C 01 00 00 E8 ?? ?? ?? ?? 89 45 CC 8B 45 CC 50 8B 4D 08 51 E8 ?? ?? ?? ?? 83 C4 08 85 C0 75 0C 8B 55 F4 52 E8 ?? ?? ?? ?? 83 C4 04 E9 47 FF FF FF 8B E5 5D C3"), 0, FALSE);
 #ifdef DEBUGMODE
 			Log(false, _XOR_("KWindowCollector_CloseReservation: [%X]\n"), KWindowCollector_CloseReservation);
 #endif
@@ -9193,7 +9199,7 @@ void DoHooks()
 
 		if (!KHyperView_FindElement)
 		{
-			KHyperView_FindElement = (int(__thiscall*)(int, const char*))FindPattern(BaseAddressStart, BaseAddressEnd, XorStrOld("55 8B EC 51 89 4D FC 8B 45 FC 83 78 70 00 74 19 8B 4D 08 51 8B 55 FC 8B 42 70 8B 4D FC 8B 10 8B 49 70 8B 42 44 FF D0 EB 02 33 C0 8B E5 5D C2 04 00"), 0, FALSE);
+			KHyperView_FindElement = (int(__thiscall*)(int, const char*))FindPattern(BaseAddressStart, BaseAddressEnd, _XOR_("55 8B EC 51 89 4D FC 8B 45 FC 83 78 70 00 74 19 8B 4D 08 51 8B 55 FC 8B 42 70 8B 4D FC 8B 10 8B 49 70 8B 42 44 FF D0 EB 02 33 C0 8B E5 5D C2 04 00"), 0, FALSE);
 #ifdef DEBUGMODE
 			Log(false, _XOR_("KHyperView_FindElement: [%X]\n"), KHyperView_FindElement);
 #endif
@@ -9203,7 +9209,7 @@ void DoHooks()
 			Send_Skill = (bool(__cdecl*)(unsigned char bySkill, bool bGubun))FindPattern(
 				BaseAddressStart,
 				BaseAddressEnd,
-				XorStrOld("55 8B EC 83 E4 F8 81 EC E0 07 00 00 A1 ?? ?? ?? ?? 33 C4 89 84 24 DC 07 00 00 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E A1"),
+				_XOR_("55 8B EC 83 E4 F8 81 EC E0 07 00 00 A1 ?? ?? ?? ?? 33 C4 89 84 24 DC 07 00 00 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E A1"),
 				0,
 				FALSE
 			);
@@ -9213,7 +9219,7 @@ void DoHooks()
 		}
 
 		if (!Send_Item) {
-			Send_Item = (bool(__cdecl*)(int fmax))FindPattern(BaseAddressStart, BaseAddressEnd, XorStrOld("55 8B EC 51 8B 45 08 50 E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 6A B9 01 00 00 00 85 C9 74 02 EB 1D F3 0F 5A 05 ?? ?? ?? ?? 83 EC 08 F2 0F 11 04 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 0C 8B 55 FC 89 15 ?? ?? ?? ?? 6A 00 8B 45 FC 05 58 04 00 00 83 EC 0C 8B CC 8B 10 89 11 8B 50 04 89 51 04 8B 40 08 89 41 08 6A 00 E8 ?? ?? ?? ?? 83 C4 14 C6 05 ?? ?? ?? ?? 01 B8 01 00 00 00 EB 33 EB 2F 0F B6 0D ?? ?? ?? ?? 85 C9 74 24 C6 05 ?? ?? ?? ?? 00 6A 08 68 ?? ?? ?? ?? 68 C0 00 00 00 E8 ?? ?? ?? ?? 83 C4 04 50 E8 ?? ?? ?? ?? 83 C4 0C 33 C0 8B E5 5D C3"), 0, FALSE);
+			Send_Item = (bool(__cdecl*)(int fmax))FindPattern(BaseAddressStart, BaseAddressEnd, _XOR_("55 8B EC 51 8B 45 08 50 E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 6A B9 01 00 00 00 85 C9 74 02 EB 1D F3 0F 5A 05 ?? ?? ?? ?? 83 EC 08 F2 0F 11 04 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 0C 8B 55 FC 89 15 ?? ?? ?? ?? 6A 00 8B 45 FC 05 58 04 00 00 83 EC 0C 8B CC 8B 10 89 11 8B 50 04 89 51 04 8B 40 08 89 41 08 6A 00 E8 ?? ?? ?? ?? 83 C4 14 C6 05 ?? ?? ?? ?? 01 B8 01 00 00 00 EB 33 EB 2F 0F B6 0D ?? ?? ?? ?? 85 C9 74 24 C6 05 ?? ?? ?? ?? 00 6A 08 68 ?? ?? ?? ?? 68 C0 00 00 00 E8 ?? ?? ?? ?? 83 C4 04 50 E8 ?? ?? ?? ?? 83 C4 0C 33 C0 8B E5 5D C3"), 0, FALSE);
 #ifdef DEBUGMODE
 			Log(false, _XOR_("Send_Item: [%X]\n"), Send_Item);
 #endif
@@ -9519,7 +9525,7 @@ void DoHooks()
 		KWindowCollector_Find = (int(__cdecl*)(const char*))FindPattern(
 			(DWORD)BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 81 EC 88 00 00 00 A1 ?? ?? ?? ?? 89 45 C4 68 ?? ?? ?? ?? 8B 4D C4 51 8D 4D F8 E8 ?? ?? ?? ?? EB 08 8D 4D F8"),
+			_XOR_("55 8B EC 81 EC 88 00 00 00 A1 ?? ?? ?? ?? 89 45 C4 68 ?? ?? ?? ?? 8B 4D C4 51 8D 4D F8 E8 ?? ?? ?? ?? EB 08 8D 4D F8"),
 			0,
 			FALSE
 		); 
@@ -9533,7 +9539,7 @@ void DoHooks()
 		KWindowCollector_CloseReservation = (bool(__cdecl*)(const char*))FindPattern(
 			(DWORD)BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 83 EC 28 8D 45 F8 50 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? EB 08 8D 4D F8 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 89 4D E4 C7 45 EC 00 00 00 00 BA ?? ?? ?? ?? 85 D2 74 15"),
+			_XOR_("55 8B EC 83 EC 28 8D 45 F8 50 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? EB 08 8D 4D F8 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 89 4D E4 C7 45 EC 00 00 00 00 BA ?? ?? ?? ?? 85 D2 74 15"),
 			0,
 			FALSE
 		);
@@ -9547,7 +9553,7 @@ void DoHooks()
 		KHyperView_FindElement = (int(__thiscall*)(int, const char*))FindPattern(
 			(DWORD)BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 51 89 4D FC 8B 45 FC 83 78 74 00 74 19 8B 4D 08 51 8B 55 FC 8B 42 74 8B 4D FC 8B 49 74 8B 10 8B 42 44 FF D0 EB 02 33 C0 8B E5 5D C2 04 00"),
+			_XOR_("55 8B EC 51 89 4D FC 8B 45 FC 83 78 74 00 74 19 8B 4D 08 51 8B 55 FC 8B 42 74 8B 4D FC 8B 49 74 8B 10 8B 42 44 FF D0 EB 02 33 C0 8B E5 5D C2 04 00"),
 			0,
 			FALSE
 		); 
@@ -9560,7 +9566,7 @@ void DoHooks()
 		Send_Skill = (bool(__cdecl*)(unsigned char bySkill, bool bGubun))FindPattern(
 			BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 81 EC ?? ?? ?? ?? 56 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E"),
+			_XOR_("55 8B EC 81 EC ?? ?? ?? ?? 56 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E"),
 			0,
 			FALSE
 		);
@@ -9569,7 +9575,7 @@ void DoHooks()
 			Send_Skill = (bool(__cdecl*)(unsigned char bySkill, bool bGubun))FindPattern(
 				BaseAddressStart,
 				BaseAddressEnd,
-				XorStrOld("E9 ?? ?? ?? ?? CC CC CC CC 56 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E"),
+				_XOR_("E9 ?? ?? ?? ?? CC CC CC CC 56 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E"),
 				0,
 				FALSE
 			);
@@ -9583,7 +9589,7 @@ void DoHooks()
 		Send_Item = (bool(__cdecl*)(int fmax))FindPattern(
 			BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 51 8B 45 08 50 E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 66 B9 01 00 00 00"),
+			_XOR_("55 8B EC 51 8B 45 08 50 E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 66 B9 01 00 00 00"),
 			0,
 			FALSE
 		);
@@ -9596,7 +9602,7 @@ void DoHooks()
 		SetMonsterTargetId = (void(__cdecl*)(DWORD))FindPattern(
 			BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 83 EC 0C 83 7D 08 00 75 05 E9 BE 00 00 00 8B 45 08 8B 10 8B 4D 08 8B 42 64 FF D0 0F B6 C8 85 C9"),
+			_XOR_("55 8B EC 83 EC 0C 83 7D 08 00 75 05 E9 BE 00 00 00 8B 45 08 8B 10 8B 4D 08 8B 42 64 FF D0 0F B6 C8 85 C9"),
 			0,
 			FALSE
 		);
@@ -10558,9 +10564,9 @@ NTSTATUS NTAPI My_NtCreateProcess(
 	DWORD pid = 0;
 	if (NT_SUCCESS(status) && ProcessHandle && *ProcessHandle) {
 		typedef DWORD(WINAPI* GetProcessId_t)(HANDLE);
-		static GetProcessId_t pGetProcessId = (GetProcessId_t)GetProcAddress(GetModuleHandleA(XorStrOld("kernel32.dll")), XorStrOld("GetProcessId"));
+		static GetProcessId_t pGetProcessId = (GetProcessId_t)GetProcAddress(GetModuleHandleA(_XOR_("kernel32.dll")), _XOR_("GetProcessId"));
 		if (pGetProcessId) pid = pGetProcessId(*ProcessHandle);
-		OutputDebugStringFormat(XorStrOld("  Returned ProcessHandle: %p  PID=%u\n"), (void*)(*ProcessHandle), pid);
+		OutputDebugStringFormat(_XOR_("  Returned ProcessHandle: %p  PID=%u\n"), (void*)(*ProcessHandle), pid);
 	}
 
 	// Safe: suspend threads + modify IAT only if we have a valid PID
@@ -11899,7 +11905,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 		KGameSysAddChattingMessage = (void(__cdecl*)(char, char*, int))FindPattern(
 			BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 83 3D ?? ?? ?? ?? 00 74 17 8B 45 10 50 8B 4D 0C 51 8A 55 08 52 8B 0D ?? ?? ?? ??"),
+			_XOR_("55 8B EC 83 3D ?? ?? ?? ?? 00 74 17 8B 45 10 50 8B 4D 0C 51 8A 55 08 52 8B 0D ?? ?? ?? ??"),
 			0,
 			FALSE
 		);
@@ -11908,7 +11914,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 			KGameSysAddChattingMessage = (void(__cdecl*)(char, char*, int))FindPattern(
 				BaseAddressStart,
 				BaseAddressEnd,
-				XorStrOld("E9 ?? ?? ?? ?? CC CC CC CC CC 74 17 8B 45 10 50 8B 4D 0C 51 8A 55 08 52 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 5D C3"),
+				_XOR_("E9 ?? ?? ?? ?? CC CC CC CC CC 74 17 8B 45 10 50 8B 4D 0C 51 8A 55 08 52 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 5D C3"),
 				0,
 				FALSE
 			);
@@ -11921,7 +11927,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 			DWORD FindKGameSysAddChattingMessageHookedAddress = FindPattern(
 				BaseAddressStart,
 				BaseAddressEnd,
-				XorStrOld("E9 ?? ?? ?? ?? CC CC CC CC CC 74 17 8B 45 10 50 8B 4D 0C 51 8A 55 08 52 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 5D C3"),
+				_XOR_("E9 ?? ?? ?? ?? CC CC CC CC CC 74 17 8B 45 10 50 8B 4D 0C 51 8A 55 08 52 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 5D C3"),
 				0,
 				FALSE
 			);
@@ -11934,7 +11940,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 					DWORD FindKGameSysAddChattingMessageDeepHookedAddress = FindPattern(
 						BaseAddressStart,
 						BaseAddressEnd,
-						XorStrOld("E9 ?? ?? ?? ?? CC CC CC CC C7 45 FC 00 00 00 00 C7 45 F8 00 00 00 00 EB 09 8B 45 F8 83 C0 01 89 45 F8 83 7D F8 08 0F 8D 54 01 00 00"),
+						_XOR_("E9 ?? ?? ?? ?? CC CC CC CC C7 45 FC 00 00 00 00 C7 45 F8 00 00 00 00 EB 09 8B 45 F8 83 C0 01 89 45 F8 83 7D F8 08 0F 8D 54 01 00 00"),
 						0,
 						FALSE
 					);
@@ -11944,7 +11950,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 						FindKGameSysAddChattingMessageDeepHookedAddress = FindPattern(
 							BaseAddressStart,
 							BaseAddressEnd,
-							XorStrOld("E9 ?? ?? ?? ?? CC CC CC CC C7 45 FC 00 00 00 00 C7 45 F8 00 00 00 00 EB 09 8B 45 F8 83 C0 01 89 45 F8 83 7D F8 08 0F 8D 54 01 00 00"),
+							_XOR_("E9 ?? ?? ?? ?? CC CC CC CC C7 45 FC 00 00 00 00 C7 45 F8 00 00 00 00 EB 09 8B 45 F8 83 C0 01 89 45 F8 83 7D F8 08 0F 8D 54 01 00 00"),
 							0,
 							FALSE
 						);
@@ -11969,7 +11975,7 @@ DWORD WINAPI CheckHooks(LPVOID lpParam) {
 		KGameSysInfoMessage = (void(__cdecl*)(char, char*, int))FindPattern(
 			BaseAddressStart,
 			BaseAddressEnd,
-			XorStrOld("55 8B EC 51 83 7D 10 64 75 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 0C 8B 45 08 50 8B 4D FC"),
+			_XOR_("55 8B EC 51 83 7D 10 64 75 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 0C 8B 45 08 50 8B 4D FC"),
 			0,
 			FALSE
 		);
@@ -11978,7 +11984,7 @@ DWORD WINAPI CheckHooks(LPVOID lpParam) {
 			KGameSysInfoMessage = (void(__cdecl*)(char, char*, int))FindPattern(
 				BaseAddressStart,
 				BaseAddressEnd,
-				XorStrOld("E9 ?? ?? ?? ?? CC CC CC 75 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 0C 8B 45 08 50 8B 4D FC"),
+				_XOR_("E9 ?? ?? ?? ?? CC CC CC 75 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 0C 8B 45 08 50 8B 4D FC"),
 				0,
 				FALSE
 			);
@@ -11991,7 +11997,7 @@ DWORD WINAPI CheckHooks(LPVOID lpParam) {
 			DWORD FindKGameSysAddInfoMessageHookedAddress = FindPattern(
 				BaseAddressStart,
 				BaseAddressEnd,
-				XorStrOld("E9 ?? ?? ?? ?? CC CC CC 75 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 0C 8B 45 08 50 8B 4D FC"),
+				_XOR_("E9 ?? ?? ?? ?? CC CC CC 75 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 0C 8B 45 08 50 8B 4D FC"),
 				0,
 				FALSE
 			);
@@ -12009,7 +12015,7 @@ DWORD WINAPI CheckHooks(LPVOID lpParam) {
 			CMyD3DApplication__MsgProc = (int(__thiscall*)(char, HWND, unsigned int, unsigned int, int))FindPattern(
 				BaseAddressStart,
 				BaseAddressEnd,
-				XorStrOld("55 8B EC 81 EC E8 07 00 00 A1 ?? ?? ?? ?? 33 C5 89 45 EC 89 8D 80 F9 FF FF"),
+				_XOR_("55 8B EC 81 EC E8 07 00 00 A1 ?? ?? ?? ?? 33 C5 89 45 EC 89 8D 80 F9 FF FF"),
 				0,
 				FALSE
 			);
@@ -12018,7 +12024,7 @@ DWORD WINAPI CheckHooks(LPVOID lpParam) {
 				CMyD3DApplication__MsgProc = (int(__thiscall*)(char, HWND, unsigned int, unsigned int, int))FindPattern(
 					BaseAddressStart,
 					BaseAddressEnd,
-					XorStrOld("E9 ?? ?? ?? ?? CC CC CC CC A1 ?? ?? ?? ?? 33 C5 89 45 EC 89 8D 80 F9 FF FF"),
+					_XOR_("E9 ?? ?? ?? ?? CC CC CC CC A1 ?? ?? ?? ?? 33 C5 89 45 EC 89 8D 80 F9 FF FF"),
 					0,
 					FALSE
 				);

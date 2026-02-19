@@ -1,21 +1,4 @@
-﻿  FakeDirect3D9.cpp
-  FakeDirect3DDevice9.cpp
-  Log.cpp
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\XorString.h(87,21): warning C4244: 'return': conversion from 'uint64_t' to 'unsigned char', possible loss of data
-  (compiling source file 'Log.cpp')
-  
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(30,4): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(32,4): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(54,3): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(60,4): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(62,3): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(66,5): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(69,3): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(53,3): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(57,5): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(59,5): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Log.cpp(65,5): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-  d3d9.cpp
+﻿  d3d9.cpp
 C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\ntstatus.h(66,9): warning C4005: 'STATUS_WAIT_0': macro redefinition
   (compiling source file 'd3d9.cpp')
       C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(2611,9):
@@ -340,6 +323,9 @@ B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\ntdll.
   (compiling source file 'd3d9.cpp')
       C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winnt.h(12756,9):
       see previous definition of 'FLS_MAXIMUM_AVAILABLE'
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(21,16): warning C4996: 'std::iterator': warning STL4015: The std::iterator class template (used as a base class to provide typedefs) is deprecated in C++17. (The <iterator> header is NOT deprecated.) The C++ Standard has never required user-defined iterators to derive from std::iterator. To fix this warning, stop deriving from std::iterator and start providing publicly accessible typedefs named iterator_category, value_type, difference_type, pointer, and reference. Note that value_type is required to be non-const, even for constant iterators. You can define _SILENCE_CXX17_ITERATOR_BASE_CLASS_DEPRECATION_WARNING or _SILENCE_ALL_CXX17_DEPRECATION_WARNINGS to suppress this warning.
+  (compiling source file 'd3d9.cpp')
   
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\XorString.h(87,21): warning C4244: 'return': conversion from 'uint64_t' to 'unsigned char', possible loss of data
   (compiling source file 'd3d9.cpp')
@@ -788,220 +774,250 @@ B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.c
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1283,19): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1291,9): warning C4996: 'gmtime': This function or variable may be unsafe. Consider using gmtime_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1353,3): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2437,7): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2535,2): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2552,3): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2914,6): warning C4101: 'm_nHp': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2915,6): warning C4101: 'm_nMp': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3190,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3355,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3368,8): warning C4101: 'v8': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3787,37): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4309,19): warning C4018: '>=': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4309,58): warning C4018: '<=': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4310,22): warning C4018: '>=': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4310,61): warning C4018: '<=': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4317,83): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4317,45): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4320,77): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4320,44): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4364,19): warning C4018: '>=': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4364,58): warning C4018: '<=': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4365,22): warning C4018: '>=': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4365,61): warning C4018: '<=': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4372,83): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4372,45): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4375,77): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4375,44): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4679,7): warning C4101: 'fileStreamBuffer': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4772,29): warning C4018: '<': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4958,6): warning C4101: 'v2': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5220,6): warning C4101: 'v19': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5365,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5413,5): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5515,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5563,5): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5661,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5663,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5665,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5667,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5693,38): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5715,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5717,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5719,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5721,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5749,38): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5777,7): warning C4101: 'TypeName': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5774,8): warning C4101: 'Name': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5776,6): warning C4101: 'Color': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5775,6): warning C4101: 'EntityType': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5767,6): warning C4101: 'i': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5773,6): warning C4101: 'Speed': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5771,8): warning C4101: 'Distance': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5770,6): warning C4101: 'Level': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5768,6): warning C4101: 'v4': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5769,6): warning C4101: 'ID': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5772,6): warning C4101: 'MyPlayerObject': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5848,15): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5850,54): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5853,60): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5892,15): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5894,54): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5897,60): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5809,22): warning C4101: 'myMapNew': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5808,22): warning C4101: 'myMapOld': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5953,40): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5957,65): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5959,70): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5995,40): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5999,65): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6001,70): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5920,22): warning C4101: 'myMapNew': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5919,22): warning C4101: 'myMapOld': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6068,18): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6567,16): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6570,53): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6607,19): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7279,20): warning C4018: '<': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7320,18): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7524,36): warning C4018: '>=': signed/unsigned mismatch
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7532,19): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7842,81): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7853,81): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8157,30): warning C4244: '=': conversion from 'float' to 'int', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8170,33): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8171,35): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8172,46): warning C4305: 'argument': truncation from 'double' to 'float'
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8199,35): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8208,34): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10075,2): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10076,2): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10079,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10832,7): warning C4996: 'stricmp': The POSIX name for this item is deprecated. Instead, use the ISO C and C++ conformant name: _stricmp. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11291,10): warning C4101: 'getModuleFileNameExWAddr': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11292,10): warning C4101: 'k32EnumProcessModulesAddr': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11290,10): warning C4101: 'ntCreateProcessAddr': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11293,10): warning C4101: 'k32GetModuleInformationAddr': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11472,2): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11391,7): warning C4101: 'KeyName': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11392,7): warning C4101: 'ReturnedString': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11390,6): warning C4101: 'v1': unreferenced local variable
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11705,2): warning C4996: 'freopen': This function or variable may be unsafe. Consider using freopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11706,2): warning C4996: 'freopen': This function or variable may be unsafe. Consider using freopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11707,2): warning C4996: 'freopen': This function or variable may be unsafe. Consider using freopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12076,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12080,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12152,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12153,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,30): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,30): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,78): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,78): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,84): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,84): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,90): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,90): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,96): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,96): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,102): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,102): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,108): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,108): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,120): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,120): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,126): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,126): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,132): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,132): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,150): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,150): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,156): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12691,156): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,36): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,36): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,48): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,48): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,54): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,54): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,60): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,60): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,72): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,72): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,78): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,78): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,84): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,84): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,90): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,90): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,96): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,96): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,102): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,102): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,108): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,108): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,114): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,114): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,120): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,120): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,144): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,144): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,150): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,150): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,156): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12720,156): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,30): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,30): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,66): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,66): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,72): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,72): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,78): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,78): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,84): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,84): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,90): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,90): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,108): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,108): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,114): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,114): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,138): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,138): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,144): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12748,144): warning C4309: 'initializing': truncation of constant value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12787,2): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2436,7): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2534,2): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2551,3): warning C4996: '_vsnprintf_l': This function or variable may be unsafe. Consider using _vsnprintf_s_l instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2920,6): warning C4101: 'm_nHp': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(2921,6): warning C4101: 'm_nMp': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3196,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3361,17): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3374,8): warning C4101: 'v8': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(3793,37): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(239,44): warning C4996: 'std::iterator<std::bidirectional_iterator_tag,std::pair<const _Kty,_Ty>,int,const std::pair<const _Kty,_Ty> *,const std::pair<const _Kty,_Ty> &>': warning STL4015: The std::iterator class template (used as a base class to provide typedefs) is deprecated in C++17. (The <iterator> header is NOT deprecated.) The C++ Standard has never required user-defined iterators to derive from std::iterator. To fix this warning, stop deriving from std::iterator and start providing publicly accessible typedefs named iterator_category, value_type, difference_type, pointer, and reference. Note that value_type is required to be non-const, even for constant iterators. You can define _SILENCE_CXX17_ITERATOR_BASE_CLASS_DEPRECATION_WARNING or _SILENCE_ALL_CXX17_DEPRECATION_WARNINGS to suppress this warning.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(239,44): warning C4996:         with
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(239,44): warning C4996:         [
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(239,44): warning C4996:             _Kty=int,
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(239,44): warning C4996:             _Ty=TargetInfo
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(239,44): warning C4996:         ]
+  (compiling source file 'd3d9.cpp')
+      C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(7526,45):
+      see declaration of 'std::iterator'
+      B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(239,44):
+      the template instantiation context (the oldest one first) is
+          B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(285,15):
+          while compiling class 'std2::_Tree<std2::_Tmap_traits<_Kty,_Ty,_Pr,_Alloc,false>>::iterator'
+          with
+          [
+              _Kty=int,
+              _Ty=TargetInfo,
+              _Pr=std2::less<int>,
+              _Alloc=std2::allocator<std::pair<const int,TargetInfo>>
+          ]
+          B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\Map.h(239,15):
+          while compiling class 'std2::_Tree<std2::_Tmap_traits<_Kty,_Ty,_Pr,_Alloc,false>>::const_iterator'
+          with
+          [
+              _Kty=int,
+              _Ty=TargetInfo,
+              _Pr=std2::less<int>,
+              _Alloc=std2::allocator<std::pair<const int,TargetInfo>>
+          ]
+  
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4315,19): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4315,58): warning C4018: '<=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4316,22): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4316,61): warning C4018: '<=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4323,83): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4323,45): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4326,77): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4326,44): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4370,19): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4370,58): warning C4018: '<=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4371,22): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4371,61): warning C4018: '<=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4378,83): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4378,45): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4381,77): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4381,44): warning C4244: 'argument': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4685,7): warning C4101: 'fileStreamBuffer': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4778,29): warning C4018: '<': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(4964,6): warning C4101: 'v2': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5226,6): warning C4101: 'v19': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5371,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5419,5): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5521,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5569,5): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5667,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5669,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5671,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5673,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5699,38): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5721,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5723,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5725,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5727,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5755,38): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5783,7): warning C4101: 'TypeName': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5780,8): warning C4101: 'Name': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5782,6): warning C4101: 'Color': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5781,6): warning C4101: 'EntityType': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5773,6): warning C4101: 'i': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5779,6): warning C4101: 'Speed': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5777,8): warning C4101: 'Distance': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5776,6): warning C4101: 'Level': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5774,6): warning C4101: 'v4': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5775,6): warning C4101: 'ID': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5778,6): warning C4101: 'MyPlayerObject': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5854,15): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5856,54): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5859,60): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5898,15): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5900,54): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5903,60): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5815,22): warning C4101: 'myMapNew': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5814,22): warning C4101: 'myMapOld': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5959,40): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5963,65): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5965,70): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6001,40): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6005,65): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6007,70): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5926,22): warning C4101: 'myMapNew': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(5925,22): warning C4101: 'myMapOld': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6074,18): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6573,16): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6576,53): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(6613,19): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7285,20): warning C4018: '<': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7326,18): warning C4244: 'initializing': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7530,36): warning C4018: '>=': signed/unsigned mismatch
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7538,19): warning C4244: 'argument': conversion from 'DWORD' to 'char', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7848,81): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7859,81): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8163,30): warning C4244: '=': conversion from 'float' to 'int', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8176,33): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8177,35): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8178,46): warning C4305: 'argument': truncation from 'double' to 'float'
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8205,35): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(8214,34): warning C4244: '=': conversion from 'double' to 'float', possible loss of data
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10081,2): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10082,2): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10085,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(10838,7): warning C4996: 'stricmp': The POSIX name for this item is deprecated. Instead, use the ISO C and C++ conformant name: _stricmp. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11297,10): warning C4101: 'getModuleFileNameExWAddr': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11298,10): warning C4101: 'k32EnumProcessModulesAddr': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11296,10): warning C4101: 'ntCreateProcessAddr': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11299,10): warning C4101: 'k32GetModuleInformationAddr': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11478,2): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11397,7): warning C4101: 'KeyName': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11398,7): warning C4101: 'ReturnedString': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11396,6): warning C4101: 'v1': unreferenced local variable
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11711,2): warning C4996: 'freopen': This function or variable may be unsafe. Consider using freopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11712,2): warning C4996: 'freopen': This function or variable may be unsafe. Consider using freopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(11713,2): warning C4996: 'freopen': This function or variable may be unsafe. Consider using freopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12082,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12086,3): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12158,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12159,4): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,30): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,30): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,78): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,78): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,84): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,84): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,90): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,90): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,96): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,96): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,102): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,102): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,108): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,108): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,120): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,120): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,126): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,126): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,132): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,132): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,150): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,150): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,156): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12697,156): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,36): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,36): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,48): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,48): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,54): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,54): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,60): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,60): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,72): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,72): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,78): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,78): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,84): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,84): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,90): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,90): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,96): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,96): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,102): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,102): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,108): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,108): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,114): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,114): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,120): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,120): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,144): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,144): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,150): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,150): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,156): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12726,156): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,30): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,30): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,66): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,66): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,72): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,72): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,78): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,78): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,84): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,84): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,90): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,90): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,108): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,108): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,114): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,114): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,138): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,138): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,144): warning C4838: conversion from 'int' to 'char' requires a narrowing conversion
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12754,144): warning C4309: 'initializing': truncation of constant value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(12793,2): warning C4996: 'strcat': This function or variable may be unsafe. Consider using strcat_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
   StackWalker.cpp
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\XorString.h(87,21): warning C4244: 'return': conversion from 'uint64_t' to 'unsigned char', possible loss of data
   (compiling source file 'StackWalker.cpp')
   
   Generating Code...
 B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(1543,1): warning C4715: 'KeyConverter': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7808,1): warning C4715: 'getCharCurrentYPosition': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7605,1): warning C4715: 'GetEntityType': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7794,1): warning C4715: 'getCharCurrentXPosition': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7652,1): warning C4715: 'getKMacroCode': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7617,1): warning C4715: 'GetId': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7638,1): warning C4715: 'GetName': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7666,1): warning C4715: 'GetMinHP': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7680,1): warning C4715: 'GetMaxHP': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7710,1): warning C4715: 'GetSpeed': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7766,1): warning C4715: 'm_iDie': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7738,1): warning C4715: 'm_n64MState': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7780,1): warning C4715: 'm_JobNo': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7752,1): warning C4715: 'm_n64MState2': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7822,1): warning C4715: 'getCharCurrentZPosition': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7836,1): warning C4715: 'getServerZPosition': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7876,1): warning C4715: 'SkillCompare1': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7889,1): warning C4715: 'SkillCompare2': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7902,1): warning C4715: 'SkillCompare3': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7916,1): warning C4715: 'SkillCompare5': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7929,1): warning C4715: 'SkillCompare0': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7956,1): warning C4715: 'PreSkill': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7969,1): warning C4715: 'Skill': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7986,1): warning C4715: 'SetMove': not all control paths return a value
-B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7696,1): warning C4715: 'GetLevel': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7814,1): warning C4715: 'getCharCurrentYPosition': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7800,1): warning C4715: 'getCharCurrentXPosition': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7611,1): warning C4715: 'GetEntityType': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7658,1): warning C4715: 'getKMacroCode': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7623,1): warning C4715: 'GetId': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7644,1): warning C4715: 'GetName': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7672,1): warning C4715: 'GetMinHP': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7686,1): warning C4715: 'GetMaxHP': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7716,1): warning C4715: 'GetSpeed': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7772,1): warning C4715: 'm_iDie': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7744,1): warning C4715: 'm_n64MState': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7786,1): warning C4715: 'm_JobNo': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7758,1): warning C4715: 'm_n64MState2': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7828,1): warning C4715: 'getCharCurrentZPosition': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7842,1): warning C4715: 'getServerZPosition': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7882,1): warning C4715: 'SkillCompare1': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7895,1): warning C4715: 'SkillCompare2': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7908,1): warning C4715: 'SkillCompare3': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7922,1): warning C4715: 'SkillCompare5': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7935,1): warning C4715: 'SkillCompare0': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7962,1): warning C4715: 'PreSkill': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7975,1): warning C4715: 'Skill': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7992,1): warning C4715: 'SetMove': not all control paths return a value
+B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9 hook\d3d9.cpp(7702,1): warning C4715: 'GetLevel': not all control paths return a value
      Creating library B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\proxydll.lib and object B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\proxydll.exp
-detours.lib(detours.obj) : warning LNK4099: PDB '' was not found with 'detours.lib(detours.obj)' or at ''; linking object as if no debug info
+detours.lib(detours.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(detours.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
 detours.lib(modules.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(modules.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
 detours.lib(disasm.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(disasm.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
   proxydll.vcxproj -> B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\d3d9.dll

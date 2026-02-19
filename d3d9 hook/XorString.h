@@ -139,10 +139,11 @@ public:
     }
 };
 
-#define _XOR_(str) ([]() -> const auto* { \
-    using CharT = typename remove_cv_ref<decltype(str[0])>::type; \
-    static constexpr EncryptedStringT<CharT, sizeof(str)/sizeof(str[0])> encrypted{str}; \
-    static DecryptedBuffer<CharT, sizeof(str)/sizeof(str[0])> buffer{encrypted}; \
+#define _XOR_(str) ([]() { \
+    typedef typename std::remove_reference<decltype((str)[0])>::type _char1; \
+    typedef typename std::remove_cv<_char1>::type CharT; \
+    static constexpr EncryptedStringT<CharT, sizeof(str) / sizeof((str)[0])> encrypted{str}; \
+    static DecryptedBuffer<CharT, sizeof(str) / sizeof((str)[0])> buffer{encrypted}; \
     return buffer.get(); \
 }())
 
