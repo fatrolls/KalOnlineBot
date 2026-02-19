@@ -1,0 +1,13 @@
+﻿C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(524,5): warning MSB8004: Output Directory does not end with a trailing slash.  This build instance will add the slash as it is required to allow proper evaluation of the Output Directory.
+dllmain.obj : warning LNK4229: invalid directive '/FILEALIGN:0x200' encountered; ignored
+dllmain.obj : warning LNK4229: invalid directive '/IGNORE:4078' encountered; ignored
+     Creating library B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\StartStub.lib and object B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\StartStub.exp
+  Generating code
+  Previous IPDB and IOBJ mismatch, fall back to full compilation.
+  All 546 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
+  Finished generating code
+dllmain.obj : warning LNK4254: section '.data' (C0000040) merged into '.text' (60000020) with different attributes
+detours.lib(detours.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(detours.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
+detours.lib(modules.obj) : warning LNK4099: PDB '' was not found with 'detours.lib(modules.obj)' or at ''; linking object as if no debug info
+detours.lib(disasm.obj) : warning LNK4099: PDB 'detours.pdb' was not found with 'detours.lib(disasm.obj)' or at 'B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\detours.pdb'; linking object as if no debug info
+  StartStub.vcxproj -> B:\KalOnline Hacks\KalOnline Hacks\KalOnline TeleportBlock Hack\StartStub.dll

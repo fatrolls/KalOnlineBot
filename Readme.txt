@@ -38,3 +38,5 @@ Press Ctrl+Shift+ESC to open Task Manager.
 To get PID of engine.exe look at screenshots
 Name: How to get PID of game screenshot 1.png
 Name: How to get PID of game screenshot 2.png
+
+If NtLdr.exe doesn't work use DLL Injector x86.exe
