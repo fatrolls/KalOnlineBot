@@ -87,6 +87,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="ntdll.h" />
     <ClInclude Include="PEFile.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="XorString.h" />

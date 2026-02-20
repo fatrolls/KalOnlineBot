@@ -21,13 +21,13 @@
     <ClInclude Include="ntdll.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="_XOR_ing.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="resource.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="x86_instruction_length.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="XorString.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

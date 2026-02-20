@@ -1,6 +1,8 @@
 ﻿#define WIN32_LEAN_AND_MEAN
 #define SION_DISABLE_SSL
 //#define DEBUGMODE
+#define OFFICAL
+//#define OFFICAL_NOT
 #include <windows.h>
 #include <stdio.h>
 #include <shlobj.h>    // For SHGetFolderPathA
@@ -231,154 +233,6 @@ typedef struct tag_IATTableContent
 } IATTableContent, * LPIATTableContent;
 
 #pragma comment( lib, "ntdll" )
-
-#ifdef __cplusplus
-extern "C"
-{
-#endif
-#define RTL_USER_PROCESS_PARAMETERS_NORMALIZED              0x01
-#define PS_ATTRIBUTE_NUMBER_MASK    0x0000ffff
-#define PS_ATTRIBUTE_THREAD         0x00010000 // Attribute may be used with thread creation
-#define PS_ATTRIBUTE_INPUT          0x00020000 // Attribute is input only
-#define PS_ATTRIBUTE_ADDITIVE       0x00040000 // Attribute may be "accumulated", e.g. bitmasks, counters, etc.
-
-#define PsAttributeValue(Number, Thread, Input, Additive) \
-        (((Number) & PS_ATTRIBUTE_NUMBER_MASK) | \
-        ((Thread) ? PS_ATTRIBUTE_THREAD : 0) | \
-        ((Input) ? PS_ATTRIBUTE_INPUT : 0) | \
-        ((Additive) ? PS_ATTRIBUTE_ADDITIVE : 0))
-
-#define PS_ATTRIBUTE_PARENT_PROCESS \
-        PsAttributeValue(PsAttributeParentProcess, FALSE, TRUE, TRUE) // 0x60000
-#define PS_ATTRIBUTE_DEBUG_OBJECT \
-        PsAttributeValue(PsAttributeDebugObject, FALSE, TRUE, TRUE) // 0x60001
-#define PS_ATTRIBUTE_TOKEN \
-        PsAttributeValue(PsAttributeToken, FALSE, TRUE, TRUE) // 0x60002
-#define PS_ATTRIBUTE_CLIENT_ID \
-        PsAttributeValue(PsAttributeClientId, TRUE, FALSE, FALSE) // 0x10003
-#define PS_ATTRIBUTE_TEB_ADDRESS \
-        PsAttributeValue(PsAttributeTebAddress, TRUE, FALSE, FALSE) // 0x10004
-#define PS_ATTRIBUTE_IMAGE_NAME \
-        PsAttributeValue(PsAttributeImageName, FALSE, TRUE, FALSE) // 0x20005
-#define PS_ATTRIBUTE_IMAGE_INFO \
-        PsAttributeValue(PsAttributeImageInfo, FALSE, FALSE, FALSE) // 0x6
-#define PS_ATTRIBUTE_MEMORY_RESERVE \
-        PsAttributeValue(PsAttributeMemoryReserve, FALSE, TRUE, FALSE) // 0x20007
-#define PS_ATTRIBUTE_PRIORITY_CLASS \
-        PsAttributeValue(PsAttributePriorityClass, FALSE, TRUE, FALSE) // 0x20008
-#define PS_ATTRIBUTE_ERROR_MODE \
-        PsAttributeValue(PsAttributeErrorMode, FALSE, TRUE, FALSE) // 0x20009
-#define PS_ATTRIBUTE_STD_HANDLE_INFO \
-        PsAttributeValue(PsAttributeStdHandleInfo, FALSE, TRUE, FALSE) // 0x2000A
-#define PS_ATTRIBUTE_HANDLE_LIST \
-        PsAttributeValue(PsAttributeHandleList, FALSE, TRUE, FALSE) // 0x2000B
-#define PS_ATTRIBUTE_GROUP_AFFINITY \
-        PsAttributeValue(PsAttributeGroupAffinity, TRUE, TRUE, FALSE) // 0x2000C
-#define PS_ATTRIBUTE_PREFERRED_NODE \
-        PsAttributeValue(PsAttributePreferredNode, FALSE, TRUE, FALSE) // 0x2000D
-#define PS_ATTRIBUTE_IDEAL_PROCESSOR \
-        PsAttributeValue(PsAttributeIdealProcessor, TRUE, TRUE, FALSE) // 0x2000E
-#define PS_ATTRIBUTE_MITIGATION_OPTIONS \
-        PsAttributeValue(PsAttributeMitigationOptions, FALSE, TRUE, FALSE) // 0x60010
-#define PS_ATTRIBUTE_PROTECTION_LEVEL \
-        PsAttributeValue(PsAttributeProtectionLevel, FALSE, TRUE, FALSE) // 0x20011
-#define PS_ATTRIBUTE_SECURE_PROCESS \
-        PsAttributeValue(PsAttributeSecureProcess, FALSE, TRUE, FALSE) // 0x20012
-#define PS_ATTRIBUTE_JOB_LIST \
-        PsAttributeValue(PsAttributeJobList, FALSE, TRUE, FALSE) // 0x20013
-#define PS_ATTRIBUTE_CHILD_PROCESS_POLICY \
-        PsAttributeValue(PsAttributeChildProcessPolicy, FALSE, TRUE, FALSE) // 0x20014
-#define PS_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY \
-        PsAttributeValue(PsAttributeAllApplicationPackagesPolicy, FALSE, TRUE, FALSE) // 0x20015
-#define PS_ATTRIBUTE_WIN32K_FILTER \
-        PsAttributeValue(PsAttributeWin32kFilter, FALSE, TRUE, FALSE) // 0x20016
-#define PS_ATTRIBUTE_SAFE_OPEN_PROMPT_ORIGIN_CLAIM \
-        PsAttributeValue(PsAttributeSafeOpenPromptOriginClaim, FALSE, TRUE, FALSE) // 0x20017
-#define PS_ATTRIBUTE_BNO_ISOLATION \
-        PsAttributeValue(PsAttributeBnoIsolation, FALSE, TRUE, FALSE) // 0x20018
-#define PS_ATTRIBUTE_DESKTOP_APP_POLICY \
-        PsAttributeValue(PsAttributeDesktopAppPolicy, FALSE, TRUE, FALSE) // 0x20019
-#define PS_ATTRIBUTE_CHPE \
-        PsAttributeValue(PsAttributeChpe, FALSE, TRUE, TRUE) // 0x6001A
-#define PS_ATTRIBUTE_MITIGATION_AUDIT_OPTIONS \
-        PsAttributeValue(PsAttributeMitigationAuditOptions, FALSE, TRUE, FALSE) // 0x2001B
-#define PS_ATTRIBUTE_MACHINE_TYPE \
-        PsAttributeValue(PsAttributeMachineType, FALSE, TRUE, TRUE) // 0x6001C
-#define PS_ATTRIBUTE_COMPONENT_FILTER \
-        PsAttributeValue(PsAttributeComponentFilter, FALSE, TRUE, FALSE) // 0x2001D
-#define PS_ATTRIBUTE_ENABLE_OPTIONAL_XSTATE_FEATURES \
-        PsAttributeValue(PsAttributeEnableOptionalXStateFeatures, TRUE, TRUE, FALSE) // 0x3001E
-
-	typedef enum _PS_IFEO_KEY_STATE
-	{
-		PsReadIFEOAllValues,
-		PsSkipIFEODebugger,
-		PsSkipAllIFEO,
-		PsMaxIFEOKeyStates
-	} PS_IFEO_KEY_STATE, * PPS_IFEO_KEY_STATE;
-
-	NTSYSAPI
-		NTSTATUS
-		NTAPI
-		RtlDestroyProcessParameters(PRTL_USER_PROCESS_PARAMETERS ProcessParameters);
-
-	NTSYSAPI
-		BOOLEAN
-		NTAPI
-		RtlFreeHeap(PVOID HeapHandle, ULONG Flags, PVOID BaseAddress);
-
-	NTSYSAPI
-		VOID
-		NTAPI
-		RtlInitUnicodeString(PUNICODE_STRING DestinationString, PWSTR SourceString);
-	NTSYSAPI
-		NTSTATUS
-		NTAPI
-		RtlCreateProcessParametersEx(
-			PRTL_USER_PROCESS_PARAMETERS* pProcessParameters,
-			PUNICODE_STRING ImagePathName,
-			PUNICODE_STRING DllPath,
-			PUNICODE_STRING CurrentDirectory,
-			PUNICODE_STRING CommandLine,
-			PVOID Environment,
-			PUNICODE_STRING WindowTitle,
-			PUNICODE_STRING DesktopInfo,
-			PUNICODE_STRING ShellInfo,
-			PUNICODE_STRING RuntimeData,
-			ULONG Flags
-		);
-	NTSYSCALLAPI
-		NTSTATUS
-		NTAPI
-		NtCreateUserProcess(
-			_Out_ PHANDLE ProcessHandle,
-			_Out_ PHANDLE ThreadHandle,
-			_In_ ACCESS_MASK ProcessDesiredAccess,
-			_In_ ACCESS_MASK ThreadDesiredAccess,
-			_In_opt_ POBJECT_ATTRIBUTES ProcessObjectAttributes,
-			_In_opt_ POBJECT_ATTRIBUTES ThreadObjectAttributes,
-			_In_ ULONG ProcessFlags,
-			_In_ ULONG ThreadFlags,
-			_In_ PRTL_USER_PROCESS_PARAMETERS ProcessParameters,
-			_Inout_ PPS_CREATE_INFO CreateInfo,
-			_In_ PPS_ATTRIBUTE_LIST AttributeList
-		);
-
-	NTSYSAPI
-		PVOID
-		NTAPI
-		RtlAllocateHeap(
-			_In_ PVOID HeapHandle,
-			_In_opt_ ULONG Flags,
-			_In_ SIZE_T Size
-		);
-
-#define NtCurrentPeb()            (NtCurrentTeb()->ProcessEnvironmentBlock)
-#define RtlProcessHeap()          (NtCurrentPeb()->ProcessHeap)
-#define THREAD_CREATE_FLAGS_CREATE_SUSPENDED        0x00000001
-#ifdef __cplusplus
-}
-#endif
 
 BOOLEAN isInitialized = FALSE;
 BOOLEAN bTeleportBlock = FALSE;
@@ -1300,12 +1154,23 @@ DWORD WINAPI TimeLeftThread(LPVOID lpParam) {
 
 		//Terminate the bot.
 		if (total <= 0 || HW_RegisterTime == 0 || HW_DaysTotal == 0) {
-			AddChattingMessage(0x26u, 43520, _XOR_("Ran out of time, Refill your subscription to be able to bot again."));
-			AddChattingMessage(0x26u, 43520, _XOR_("Discord: HighGamer.com#8990      Skype: HighGamer.com"));
-			AddChattingMessage(0x26u, 43520, _XOR_("Or just send money 25$/month or $100/lifetime"));
-			AddChattingMessage(0x26u, 43520, _XOR_("PayPal : sales@highgamer.com"));
-			AddChattingMessage(0x26u, 43520, _XOR_("With a note of your hardware id."));
-			AddChattingMessage(0x26u, 43520, _XOR_("Hardware id = %s"), HardwareID.c_str());
+#ifdef OFFICAL
+			AddChattingMessage(0x26u, 255, _XOR_("Ran out of time, Refill your subscription to be able to bot again."));
+			AddChattingMessage(0x26u, 255, _XOR_("Discord: @Private_Bot   Discord Channel : discord.gg/PrivateBot"));
+			AddChattingMessage(0x26u, 255, _XOR_("Discord: HighGamer.com#8990      Skype: HighGamer.com"));
+			AddChattingMessage(0x26u, 255, _XOR_("Just send money 25$/month or $100/lifetime"));
+			AddChattingMessage(0x26u, 255, _XOR_("PayPal : sales@highgamer.com"));
+			AddChattingMessage(0x26u, 255, _XOR_("With a note of your hardware id."));
+			AddChattingMessage(0x26u, 255, _XOR_("Hardware id = %s"), HardwareID.c_str());
+#endif
+#ifdef OFFICAL_NOT
+			AddChattingMessage(0x26u, 255, _XOR_("Ran out of time, Refill your subscription to be able to bot again."));
+			AddChattingMessage(0x26u, 255, _XOR_("Discord: @Private_Bot   Discord Channel : discord.gg/PrivateBot"));
+			AddChattingMessage(0x26u, 255, _XOR_("Just send money to PayPal below."));
+			AddChattingMessage(0x26u, 255, _XOR_("PayPal : sales@highgamer.com"));
+			AddChattingMessage(0x26u, 255, _XOR_("With a note of your hardware id."));
+			AddChattingMessage(0x26u, 255, _XOR_("Hardware id = %s"), HardwareID.c_str());
+#endif
 			hasSubscription = false;
 		}
 		else {
@@ -1367,81 +1232,79 @@ void print_PE_section_info(HANDLE hModule) // hModule is the handle to a loaded 
 	}
 }
 
-static HWND KalHandle = NULL;
-
 static void SendMapKey(int key)
 {
-	PostMessageW(KalHandle, WM_KEYDOWN, (unsigned int)key, MapVirtualKeyW((unsigned int)key, 0u) << 16);
+	PostMessageW(KalOnlineHWND, WM_KEYDOWN, (unsigned int)key, MapVirtualKeyW((unsigned int)key, 0u) << 16);
 	Sleep(5);
-	PostMessageW(KalHandle, WM_KEYUP, (unsigned int)key, MapVirtualKeyW((unsigned int)key, 0u) << 16);
+	PostMessageW(KalOnlineHWND, WM_KEYUP, (unsigned int)key, MapVirtualKeyW((unsigned int)key, 0u) << 16);
 }
 
 static void SendMapKeyWait(int key, int wait)
 {
-	PostMessageW(KalHandle, WM_KEYDOWN, (unsigned int)key, MapVirtualKeyW((unsigned int)key, 0u) << 16);
+	PostMessageW(KalOnlineHWND, WM_KEYDOWN, (unsigned int)key, MapVirtualKeyW((unsigned int)key, 0u) << 16);
 	Sleep(wait);
-	PostMessageW(KalHandle, WM_KEYUP, (unsigned int)key, MapVirtualKeyW((unsigned int)key, 0u) << 16);
+	PostMessageW(KalOnlineHWND, WM_KEYUP, (unsigned int)key, MapVirtualKeyW((unsigned int)key, 0u) << 16);
 }
 
 static void SendLetter(int key)
 {
-	PostMessageW(KalHandle, WM_CHAR, (unsigned int)key, 0);
+	PostMessageW(KalOnlineHWND, WM_CHAR, (unsigned int)key, 0);
 }
 
 
 static void SendMapKeyNoFlags(int key)
 {
-	PostMessageW(KalHandle, WM_KEYDOWN, (unsigned int)key, 0);
-	PostMessageW(KalHandle, WM_KEYUP, (unsigned int)key, 0);
+	PostMessageW(KalOnlineHWND, WM_KEYDOWN, (unsigned int)key, 0);
+	PostMessageW(KalOnlineHWND, WM_KEYUP, (unsigned int)key, 0);
 }
 
 static void SendReturn()
 {
-	PostMessageW(KalHandle, WM_KEYDOWN, (unsigned int)VK_RETURN, 0x001C0001);
-	PostMessageW(KalHandle, WM_CHAR, (unsigned int)VK_RETURN, 0);
-	PostMessageW(KalHandle, WM_KEYUP, (unsigned int)VK_RETURN, 0xC01C0001);
+	PostMessageW(KalOnlineHWND, WM_KEYDOWN, (unsigned int)VK_RETURN, 0x001C0001);
+	PostMessageW(KalOnlineHWND, WM_CHAR, (unsigned int)VK_RETURN, 0);
+	PostMessageW(KalOnlineHWND, WM_KEYUP, (unsigned int)VK_RETURN, 0xC01C0001);
 }
 
 static void MouseMove(unsigned short x, unsigned short y)
 {
-	SendMessageW(KalHandle, WM_MOUSEMOVE, 0, (((WORD)y) << 0x10) | ((WORD)x));
+	SendMessageW(KalOnlineHWND, WM_MOUSEMOVE, 0, (((WORD)y) << 0x10) | ((WORD)x));
 	Sleep(5);
 }
 
 static void SendLeftClick(int x, int y)
 {
 	int num = (int)((WORD)y) << 16 | (int)((WORD)x);
-	PostMessageW(KalHandle, WM_LBUTTONDOWN, 1u, num);
+	PostMessageW(KalOnlineHWND, WM_LBUTTONDOWN, 1u, num);
 	Sleep(5);
-	PostMessageW(KalHandle, WM_LBUTTONUP, 0u, num);
+	PostMessageW(KalOnlineHWND, WM_LBUTTONUP, 0u, num);
 }
 
 static void SendRightClick(int x, int y)
 {
 	int num = (int)((WORD)y) << 16 | (int)((WORD)x);
-	PostMessageW(KalHandle, WM_RBUTTONDOWN, 1u, num);
+	PostMessageW(KalOnlineHWND, WM_RBUTTONDOWN, 1u, num);
 	Sleep(5);
-	PostMessageW(KalHandle, WM_RBUTTONUP, 0u, num);
+	PostMessageW(KalOnlineHWND, WM_RBUTTONUP, 0u, num);
 }
 
 static void SendLeftDoubleClick(int x, int y)
 {
 	int num = (int)((WORD)y) << 16 | (int)((WORD)x);
 	// Send double-click message
-	PostMessageW(KalHandle, WM_LBUTTONDOWN, MK_LBUTTON, num);
-	PostMessageW(KalHandle, WM_LBUTTONUP, 0, num);
-	PostMessageW(KalHandle, WM_LBUTTONDBLCLK, MK_LBUTTON, num);
-	PostMessageW(KalHandle, WM_LBUTTONUP, 0, num);
+	PostMessageW(KalOnlineHWND, WM_LBUTTONDOWN, MK_LBUTTON, num);
+	PostMessageW(KalOnlineHWND, WM_LBUTTONUP, 0, num);
+	PostMessageW(KalOnlineHWND, WM_LBUTTONDBLCLK, MK_LBUTTON, num);
+	PostMessageW(KalOnlineHWND, WM_LBUTTONUP, 0, num);
 }
 
 static void SendRightDoubleClick(int x, int y)
 {
 	int num = (int)((WORD)y) << 16 | (int)((WORD)x);
 	// Send double-click message
-	PostMessageW(KalHandle, WM_RBUTTONDOWN, MK_LBUTTON, num);
-	PostMessageW(KalHandle, WM_RBUTTONUP, 0, num);
-	PostMessageW(KalHandle, WM_RBUTTONDBLCLK, MK_LBUTTON, num);
-	PostMessageW(KalHandle, WM_RBUTTONUP, 0, num);
+	PostMessageW(KalOnlineHWND, WM_RBUTTONDOWN, MK_LBUTTON, num);
+	PostMessageW(KalOnlineHWND, WM_RBUTTONUP, 0, num);
+	PostMessageW(KalOnlineHWND, WM_RBUTTONDBLCLK, MK_LBUTTON, num);
+	PostMessageW(KalOnlineHWND, WM_RBUTTONUP, 0, num);
 }
 
 int KeyConverter(char *key) {
@@ -2196,8 +2059,8 @@ void afkBypass() {
 }
 
 DWORD WINAPI AFKBypassThread(LPVOID lpThreadParameter) {
-	while (!KalHandle) {
-		KalHandle = FindProcessWindow();
+	while (!KalOnlineHWND) {
+		KalOnlineHWND = FindProcessWindow();
 		Sleep(1000);
 	}
 
@@ -2469,21 +2332,21 @@ int extractNumericValue(const std::string& str) {
 struct OriginalLibrary
 {
 	HMODULE hDll;
-	FARPROC D3DPERF_BeginEvent;
-	FARPROC D3DPERF_EndEvent;
-	FARPROC D3DPERF_GetStatus;
-	FARPROC D3DPERF_QueryRepeatFrame;
-	FARPROC D3DPERF_SetMarker;
-	FARPROC D3DPERF_SetOptions;
-	FARPROC D3DPERF_SetRegion;
-	FARPROC DebugSetLevel;
-	FARPROC DebugSetMute;
-	FARPROC Direct3D9EnableMaximizedWindowedModeShim;
-	FARPROC Direct3DCreate9;
-	FARPROC Direct3DCreate9Ex;
-	FARPROC Direct3DShaderValidatorCreate9;
-	FARPROC PSGPError;
-	FARPROC PSGPSampleTexture;
+	PVOID D3DPERF_BeginEvent;
+	PVOID D3DPERF_EndEvent;
+	PVOID D3DPERF_GetStatus;
+	PVOID D3DPERF_QueryRepeatFrame;
+	PVOID D3DPERF_SetMarker;
+	PVOID D3DPERF_SetOptions;
+	PVOID D3DPERF_SetRegion;
+	PVOID DebugSetLevel;
+	PVOID DebugSetMute;
+	PVOID Direct3D9EnableMaximizedWindowedModeShim;
+	PVOID Direct3DCreate9;
+	PVOID Direct3DCreate9Ex;
+	PVOID Direct3DShaderValidatorCreate9;
+	PVOID PSGPError;
+	PVOID PSGPSampleTexture;
 } d3d9dll;
 
 extern "C" __declspec(naked) void Fake_D3DPERF_BeginEvent() { _asm { jmp[d3d9dll.D3DPERF_BeginEvent] } }
@@ -2975,6 +2838,8 @@ void CheckHealing() {
 			databaseItemId = GetDBItemIdByItemId(1564);
 		else if (GetItemAmountByItemId(4601) > 0 && isHealItem(4601)) //Medium Medicine [300]
 			databaseItemId = GetDBItemIdByItemId(4601);
+		else if (GetItemAmountByItemId(4048) > 0 && isHealItem(4048)) //Medium Medicine [300] (bounded)
+			databaseItemId = GetDBItemIdByItemId(4048);
 		else if (GetItemAmountByItemId(2221) > 0 && isHealItem(2221)) //Medium Medicine
 			databaseItemId = GetDBItemIdByItemId(2221);
 		//100 HP
@@ -3034,6 +2899,8 @@ void CheckHealing() {
 			databaseItemId = GetDBItemIdByItemId(1564);
 		else if (GetItemAmountByItemId(4601) > 0 && isHealItem(4601)) //Medium Medicine [300]
 			databaseItemId = GetDBItemIdByItemId(4601);
+		else if (GetItemAmountByItemId(4048) > 0 && isHealItem(4048)) //Medium Medicine [300] (bounded)
+			databaseItemId = GetDBItemIdByItemId(4048);
 		else if (GetItemAmountByItemId(2221) > 0 && isHealItem(2221)) //Medium Medicine
 			databaseItemId = GetDBItemIdByItemId(2221);
 		//100 HP
@@ -3081,6 +2948,8 @@ void CheckHealing() {
 			databaseItemId = GetDBItemIdByItemId(1564);
 		else if (GetItemAmountByItemId(4601) > 0 && isHealItem(4601)) //Medium Medicine [300]
 			databaseItemId = GetDBItemIdByItemId(4601);
+		else if (GetItemAmountByItemId(4048) > 0 && isHealItem(4048)) //Medium Medicine [300] (bounded)
+			databaseItemId = GetDBItemIdByItemId(4048);
 		else if (GetItemAmountByItemId(2221) > 0 && isHealItem(2221)) //Medium Medicine
 			databaseItemId = GetDBItemIdByItemId(2221);
 		//500 HP
@@ -3143,6 +3012,8 @@ void CheckHealing() {
 			databaseItemId = GetDBItemIdByItemId(1564);
 		else if (GetItemAmountByItemId(4601) > 0 && isHealItem(4601)) //Medium Medicine [300]
 			databaseItemId = GetDBItemIdByItemId(4601);
+		else if (GetItemAmountByItemId(4048) > 0 && isHealItem(4048)) //Medium Medicine [300] (bounded)
+			databaseItemId = GetDBItemIdByItemId(4048);
 		else if (GetItemAmountByItemId(2221) > 0 && isHealItem(2221)) //Medium Medicine
 			databaseItemId = GetDBItemIdByItemId(2221);
 		//500 HP
@@ -3584,7 +3455,12 @@ void __cdecl MainKeyHotKeysHook(int hotKey)
 
 	if (!hasSubscription) {
 		memset(Buffer, 0, sizeof(Buffer));
-		sprintf_s(Buffer, _XOR_("Bot disabled, please pay 25$ to PayPal: sales@highgamer.com"));
+#ifdef OFFICAL
+		sprintf_s(Buffer, _XOR_("Bot disabled, Please Pay 25$ to PayPal: Sales@HighGamer.com"));
+#endif
+#ifdef OFFICAL_NOT
+		sprintf_s(Buffer, _XOR_("Bot disabled — A new ultra-private launch is live. To regain access, DM @Private_Bot on Discord immediately."));
+#endif
 		AddInfoMessage(0xE5FF0A, Buffer);
 		HotKeysHook(hotKey);
 		return;
@@ -3829,6 +3705,9 @@ void __cdecl KeyPress(int charValue, int notUseKeyUp)
 			KalOnlineHWND = *(HWND*)(*(DWORD*)CMyD3DApplication_g_pMyD3DApp + 224); //Checked good for timo and xea and bango
 	}
 
+	if (KalOnlineHWND != FindProcessWindow())
+		KalOnlineHWND = FindProcessWindow();
+
 	if (KalOnlineHWND)
 	{
 		if (notUseKeyUp)
@@ -3843,10 +3722,16 @@ void __cdecl KeyPress(int charValue, int notUseKeyUp)
 				charValue = toupper(charValue);
 			}
 		}
+
+		SendMapKey(toupper(charValue));
+		SendLetter(charValue);
+
+		/*
 		PostMessageA(KalOnlineHWND, WM_KEYDOWN, toupper(charValue), 0x00170001);
 		PostMessageA(KalOnlineHWND, WM_CHAR, charValue, 0x00170001);
 		PostMessageA(KalOnlineHWND, WM_KEYUP, toupper(charValue), 0xC0170001);
-		AddInfoMessage(15073034, _XOR_("[AFK Check] Button pressed: [%s]"), charValue);
+		*/
+		AddInfoMessage(15073034, _XOR_("[AFK Check] Button pressed: [%c]"), (char)charValue);
 	}
 }
 
@@ -10022,7 +9907,7 @@ BOOL ModifyIATTableToLoadDll(DWORD dwProcessId)
 		return FALSE;
 
 	// Get Exe Base Address	
-	NtQueryInformationProcessPtr My_NtQueryInformationProcess = (NtQueryInformationProcessPtr)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+	NtQueryInformationProcessPtr My_NtQueryInformationProcess = (NtQueryInformationProcessPtr)GetProcAddress(GetModuleHandleA(_XOR_("ntdll.dll")), _XOR_("NtQueryInformationProcess"));
 	if (NULL == My_NtQueryInformationProcess)
 		return FALSE;
 
@@ -10332,13 +10217,22 @@ static DWORD SuspendAllThreadsOfShield()
 
 	// Load NtQueryInformationThread dynamically from ntdll.dll
 	HMODULE hNtdll = GetModuleHandleA(_XOR_("ntdll.dll"));
+	
+	OutputDebugStringFormat(_XOR_("ntdll.dll base: %p\n"), hNtdll);
+
 	if (!hNtdll) return 0;
 	NtQueryInformationThread_t NtQueryInformationThread =
 		(NtQueryInformationThread_t)GetProcAddress(hNtdll, _XOR_("NtQueryInformationThread"));
+
+	OutputDebugStringFormat(_XOR_("NtQueryInformationThread: %p\n"), NtQueryInformationThread);
+
 	if (!NtQueryInformationThread) return 0;
 
 	// Find Shield.dll base + size in current process
 	HMODULE hShield = GetModuleHandleA(_XOR_("Shield.dll"));
+
+	OutputDebugStringFormat(_XOR_("Shield.dll: %p\n"), hShield);
+
 	if (!hShield) {
 		// Not loaded; nothing to do
 		return 0;
@@ -11298,17 +11192,22 @@ void DoMainHooks()
 	FARPROC k32EnumProcessModulesAddr;
 	FARPROC k32GetModuleInformationAddr;
 
-	if (hNtdll) 
-		Real_NtCreateProcess = (NtCreateProcess_t)GetProcAddress(hNtdll, "NtCreateProcess");
-
+	if (hNtdll) {
+		Real_NtCreateProcess = (NtCreateProcess_t)GetProcAddress(hNtdll, _XOR_("NtCreateProcess"));
+		OutputDebugStringFormat(_XOR_("NtCreateProcess address: %p\n"), (void*)Real_NtCreateProcess);
+	}
 	if (hPsapi) {
-		Real_EnumProcessModules = (EnumProcessModules_t)GetProcAddress(hPsapi, "EnumProcessModules");
-		Real_GetModuleInformation = (GetModuleInformation_t)GetProcAddress(hPsapi, "GetModuleInformation");
+		Real_EnumProcessModules = (EnumProcessModules_t)GetProcAddress(hPsapi, _XOR_("EnumProcessModules"));
+		OutputDebugStringFormat(_XOR_("EnumProcessModules address: %p\n"), (void*)Real_EnumProcessModules);
+		Real_GetModuleInformation = (GetModuleInformation_t)GetProcAddress(hPsapi, _XOR_("GetModuleInformation"));
+		OutputDebugStringFormat(_XOR_("GetModuleInformation address: %p\n"), (void*)Real_GetModuleInformation);
 	}
 
 	if (hKernel32) {
-		Real_K32EnumProcessModules = (EnumProcessModules_t)GetProcAddress(hKernel32, "K32EnumProcessModules");
-		Real_K32GetModuleInformation = (GetModuleInformation_t)GetProcAddress(hKernel32, "K32GetModuleInformation");
+		Real_K32EnumProcessModules = (EnumProcessModules_t)GetProcAddress(hKernel32, _XOR_("K32EnumProcessModules"));
+		OutputDebugStringFormat(_XOR_("K32EnumProcessModules address: %p\n"), (void*)Real_K32EnumProcessModules);
+		Real_K32GetModuleInformation = (GetModuleInformation_t)GetProcAddress(hKernel32, _XOR_("K32GetModuleInformation"));
+		OutputDebugStringFormat(_XOR_("K32GetModuleInformation address: %p\n"), (void*)Real_K32GetModuleInformation);
 	}
 
 	DetourTransactionBegin();
@@ -12047,7 +11946,7 @@ BOOL SnapShotModules(DWORD dwPID)
 
 	// Get all modules for this process:
 	std::vector<HMODULE> hModules;
-	const HMODULE hSelf = GetModuleHandle(NULL);
+	const HMODULE hSelf = GetModuleHandleA(NULL);
 	{
 		DWORD nModules;
 		EnumProcessModules(GetCurrentProcess(), NULL, 0, &nModules);
@@ -12102,7 +12001,7 @@ BOOL GetAPIInfo(DWORD ptrAPI, const IAT_Module_Info* iat_module_info, DWORD ptrA
 	//try to load the dll into our space
 	HMODULE hDll = NULL;
 	if (iat_module_info)
-		hDll = GetModuleHandle(iat_module_info->DllName);
+		hDll = GetModuleHandleA(iat_module_info->DllName);
 	if (!hDll)
 		hDll = LoadLibraryW(CharToWString(iat_module_info->DllFileName).c_str());
 	if (!hDll)
@@ -12543,7 +12442,7 @@ unsigned long Get_Import_Address(const char* DLL, const char* Library, const cha
 			mhLoadedDLL = (HMODULE)peb->ImageBaseAddress;
 		}
 		else
-			mhLoadedDLL = GetModuleHandle(DLL);
+			mhLoadedDLL = GetModuleHandleA(DLL);
 		Sleep(100);
 	} while (!mhLoadedDLL);
 
@@ -12784,16 +12683,17 @@ void InitInstance(HANDLE hModule)
 void LoadOriginalDll(void)
 {
     char buffer[MAX_PATH];
-    
+	char path[MAX_PATH];
+
     // Getting path to system dir and to d3d9.dll
 	if (!GetSystemWow64Directory(buffer, MAX_PATH))
 		GetSystemDirectory(buffer, MAX_PATH);
 
 	// Append dll name
-	strcat(buffer,_XOR_("\\d3d9.dll"));
-	
+	PathCombineA(path, buffer, _XOR_("d3d9.dll"));
+
 	// try to load the system's d3d9.dll, if pointer empty
-	if (!gl_hOriginalDll) gl_hOriginalDll = ::LoadLibrary(buffer);
+	if (!gl_hOriginalDll) gl_hOriginalDll = LoadLibraryA(path);
 
 	// Debug
 	if (!gl_hOriginalDll)

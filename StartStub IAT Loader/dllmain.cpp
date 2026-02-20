@@ -92,154 +92,6 @@ BOOL ModifyIATTableToLoadDll(DWORD dwProcessId);
 
 #pragma comment( lib, "ntdll" )
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
-#define RTL_USER_PROCESS_PARAMETERS_NORMALIZED              0x01
-#define PS_ATTRIBUTE_NUMBER_MASK    0x0000ffff
-#define PS_ATTRIBUTE_THREAD         0x00010000 // Attribute may be used with thread creation
-#define PS_ATTRIBUTE_INPUT          0x00020000 // Attribute is input only
-#define PS_ATTRIBUTE_ADDITIVE       0x00040000 // Attribute may be "accumulated", e.g. bitmasks, counters, etc.
-
-#define PsAttributeValue(Number, Thread, Input, Additive) \
-        (((Number) & PS_ATTRIBUTE_NUMBER_MASK) | \
-        ((Thread) ? PS_ATTRIBUTE_THREAD : 0) | \
-        ((Input) ? PS_ATTRIBUTE_INPUT : 0) | \
-        ((Additive) ? PS_ATTRIBUTE_ADDITIVE : 0))
-
-#define PS_ATTRIBUTE_PARENT_PROCESS \
-        PsAttributeValue(PsAttributeParentProcess, FALSE, TRUE, TRUE) // 0x60000
-#define PS_ATTRIBUTE_DEBUG_OBJECT \
-        PsAttributeValue(PsAttributeDebugObject, FALSE, TRUE, TRUE) // 0x60001
-#define PS_ATTRIBUTE_TOKEN \
-        PsAttributeValue(PsAttributeToken, FALSE, TRUE, TRUE) // 0x60002
-#define PS_ATTRIBUTE_CLIENT_ID \
-        PsAttributeValue(PsAttributeClientId, TRUE, FALSE, FALSE) // 0x10003
-#define PS_ATTRIBUTE_TEB_ADDRESS \
-        PsAttributeValue(PsAttributeTebAddress, TRUE, FALSE, FALSE) // 0x10004
-#define PS_ATTRIBUTE_IMAGE_NAME \
-        PsAttributeValue(PsAttributeImageName, FALSE, TRUE, FALSE) // 0x20005
-#define PS_ATTRIBUTE_IMAGE_INFO \
-        PsAttributeValue(PsAttributeImageInfo, FALSE, FALSE, FALSE) // 0x6
-#define PS_ATTRIBUTE_MEMORY_RESERVE \
-        PsAttributeValue(PsAttributeMemoryReserve, FALSE, TRUE, FALSE) // 0x20007
-#define PS_ATTRIBUTE_PRIORITY_CLASS \
-        PsAttributeValue(PsAttributePriorityClass, FALSE, TRUE, FALSE) // 0x20008
-#define PS_ATTRIBUTE_ERROR_MODE \
-        PsAttributeValue(PsAttributeErrorMode, FALSE, TRUE, FALSE) // 0x20009
-#define PS_ATTRIBUTE_STD_HANDLE_INFO \
-        PsAttributeValue(PsAttributeStdHandleInfo, FALSE, TRUE, FALSE) // 0x2000A
-#define PS_ATTRIBUTE_HANDLE_LIST \
-        PsAttributeValue(PsAttributeHandleList, FALSE, TRUE, FALSE) // 0x2000B
-#define PS_ATTRIBUTE_GROUP_AFFINITY \
-        PsAttributeValue(PsAttributeGroupAffinity, TRUE, TRUE, FALSE) // 0x2000C
-#define PS_ATTRIBUTE_PREFERRED_NODE \
-        PsAttributeValue(PsAttributePreferredNode, FALSE, TRUE, FALSE) // 0x2000D
-#define PS_ATTRIBUTE_IDEAL_PROCESSOR \
-        PsAttributeValue(PsAttributeIdealProcessor, TRUE, TRUE, FALSE) // 0x2000E
-#define PS_ATTRIBUTE_MITIGATION_OPTIONS \
-        PsAttributeValue(PsAttributeMitigationOptions, FALSE, TRUE, FALSE) // 0x60010
-#define PS_ATTRIBUTE_PROTECTION_LEVEL \
-        PsAttributeValue(PsAttributeProtectionLevel, FALSE, TRUE, FALSE) // 0x20011
-#define PS_ATTRIBUTE_SECURE_PROCESS \
-        PsAttributeValue(PsAttributeSecureProcess, FALSE, TRUE, FALSE) // 0x20012
-#define PS_ATTRIBUTE_JOB_LIST \
-        PsAttributeValue(PsAttributeJobList, FALSE, TRUE, FALSE) // 0x20013
-#define PS_ATTRIBUTE_CHILD_PROCESS_POLICY \
-        PsAttributeValue(PsAttributeChildProcessPolicy, FALSE, TRUE, FALSE) // 0x20014
-#define PS_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY \
-        PsAttributeValue(PsAttributeAllApplicationPackagesPolicy, FALSE, TRUE, FALSE) // 0x20015
-#define PS_ATTRIBUTE_WIN32K_FILTER \
-        PsAttributeValue(PsAttributeWin32kFilter, FALSE, TRUE, FALSE) // 0x20016
-#define PS_ATTRIBUTE_SAFE_OPEN_PROMPT_ORIGIN_CLAIM \
-        PsAttributeValue(PsAttributeSafeOpenPromptOriginClaim, FALSE, TRUE, FALSE) // 0x20017
-#define PS_ATTRIBUTE_BNO_ISOLATION \
-        PsAttributeValue(PsAttributeBnoIsolation, FALSE, TRUE, FALSE) // 0x20018
-#define PS_ATTRIBUTE_DESKTOP_APP_POLICY \
-        PsAttributeValue(PsAttributeDesktopAppPolicy, FALSE, TRUE, FALSE) // 0x20019
-#define PS_ATTRIBUTE_CHPE \
-        PsAttributeValue(PsAttributeChpe, FALSE, TRUE, TRUE) // 0x6001A
-#define PS_ATTRIBUTE_MITIGATION_AUDIT_OPTIONS \
-        PsAttributeValue(PsAttributeMitigationAuditOptions, FALSE, TRUE, FALSE) // 0x2001B
-#define PS_ATTRIBUTE_MACHINE_TYPE \
-        PsAttributeValue(PsAttributeMachineType, FALSE, TRUE, TRUE) // 0x6001C
-#define PS_ATTRIBUTE_COMPONENT_FILTER \
-        PsAttributeValue(PsAttributeComponentFilter, FALSE, TRUE, FALSE) // 0x2001D
-#define PS_ATTRIBUTE_ENABLE_OPTIONAL_XSTATE_FEATURES \
-        PsAttributeValue(PsAttributeEnableOptionalXStateFeatures, TRUE, TRUE, FALSE) // 0x3001E
-
-	typedef enum _PS_IFEO_KEY_STATE
-	{
-		PsReadIFEOAllValues,
-		PsSkipIFEODebugger,
-		PsSkipAllIFEO,
-		PsMaxIFEOKeyStates
-	} PS_IFEO_KEY_STATE, * PPS_IFEO_KEY_STATE;
-
-	NTSYSAPI
-		NTSTATUS
-		NTAPI
-		RtlDestroyProcessParameters(PRTL_USER_PROCESS_PARAMETERS ProcessParameters);
-
-	NTSYSAPI
-		BOOLEAN
-		NTAPI
-		RtlFreeHeap(PVOID HeapHandle, ULONG Flags, PVOID BaseAddress);
-
-	NTSYSAPI
-		VOID
-		NTAPI
-		RtlInitUnicodeString(PUNICODE_STRING DestinationString, PWSTR SourceString);
-	NTSYSAPI
-		NTSTATUS
-		NTAPI
-		RtlCreateProcessParametersEx(
-			PRTL_USER_PROCESS_PARAMETERS* pProcessParameters,
-			PUNICODE_STRING ImagePathName,
-			PUNICODE_STRING DllPath,
-			PUNICODE_STRING CurrentDirectory,
-			PUNICODE_STRING CommandLine,
-			PVOID Environment,
-			PUNICODE_STRING WindowTitle,
-			PUNICODE_STRING DesktopInfo,
-			PUNICODE_STRING ShellInfo,
-			PUNICODE_STRING RuntimeData,
-			ULONG Flags
-		);
-	NTSYSCALLAPI
-		NTSTATUS
-		NTAPI
-		NtCreateUserProcess(
-			_Out_ PHANDLE ProcessHandle,
-			_Out_ PHANDLE ThreadHandle,
-			_In_ ACCESS_MASK ProcessDesiredAccess,
-			_In_ ACCESS_MASK ThreadDesiredAccess,
-			_In_opt_ POBJECT_ATTRIBUTES ProcessObjectAttributes,
-			_In_opt_ POBJECT_ATTRIBUTES ThreadObjectAttributes,
-			_In_ ULONG ProcessFlags,
-			_In_ ULONG ThreadFlags,
-			_In_ PRTL_USER_PROCESS_PARAMETERS ProcessParameters,
-			_Inout_ PPS_CREATE_INFO CreateInfo,
-			_In_ PPS_ATTRIBUTE_LIST AttributeList
-		);
-
-	NTSYSAPI
-		PVOID
-		NTAPI
-		RtlAllocateHeap(
-			_In_ PVOID HeapHandle,
-			_In_opt_ ULONG Flags,
-			_In_ SIZE_T Size
-		);
-
-#define NtCurrentPeb()            (NtCurrentTeb()->ProcessEnvironmentBlock)
-#define RtlProcessHeap()          (NtCurrentPeb()->ProcessHeap)
-#define THREAD_CREATE_FLAGS_CREATE_SUSPENDED        0x00000001
-#ifdef __cplusplus
-}
-#endif
-
 void OutputDebugStringFormat(const char* fmt, ...)
 {
 	char buffer[512];
@@ -492,7 +344,7 @@ BOOL SnapShotModules(DWORD dwPID)
 
 	// Get all modules for this process:
 	std::vector<HMODULE> hModules;
-	const HMODULE hSelf = GetModuleHandle(NULL);
+	const HMODULE hSelf = GetModuleHandleA(NULL);
 	{
 		DWORD nModules;
 		EnumProcessModules(GetCurrentProcess(), NULL, 0, &nModules);
@@ -1161,11 +1013,11 @@ typedef NTSTATUS(NTAPI* NtWriteFile_t)(
 
 bool NtWriteFile(const std::string& filePath, const void* buffer, ULONG size)
 {
-	HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+	HMODULE ntdll = GetModuleHandleA(_XOR_("ntdll.dll"));
 	if (!ntdll) return false;
 
-	auto NtCreateFile = (NtCreateFile_t)GetProcAddress(ntdll, "NtCreateFile");
-	auto NtWriteFile = (NtWriteFile_t)GetProcAddress(ntdll, "NtWriteFile");
+	auto NtCreateFile = (NtCreateFile_t)GetProcAddress(ntdll, _XOR_("NtCreateFile"));
+	auto NtWriteFile = (NtWriteFile_t)GetProcAddress(ntdll, _XOR_("NtWriteFile"));
 
 	if (!NtCreateFile || !NtWriteFile) return false;
 
@@ -1471,7 +1323,7 @@ BOOL ModifyIATTableToLoadDll(DWORD dwProcessId)
 		return FALSE;
 
 	// Get Exe Base Address	
-	NtQueryInformationProcessPtr My_NtQueryInformationProcess = (NtQueryInformationProcessPtr)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+	NtQueryInformationProcessPtr My_NtQueryInformationProcess = (NtQueryInformationProcessPtr)GetProcAddress(GetModuleHandleA(_XOR_("ntdll.dll")), _XOR_("NtQueryInformationProcess"));
 	if (NULL == My_NtQueryInformationProcess)
 		return FALSE;
 
@@ -1620,7 +1472,7 @@ DWORD GetParentProcessId(HANDLE hProcess)
 	ULONG len = 0;
 	auto NtQueryInformationProcess =
 		(pNtQueryInformationProcess)GetProcAddress(
-			GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+			GetModuleHandleA(_XOR_("ntdll.dll")), _XOR_("NtQueryInformationProcess"));
 
 	if (NtQueryInformationProcess &&
 		NtQueryInformationProcess(hProcess, ProcessBasicInformation,
@@ -2363,39 +2215,39 @@ int WINAPI My_GetClassNameA(HWND hWnd, LPSTR lpClassName, int nMaxCount)
 void AttachHooks()
 {
 	/*
-	OutputDebugStringA("Attach");
-	HMODULE hWintrust = GetModuleHandleW(L"wintrust.dll");
+	OutputDebugStringA(_XOR_("Attach"));
+	HMODULE hWintrust = GetModuleHandleA(_XOR_("wintrust.dll"));
 	if (hWintrust)
 	{
 		Real_CryptSIPRetrieveSubjectGuid =
 			(decltype(Real_CryptSIPRetrieveSubjectGuid))
-			GetProcAddress(hWintrust, "CryptSIPRetrieveSubjectGuid");
+			GetProcAddress(hWintrust, _XOR_("CryptSIPRetrieveSubjectGuid"));
 	}
 
-	HMODULE hCrt = GetModuleHandleW(L"ntdll.dll");
+	HMODULE hCrt = GetModuleHandleA(_XOR_("ntdll.dll"));
 	if (hCrt)
 	{
-		Real__wcsicmp = (decltype(Real__wcsicmp))GetProcAddress(hCrt, "_wcsicmp");
+		Real__wcsicmp = (decltype(Real__wcsicmp))GetProcAddress(hCrt, _XOR_("_wcsicmp"));
 	}
 
-	HMODULE hKernel32 = GetModuleHandleA("kernel32.dll");
+	HMODULE hKernel32 = GetModuleHandleA(_XOR_("kernel32.dll"));
 	if (hKernel32)
 	{
-		Real_OpenProcess = (decltype(Real_OpenProcess))GetProcAddress(hKernel32, "OpenProcess");
-		OutputDebugStringFormatA("hook OpenProcess = %X", Real_OpenProcess);
+		Real_OpenProcess = (decltype(Real_OpenProcess))GetProcAddress(hKernel32, _XOR_("OpenProcess"));
+		OutputDebugStringFormatA(_XOR_("hook OpenProcess = %X", Real_OpenProcess));
 	}
 
-	HMODULE hShlwapi = GetModuleHandleA("Shlwapi.dll");
+	HMODULE hShlwapi = GetModuleHandleA(_XOR_("Shlwapi.dll"));
 	if (hShlwapi)
 	{
-		Real_PathFindFileNameA = (PathFindFileNameA_t)GetProcAddress(hShlwapi, "PathFindFileNameA");
-		Real_PathFindFileNameW = (PathFindFileNameW_t)GetProcAddress(hShlwapi, "PathFindFileNameW");
+		Real_PathFindFileNameA = (PathFindFileNameA_t)GetProcAddress(hShlwapi, _XOR_("PathFindFileNameA"));
+		Real_PathFindFileNameW = (PathFindFileNameW_t)GetProcAddress(hShlwapi, _XOR_("PathFindFileNameW"));
 
 		if (Real_PathFindFileNameA) {
-			OutputDebugStringA("hook PathFindFileNameA");
+			OutputDebugStringA(_XOR_("hook PathFindFileNameA"));
 		}
 		if (Real_PathFindFileNameW) {
-			OutputDebugStringA("hook PathFindFileNameW");
+			OutputDebugStringA(_XOR_("hook PathFindFileNameW"));
 		}
 	}
 	*/

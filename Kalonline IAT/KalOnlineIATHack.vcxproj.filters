@@ -18,10 +18,13 @@
     <ClInclude Include="resource.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="_XOR_ing.h">
+    <ClInclude Include="PEFile.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="PEFile.h">
+    <ClInclude Include="XorString.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ntdll.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
