@@ -8,69 +8,88 @@ extern std::string hackDirectory;
 
 void Log(bool bLog, const char* fmt, ...)
 {
-	va_list list;
-	static char buffer[1024];
-	static DWORD w;
-	FILE* f;
+    va_list args;
+    va_start(args, fmt);
 
-	va_start(list, fmt);
+    // Get required length
+    int len = _vscprintf(fmt, args);
+    if (len <= 0) {
+        va_end(args);
+        return;
+    }
 
-	// Format into buffer with %f support
-	DWORD len = vsprintf_s(buffer, sizeof(buffer), fmt, list);
+    // Allocate buffer
+    char* buffer = new char[len + 1];
 
-	// Output to console
-	if(bEnableConsole)
-		WriteConsoleA(GetStdHandle(STD_OUTPUT_HANDLE), buffer, len, &w, NULL); //detected on TiMo
-	OutputDebugStringA(buffer);
+    // Format string
+    vsprintf_s(buffer, len + 1, fmt, args);
+    va_end(args);
 
-	if (bLog) {
-		char path[512];
+    // Console output
+    if (bEnableConsole) {
+        DWORD w;
+        WriteConsoleA(GetStdHandle(STD_OUTPUT_HANDLE), buffer, len, &w, NULL);
+    }
 
-		if (hackDirectory.empty())
-			sprintf(path, _XOR_("C:\\%s.log"), UniqueRandomString(12).c_str());
-		else
-			sprintf(path, _XOR_("%s\\%s.log"), hackDirectory.c_str(), UniqueRandomString(12).c_str());
+    OutputDebugStringA(buffer);
 
-		if (fopen_s(&f, path, _XOR_("a+")) == 0)
-		{
-			// Write to file
-			vfprintf(f, fmt, list);
-			fflush(f);
-			fclose(f);
-		}
-	}
+    if (bLog) {
+        char path[512];
 
-	va_end(list);
+        if (hackDirectory.empty())
+            sprintf_s(path, "C:\\%s.log", UniqueRandomString(12).c_str());
+        else
+            sprintf_s(path, "%s\\%s.log", hackDirectory.c_str(), UniqueRandomString(12).c_str());
+
+        FILE* f;
+        if (fopen_s(&f, path, "a+") == 0)
+        {
+            fprintf(f, "%s", buffer);
+            fflush(f);
+            fclose(f);
+        }
+    }
+
+    delete[] buffer;
 }
+
 void Hexdump(void* ptr, int buflen)
 {
-	unsigned char* buf = (unsigned char*)ptr;
-	char packet[1024] = { 0 };
-	char temppacket[1000] = { 0 };
+    unsigned char* buf = (unsigned char*)ptr;
+    std::string packet;
+    packet.reserve(buflen * 4); // pre-allocate (rough estimate)
 
-	int i, j;
-	for (i = 0; i < buflen; i += 16) {
-		sprintf(temppacket, _XOR_("%06x: "), i);
-		strcat(packet, temppacket);
-		for (j = 0; j < 16; j++) {
-			if (i + j < buflen)
-				sprintf(temppacket, _XOR_("%02x "), buf[i + j]);
-			else
-				sprintf(temppacket, _XOR_("   "));
-			strcat(packet, temppacket);
-		}
-		strcat(packet, " ");
-		for (j = 0; j < 16; j++) {
-			if (i + j < buflen) {
-				sprintf(temppacket, _XOR_("%c"), isprint(buf[i + j]) ? buf[i + j] : '.');
-				strcat(packet, temppacket);
-			}
-		}
-		strcat(packet, _XOR_("\n"));
-	}
-	
-	
-	Log(true, packet);
+    char temp[64];
+
+    for (int i = 0; i < buflen; i += 16)
+    {
+        sprintf_s(temp, "%06x: ", i);
+        packet += temp;
+
+        // Hex section
+        for (int j = 0; j < 16; j++) {
+            if (i + j < buflen)
+                sprintf_s(temp, "%02x ", buf[i + j]);
+            else
+                sprintf_s(temp, "   ");
+
+            packet += temp;
+        }
+
+        packet += " ";
+
+        // ASCII section
+        for (int j = 0; j < 16; j++) {
+            if (i + j < buflen) {
+                char c = isprint(buf[i + j]) ? buf[i + j] : '.';
+                packet += c;
+            }
+        }
+
+        packet += "\n";
+    }
+
+    Log(true, "%s", packet.c_str());
 }
 
 void OutputDebugStringFormat(const char* fmt, ...)

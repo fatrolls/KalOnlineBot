@@ -59,11 +59,22 @@
     <ClInclude Include="XorString.h">
       <Filter>Headers</Filter>
     </ClInclude>
+    <ClInclude Include="interception.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="resource.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="d3d9.def">
-      <Filter>CPP</Filter>
-    </None>
     <None Include="..\StartStub.dll" />
+    <None Include="d3d9.def">
+      <Filter>Resources</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Resource.rc">
+      <Filter>Resources</Filter>
+    </ResourceCompile>
   </ItemGroup>
 </Project>

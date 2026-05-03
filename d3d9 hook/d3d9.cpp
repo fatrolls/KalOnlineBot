@@ -15,7 +15,7 @@
 #include <Psapi.h> //GetImport
 #include <Shlwapi.h> //PathFindFileName
 #include <mutex>
-#include <strsafe.h>
+#include <strsafe.h> //StringCchCopyA
 #include <unordered_set>
 #include <shellapi.h> //ShellExecute's SHELLEXECUTEINFOW etc
 #include <shlwapi.h> //ShellExecute
@@ -32,6 +32,7 @@
 #include "x86_instruction_length.h" //count x86 instruction lengths not to fuck up IAT scanning.
 #include "StackWalker.h" //Get StackTrace() for __try/catch Exceptions
 #include "FakeDirect3D9.h" //d3d9 wrapper
+#include "interception.h"
 
 #pragma comment(lib,"dbghelp.lib")
 #pragma comment(lib,"detours.lib")
@@ -44,6 +45,8 @@ HINSTANCE           gl_hThisInstance;
 HMODULE             gl_hOriginalDll;
 #pragma data_seg ()
 
+//InterceptionContext context;
+//InterceptionDevice keyboardDevice = 0;
 
 #define VK_0 0x30
 #define VK_1 0x31
@@ -161,6 +164,8 @@ void LoadOriginalDll(void);
 
 DWORD BaseAddressStart;
 DWORD BaseAddressEnd;
+DWORD KalBotModuleStart;
+DWORD KalBotModuleEnd;
 
 void* DetourCreate(BYTE* src, const BYTE* dst, const int len);
 DWORD DetourCreateSimple(BYTE* src, const BYTE* dst, const int len);
@@ -232,6 +237,117 @@ typedef struct tag_IATTableContent
 	CHAR szDllName[MAX_PATH];
 } IATTableContent, * LPIATTableContent;
 
+typedef NTSTATUS(NTAPI* NtTerminateProcess_t)(
+	HANDLE ProcessHandle,
+	NTSTATUS ExitStatus
+	);
+
+NtTerminateProcess_t Real_NtTerminateProcess = nullptr;
+
+// Define signature if your SDK lacks it. Adjust if you target NtCreateUserProcess etc.
+typedef NTSTATUS(NTAPI* NtCreateProcess_t)(
+	PHANDLE ProcessHandle,
+	ACCESS_MASK DesiredAccess,
+	POBJECT_ATTRIBUTES ObjectAttributes,
+	HANDLE ParentProcess,
+	BOOLEAN InheritObjectTable,
+	HANDLE SectionHandle,
+	HANDLE DebugPort,
+	HANDLE ExceptionPort
+	);
+
+// Pointer to real function (trampoline)
+static NtCreateProcess_t Real_NtCreateProcess = nullptr;
+
+// Function pointer for the original CreateProcessA
+static BOOL(WINAPI* Real_CreateProcessA)(
+	LPCSTR lpApplicationName,
+	LPSTR lpCommandLine,
+	LPSECURITY_ATTRIBUTES lpProcessAttributes,
+	LPSECURITY_ATTRIBUTES lpThreadAttributes,
+	BOOL bInheritHandles,
+	DWORD dwCreationFlags,
+	LPVOID lpEnvironment,
+	LPCSTR lpCurrentDirectory,
+	LPSTARTUPINFOA lpStartupInfo,
+	LPPROCESS_INFORMATION lpProcessInformation
+	) = CreateProcessA;
+
+// Function pointer to hold the original CreateProcessW
+static BOOL(WINAPI* Real_CreateProcessW)(
+	LPCWSTR lpApplicationName,
+	LPWSTR lpCommandLine,
+	LPSECURITY_ATTRIBUTES lpProcessAttributes,
+	LPSECURITY_ATTRIBUTES lpThreadAttributes,
+	BOOL bInheritHandles,
+	DWORD dwCreationFlags,
+	LPVOID lpEnvironment,
+	LPCWSTR lpCurrentDirectory,
+	LPSTARTUPINFOW lpStartupInfo,
+	LPPROCESS_INFORMATION lpProcessInformation
+	) = CreateProcessW;
+
+static HINSTANCE(WINAPI* Real_ShellExecuteA)(HWND hwnd, LPCSTR lpOperation, LPCSTR lpFile, LPCSTR lpParameters, LPCSTR lpDirectory, INT nShowCmd) = ShellExecuteA;
+static HINSTANCE(WINAPI* Real_ShellExecuteW)(HWND hwnd, LPCWSTR lpOperation, LPCWSTR lpFile, LPCWSTR lpParameters, LPCWSTR lpDirectory, INT nShowCmd) = ShellExecuteW;
+static BOOL(WINAPI* Real_ShellExecuteExA)(SHELLEXECUTEINFOA* pInfo) = ShellExecuteExA;
+static BOOL(WINAPI* Real_ShellExecuteExW)(SHELLEXECUTEINFOW* pInfo) = ShellExecuteExW;
+
+static VOID(WINAPI* Real_GetSystemInfo)(LPSYSTEM_INFO systemInfo) = GetSystemInfo;
+static UINT(WINAPI* Real_SetTimer)(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC lpTimerFunc) = SetTimer;
+
+static BOOL(WINAPI* Real_Module32FirstW)(HANDLE hSnapshot, LPMODULEENTRY32W lpme) = Module32FirstW;
+static BOOL(WINAPI* Real_Module32NextW)(HANDLE hSnapshot, LPMODULEENTRY32W lpme) = Module32NextW;
+static BOOL(WINAPI* Real_Module32First)(HANDLE hSnapshot, LPMODULEENTRY32 lpme) = Module32First;
+static BOOL(WINAPI* Real_Module32Next)(HANDLE hSnapshot, LPMODULEENTRY32 lpme) = Module32Next;
+
+static BOOL(WINAPI* Real_Thread32First)(HANDLE hSnapshot, LPTHREADENTRY32 lpte) = Thread32First;
+static BOOL(WINAPI* Real_Thread32Next)(HANDLE hSnapshot, LPTHREADENTRY32 lpte) = Thread32Next;
+
+typedef DWORD(WINAPI* GetModuleFileNameA_t)(HMODULE, LPSTR, DWORD);
+typedef DWORD(WINAPI* GetModuleFileNameW_t)(HMODULE, LPWSTR, DWORD);
+typedef DWORD(WINAPI* K32GetModuleFileNameExW_t)(HANDLE, HMODULE, LPWSTR, DWORD);
+typedef DWORD(WINAPI* K32GetModuleFileNameExA_t)(HANDLE, HMODULE, LPSTR, DWORD);
+typedef DWORD(WINAPI* K32GetModuleBaseNameW_t)(HANDLE, HMODULE, LPWSTR, DWORD);
+typedef DWORD(WINAPI* K32GetModuleBaseNameA_t)(HANDLE, HMODULE, LPSTR, DWORD);
+
+static GetModuleFileNameA_t      Real_GetModuleFileNameA = GetModuleFileNameA;
+static GetModuleFileNameW_t      Real_GetModuleFileNameW = GetModuleFileNameW;
+static K32GetModuleFileNameExA_t Real_K32GetModuleFileNameExA = K32GetModuleFileNameExA;
+static K32GetModuleFileNameExW_t Real_K32GetModuleFileNameExW = K32GetModuleFileNameExW;
+static K32GetModuleBaseNameA_t   Real_K32GetModuleBaseNameA = K32GetModuleBaseNameA;
+static K32GetModuleBaseNameW_t   Real_K32GetModuleBaseNameW = K32GetModuleBaseNameW;
+
+typedef SIZE_T(WINAPI* VirtualQuery_t)(LPCVOID lpAddress, PMEMORY_BASIC_INFORMATION lpBuffer, SIZE_T dwLength);
+static VirtualQuery_t            Real_VirtualQuery = VirtualQuery;
+
+typedef BOOL(WINAPI* ReadProcessMemory_t)(HANDLE hProcess, LPCVOID lpBaseAddress, LPVOID lpBuffer, SIZE_T nSize, SIZE_T* lpNumberOfBytesRead);
+static ReadProcessMemory_t       Real_ReadProcessMemory = ReadProcessMemory;
+
+using EnumProcessModules_t = BOOL(WINAPI*)(HANDLE, HMODULE*, DWORD, LPDWORD);
+static EnumProcessModules_t Real_EnumProcessModules = nullptr;
+static EnumProcessModules_t Real_K32EnumProcessModules = nullptr;
+
+using GetModuleInformation_t = BOOL(WINAPI*)(HANDLE, HMODULE, LPMODULEINFO, DWORD);
+static GetModuleInformation_t Real_GetModuleInformation = nullptr;
+static GetModuleInformation_t Real_K32GetModuleInformation = nullptr;
+
+static HANDLE(WINAPI* Real_FindFirstFileA)(LPCSTR lpFileName, LPWIN32_FIND_DATAA lpFindFileData) = FindFirstFileA;
+static BOOL(WINAPI* Real_FindNextFileA)(HANDLE hFindFile, LPWIN32_FIND_DATAA lpFindFileData) = FindNextFileA;
+static HANDLE(WINAPI* Real_FindFirstFileW)(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFindFileData) = FindFirstFileW;
+static BOOL(WINAPI* Real_FindNextFileW)(HANDLE hFindFile, LPWIN32_FIND_DATAW lpFindFileData) = FindNextFileW;
+static DWORD(WINAPI* Real_GetFullPathNameA)(LPCSTR lpFileName, DWORD nBufferLength, LPSTR lpBuffer, LPSTR* lpFilePart) = GetFullPathNameA;
+static DWORD(WINAPI* Real_GetFullPathNameW)(LPCWSTR lpFileName, DWORD nBufferLength, LPWSTR lpBuffer, LPWSTR* lpFilePart) = GetFullPathNameW;
+static DWORD(WINAPI* Real_GetFileAttributesA)(LPCSTR lpFileName) = GetFileAttributesA;
+static DWORD(WINAPI* Real_GetFileAttributesW)(LPCWSTR lpFileName) = GetFileAttributesW;
+
+typedef NTSTATUS(NTAPI* NtQueryInformationThread_t)(
+	HANDLE ThreadHandle,
+	ULONG ThreadInformationClass,
+	PVOID ThreadInformation,
+	ULONG ThreadInformationLength,
+	PULONG ReturnLength
+	);
+
 #pragma comment( lib, "ntdll" )
 
 BOOLEAN isInitialized = FALSE;
@@ -239,10 +355,14 @@ BOOLEAN bTeleportBlock = FALSE;
 BOOLEAN bHideObjects = FALSE;
 BOOLEAN bMobCollisions = FALSE;
 BOOLEAN bEnablePlayersAppear = FALSE;
+BOOLEAN bIsWoodenBoxBot = FALSE;
+BOOLEAN bAutoPimp = FALSE;
 
 DWORD boneFunctionAddress = 0;
 bool isGameInternational = false;
 bool isGameTheHyperNetwork = false;
+bool isGameCurel = false;
+bool isGameOldEngine = false;
 bool isGameTiMo = false;
 bool isGameBango = false;
 
@@ -336,7 +456,7 @@ public:
 typedef std2::map<int, TargetInfo> t_TargetInfoMapOld;
 typedef std::map<int, TargetInfo> t_TargetInfoMapNew;
 
-typedef int (*KWindowCollector_CloseTop_t)(void);
+typedef int (__cdecl *KWindowCollector_CloseTop_t)(void);
 KWindowCollector_CloseTop_t KWindowCollector_CloseTop = reinterpret_cast<KWindowCollector_CloseTop_t>(0x4802F0);
 
 typedef int(__thiscall* CControlEx_CProgress_SetTip_t)(DWORD, DWORD);
@@ -362,6 +482,8 @@ Control_CContext_SetFocus_t Control_CContext_SetFocus = reinterpret_cast<Control
 
 typedef void(__cdecl* KGameSys_AddChattingMessage_t)(DWORD, DWORD, DWORD);
 KGameSys_AddChattingMessage_t KGameSys_AddChattingMessage = reinterpret_cast<KGameSys_AddChattingMessage_t>(0x6CC890);
+
+static bool(__cdecl* KCommand_ProcessCommand)(const char* Text) = (bool(__cdecl*)(const char*))0x6E4620;
 
 typedef int(__cdecl* ProcessSocketMsg_t)(DWORD, DWORD);
 ProcessSocketMsg_t ProcessSocketMsg = reinterpret_cast<ProcessSocketMsg_t>(0x65C8A0);
@@ -435,6 +557,8 @@ typedef int(__cdecl* KMsg_SkillName_t)(DWORD);
 KMsg_SkillName_t KMsg_SkillName = reinterpret_cast<KMsg_SkillName_t>(0x4B2B80);
 typedef int(__cdecl* KWindowCollector_Load_t)(const char* name, int bScript, DWORD, DWORD, DWORD, DWORD);
 KWindowCollector_Load_t KWindowCollector_Load = reinterpret_cast<KWindowCollector_Load_t>(0x6C0310);
+typedef int(__cdecl* KWindowCollectorCurel_Load_t)(const char* name, int bScript, DWORD, DWORD, DWORD);
+KWindowCollectorCurel_Load_t KWindowCollectorCurel_Load = reinterpret_cast<KWindowCollectorCurel_Load_t>(0x68C3A0); //fixed
 typedef int(__thiscall* HellRelated_t)(DWORD, DWORD);
 HellRelated_t HellRelated = reinterpret_cast<HellRelated_t>(0x656E60);
 typedef int(__cdecl* KGameSys_SetHellTime_t)(int nTimeSec, bool bMSecView);
@@ -452,8 +576,13 @@ bool(__cdecl* Send_Item)(int fmax);
 typedef int(__cdecl* SendPacket_t)(BYTE, const CHAR*, ...);
 SendPacket_t AttackSendPacket;
 SendPacket_t PreSkillSendPacket;
+SendPacket_t PreSkillFocusShotSendPacket;
 SendPacket_t SkillSendPacket;
+SendPacket_t SkillBuffPacket;
+SendPacket_t SkillAOESendPacket;
+SendPacket_t UseOnItemSendPacket;
 SendPacket_t PickUpSendPacket;
+SendPacket_t SendStopMove;
 
 void AddInfoMessage(int a1, const char* Format, ...);
 void AddChattingMessage(unsigned __int8 a1, int a2, const char* Format, ...);
@@ -472,6 +601,7 @@ void __cdecl SpamNormalAttacks();
 void __cdecl AttackWithSkill();
 void __cdecl AutoRebuff();
 void __cdecl AutoUseItems();
+void __cdecl AutoPimpItem();
 void AutoChargeSpinSlash();
 int __cdecl DoSpinSlashSkill(int skillId, int targetId);
 int __fastcall AutoChargeSpinRangeSpinSlash(DWORD* skillPtr, int target);
@@ -521,6 +651,8 @@ BOOL __cdecl isValidEntityPlayer(int a1);
 int __cdecl ProcessMovement();
 void __cdecl GetInformationAboutEntities(int type);
 
+void AFKCheckPressed();
+
 HWND KalOnlineHWND;
 DWORD KGameSys_m_pChattingControl = 0x9C961C;
 DWORD CMyD3DApplication_g_pMyD3DApp = 0x9E9AD0;
@@ -552,7 +684,13 @@ DWORD BattleIndicator = 0x9C9990;
 DWORD bSetFrame = 0x9CB5A4;
 DWORD AttackPacketId = 0x6C55B9;
 DWORD PreSkillPacketId = 0x430EC2;
+DWORD PreSkillFocusShotPacketId = 0x431BCA;
 DWORD SkillPacketId = 0x4314C5;
+DWORD SkillAOEPacketId = 0x4315EE;
+DWORD SkillBuffPacketId = 0x431CC7;
+DWORD MovePacketId = 0x42D150;
+DWORD StopMovePacketId = 0x42D153;
+DWORD useOnItemPacketId = 0x5992DB;
 DWORD itemPickupPacketId = 0x6C82BA;
 DWORD itemPickUpPacketAppender = 0x6C82A0;
 
@@ -567,6 +705,10 @@ void(__cdecl* UseItemPacket)(char packetType, const char* packetSelectors, ...);
 
 std::mutex behead_mtx;
 std::mutex second_mtx;
+
+static DWORD g_AfkDetectedAt = 0;
+static bool  g_AfkPending = false;
+
 
 char playerName[512] = {};
 
@@ -599,9 +741,23 @@ DWORD IsMoving = 0;
 DWORD canMove = 0;
 DWORD cooldownsForSkills[256] = { };
 DWORD dwGlobalSkillsDelay = 700;
-bool isDoingFocusShot = false;
-BYTE KnightMultiSkills[3] = { 3, 7, 41 };
-int CurrentKnightMultiSkillRotation = 0;
+bool isStopMovementSkill = false;
+BYTE KnightUpwardSlash[2] = { 3, 7 };
+BYTE KnightFlashingSlash[2] = { 5, 9 };
+BYTE KnightSkillWideningWound[3] = { 3, 7, 13 };
+BYTE KnightSkillPowerfulWideningWound[3] = { 3, 7, 41 };
+int CurrentKnightMultiSkillUpwardSlashRotation = 0;
+int CurrentKnightMultiSkillFlashingSlashRotation = 0;
+int CurrentKnightMultiSkillWideningWoundRotation = 0;
+int CurrentKnightMultiSkillPowerfulWideningWoundRotation = 0;
+
+DWORD pimpItemItemId = 0;
+DWORD pimpItemIID = 0;
+bool donePolish = false;
+bool donePolish2 = false;
+bool donePimping = false;
+DWORD dwAutoPimpDelay = 2000;
+
 bool isUsingPreSkillAnimation = false;
 DWORD globalSkillCooldown = 0;
 DWORD LastSkillIndexAttackWithSkill = 0;
@@ -618,7 +774,7 @@ DWORD bBeheadWithPacket = 1;
 bool bShowTalismanDrops = 0;
 char DropPrefix[256] = { 0 };
 
-std::vector<std::tuple<int, int, int>> useInventoryItems(5);
+std::vector<std::tuple<int, int, int>> useInventoryItems(10);
 std::vector<std::string> dropNames(5);
 DWORD dwSpinSlashMaxCharge = 0;
 DWORD dwDivinePunishment = 0;
@@ -647,6 +803,7 @@ DWORD IdleeTimeAfterTargetKneeTimer = 0;
 DWORD AttackHackTimer = 0;
 DWORD AttackSpamTimer = 0;
 DWORD UseItemsTimer = 0;
+DWORD AutoPimpTimer = 0;
 DWORD dword_1002D470;
 DWORD dword_1002D478;
 DWORD AFKAnswerTimer = 0;
@@ -700,19 +857,20 @@ std::vector<int> g_Skills;
 std::vector<int> g_Buffs;
 static std::unordered_map<int, std::unordered_map<int, std::vector<int>>> g_AllSkills;
 static std::unordered_map<int, std::unordered_map<int, std::vector<int>>> g_AllBuffs;
-
+static std::unordered_map<int, std::unordered_map<int, int>> g_SkillCooldowns;
+static std::unordered_map<int, std::unordered_map<int, int>> g_SkillAnimations;
 
 // ---------------- Hardcoded reference data ---------------- //
 
 // Job+Grade -> Skill List
 static std::unordered_map<PLAYER_CLASS, std::unordered_map<int, std::vector<int>>> JobSkillTable = {
 	{ PC_KNIGHT, {
-		{1,  { 3 }},                          // Wandering Knight
-		{3,  { 3, 5, 7 }},                    // Apprentice Knight
-		{7,  { 16, 25, 17, 3, 13 }},          // Vagabond Swordsman
-		{11, { 13, 41, 5, 7, 3 }},            // Commander
-		{23, { 16, 25, 17, 3, 13 }},          // God of Sword
-		{43, { 13, 41, 5, 7, 3, 42 }}         // General
+		{1,  { 3, 15 }},                       // Wandering Knight
+		{3,  { 3, 15, 5, 7, 9 }},                 // Apprentice Knight
+		{7,  { 3, 15, 5, 7, 9, 16, 25, 17, 13 }},           // Vagabond Swordsman
+		{11, { 3, 15, 5, 7, 9, 13, 15, 22, 41}},     // Commander
+		{23, { 3, 15, 5, 7, 9, 16, 25, 17, 13 }},           // God of Sword
+		{43, { 3, 15, 5, 7, 9, 13, 15, 22, 41, 42 }}  // General
 	}},
 	{ PC_MAGE, {
 		{1,  { 2, 3, 4, 23 }},                // Scholar
@@ -734,9 +892,9 @@ static std::unordered_map<PLAYER_CLASS, std::unordered_map<int, std::vector<int>
 		{1,  {}},                             // Wandering Thief
 		{3,  { 12 }},                         // Thief Guild member
 		{7,  { 12, 14, 16, 17, 18 }},         // Hitman
-		{11, { 19, 22, 23 }},                 // I. Swordman
-		{23, { 19, 22, 23, 36 }},             // Dark Shadow
-		{43, { 19, 22, 23, 28, 32 }}          // Unearthly Ghost
+		{11, { 12, 19, 22, 23 }},                 // I. Swordman
+		{23, { 12, 14, 16, 17, 18, 19, 22, 23, 36 }}, // Dark Shadow
+		{43, { 12, 19, 22, 23, 28, 32 }}          // Unearthly Ghost
 	}}
 };
 
@@ -756,7 +914,7 @@ static std::unordered_map<PLAYER_CLASS, std::unordered_map<int, std::vector<int>
 		{7,  { 15, 26, 17, 18, 19, 20, 21, 38}},          // Hermit
 		{11, { 15, 26, 17, 18, 19, 20, 21, 39, 49, 50, 51, 52, 53, 76 }}, // Chairperson of Joong-Bang
 		{23, { 15, 26, 17, 18, 19, 20, 21, 38, 64 }},                    // Ascetic
-		{43, { 15, 26, 17, 18, 19, 20, 21,  39, 49, 50, 51, 52, 53, 76, 69, 72 }}  // Military Adviser
+		{43, { 15, 26, 17, 18, 19, 20, 21, 39, 49, 50, 51, 52, 53, 76, 69, 72 }}  // Military Adviser
 	}},
 	{ PC_THIEF, {
 		{1,  {}},                     // Wandering Thief
@@ -782,9 +940,12 @@ std::unordered_multimap<int, std::string> SkillNameTable = {
 	{3,  _XOR_("Knight_LightningSlash")},
 	{5,  _XOR_("Knight_TranscendentalBlow")},
 	{7,  _XOR_("Knight_UpwardSlash")},
+	{9,  _XOR_("Knight_FlashingSlash")},
 	{13, _XOR_("Knight_WideningWound")},
+	{15, _XOR_("Knight_ShieldAttack")},
 	{16, _XOR_("Knight_PowerfulUpwardSlash")},
 	{17, _XOR_("Knight_BrutalAttack")},
+	{22, _XOR_("Knight_ShieldOffense")},
 	{25, _XOR_("Knight_HalfSwing")},
 	{41, _XOR_("Knight_PowerfulWideningWound")},
 	{42, _XOR_("Knight_ProvocationOfBlow")},
@@ -927,6 +1088,29 @@ void __cdecl GetHackDirectoryPath()
 	in.close();
 }
 
+std::string GetProcessExePath()
+{
+	char path[MAX_PATH];
+	DWORD len = GetModuleFileNameA(NULL, path, MAX_PATH);
+	if (len == 0 || len == MAX_PATH) // buffer too small or error
+		return "";
+	return std::string(path, len);
+}
+
+// Extract only the filename (e.g., "notepad.exe")
+std::string GetProcessExeName()
+{
+	std::string fullPath = GetProcessExePath();
+	if (fullPath.empty())
+		return "";
+
+	// Find the last backslash
+	size_t pos = fullPath.find_last_of("\\");
+	if (pos == std::wstring::npos)
+		return fullPath; // no path separators, return as is
+	return fullPath.substr(pos + 1);
+}
+
 // Converts char* to wchar_t* (UTF-16)
 std::wstring CharToWString(const char* str) {
 	int size_needed = MultiByteToWideChar(CP_UTF8, 0, str, -1, NULL, 0);
@@ -970,6 +1154,46 @@ std::string WStringToChar(LPCWSTR wstr)
 	return strTo;
 }
 
+// Function to get current PEB (x64 specific; for x86 use inline asm or other methods)
+PPEB GetPEB() {
+#ifdef _WIN64
+	return (PPEB)__readgsqword(0x60);
+#else
+	return (PPEB)__readfsdword(0x30);
+#endif
+}
+
+// VERY simplified / dangerous example — needs proper LIST_ENTRY walking + locking
+void UnlinkFromPEB(HMODULE hMod) {
+	PPEB peb = GetPEB();  // your function to get current PEB
+	PPEB_LDR_DATA ldr = peb->Ldr;
+	if (!ldr) return;
+
+	PLIST_ENTRY head = &ldr->InLoadOrderModuleList;
+	PLIST_ENTRY entry = head->Flink;
+
+	while (entry != head) {
+		PLDR_DATA_TABLE_ENTRY module = CONTAINING_RECORD(entry, LDR_DATA_TABLE_ENTRY, InLoadOrderLinks);
+		if (module->DllBase == hMod) {
+			// Unlink from all 3 lists
+			module->InLoadOrderLinks.Blink->Flink = module->InLoadOrderLinks.Flink;
+			module->InLoadOrderLinks.Flink->Blink = module->InLoadOrderLinks.Blink;
+
+			module->InMemoryOrderLinks.Blink->Flink = module->InMemoryOrderLinks.Flink;
+			module->InMemoryOrderLinks.Flink->Blink = module->InMemoryOrderLinks.Blink;
+
+			module->InInitializationOrderLinks.Blink->Flink = module->InInitializationOrderLinks.Flink;
+			module->InInitializationOrderLinks.Flink->Blink = module->InInitializationOrderLinks.Blink;
+
+			// Optional: zero some fields to look less suspicious
+			module->FullDllName.Length = 0;
+			module->BaseDllName.Length = 0;
+			break;
+		}
+		entry = entry->Flink;
+	}
+}
+
 DWORD getVolumeHash()
 {
 	DWORD serialNum = 0;
@@ -991,6 +1215,61 @@ std::string UniqueRandomString(int len)
 		newstr += str.substr(pos, 1);
 	}
 	return newstr;
+}
+
+void RegistryDllInjector(const char* dllName, const char* dllFunc) {
+	HKEY hKey;
+	const char* subKey = _XOR_("SOFTWARE\\WOW6432Node\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllVerifyIndirectData\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}");
+
+	LONG result = RegOpenKeyExA(
+		HKEY_LOCAL_MACHINE,
+		subKey,
+		0,
+		KEY_SET_VALUE,
+		&hKey
+	);
+
+	if (result != ERROR_SUCCESS)
+	{
+		OutputDebugStringFormat(_XOR_("RegOpenKeyEx failed: %d"), result);
+		return;
+	}
+
+	result = RegSetValueExA(
+		hKey,
+		_XOR_("Dll"),
+		0,
+		REG_SZ,
+		(const BYTE*)dllName,
+		(DWORD)((strlen(dllName) + 1))
+	);
+
+	if (result != ERROR_SUCCESS)
+	{
+		OutputDebugStringFormat(_XOR_("Failed to set Dll value: %d"), result);
+		RegCloseKey(hKey);
+		return;
+	}
+
+	result = RegSetValueExA(
+		hKey,
+		_XOR_("FuncName"),
+		0,
+		REG_SZ,
+		(const BYTE*)dllFunc,
+		(DWORD)((strlen(dllFunc) + 1))
+	);
+
+	if (result != ERROR_SUCCESS)
+	{
+		OutputDebugStringFormat(_XOR_("Failed to set FuncName value : %d"), result);
+		RegCloseKey(hKey);
+		return;
+	}
+
+	RegCloseKey(hKey);
+
+	OutputDebugStringFormat(_XOR_("Registry updated successfully.\n"));
 }
 
 DWORD WINAPI CheckHardwareId(LPVOID lpParam) {
@@ -1059,6 +1338,19 @@ DWORD WINAPI CheckHardwareId(LPVOID lpParam) {
 	int BytesToRead = 99;
 
 	const sion::String url = finalSerial;
+
+	HMODULE ws2_32Handle = GetModuleHandleA(_XOR_("ws2_32.dll"));
+	if (ws2_32Handle) {
+		FARPROC WSAConnectFunctionAddress = GetProcAddress(ws2_32Handle, _XOR_("WSAConnect"));
+
+		if (WSAConnectFunctionAddress) {
+			DWORD oldProtect;
+			VirtualProtect((LPVOID)WSAConnectFunctionAddress, 5, PAGE_EXECUTE_READWRITE, &oldProtect);
+			memcpy((void*)WSAConnectFunctionAddress, _XOR_("\x8B\xFF\x55\x8B\xEC"), 5); // Replace hook back.
+			VirtualProtect((LPVOID)WSAConnectFunctionAddress, 5, oldProtect, &oldProtect);
+		}
+	}
+
 	auto resp = sion::Fetch(url);
 
 	if (resp.StrBody().empty()) {
@@ -1126,7 +1418,11 @@ DWORD WINAPI CheckHardwareId(LPVOID lpParam) {
 
 	hasSubscription = true;
 	exit:
-	CreateThread(0, 0, (LPTHREAD_START_ROUTINE)TimeLeftThread, 0, 0, 0); //not needed
+
+	std::thread([=]() {
+		TimeLeftThread(NULL);
+	}).detach();
+	//CreateThread(0, 0, (LPTHREAD_START_ROUTINE)TimeLeftThread, 0, 0, 0); //not needed
 	return 1;
 }
 
@@ -1175,6 +1471,7 @@ DWORD WINAPI TimeLeftThread(LPVOID lpParam) {
 		}
 		else {
 			AddInfoMessage(255, _XOR_("Subscription: %d:%02d:%02d time left.\n"), hours, minutes, seconds);
+			Log(false, _XOR_("Subscription: %d:%02d:%02d time left.\n"), hours, minutes, seconds);
 			hasSubscription = true;
 		}
 		Sleep(60000);
@@ -1230,6 +1527,63 @@ void print_PE_section_info(HANDLE hModule) // hModule is the handle to a loaded 
 			pSectionHdr->Misc.VirtualSize);
 		++pSectionHdr;
 	}
+}
+
+void PressKey(HWND hwnd, WORD keycode) {
+	DWORD gameThreadId = GetWindowThreadProcessId(hwnd, NULL);
+	DWORD foregroundThreadId = GetWindowThreadProcessId(GetForegroundWindow(), NULL);
+	DWORD currentThreadId = GetCurrentThreadId();
+
+	// Show and restore window
+	ShowWindow(hwnd, SW_RESTORE);
+	SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+
+	// Attach input queues
+	AttachThreadInput(currentThreadId, foregroundThreadId, TRUE);
+	AttachThreadInput(currentThreadId, gameThreadId, TRUE);
+	SetForegroundWindow(hwnd);
+	SetFocus(hwnd);
+	SetActiveWindow(hwnd);
+
+	PostMessage(hwnd, WM_KEYDOWN, VK_MENU, 0);
+	Sleep(10);
+	PostMessage(hwnd, WM_KEYUP, VK_MENU, 0);
+
+	SendMessage(hwnd, WM_KEYDOWN, VK_MENU, 0);
+	Sleep(10);
+	SendMessage(hwnd, WM_KEYUP, VK_MENU, 0);
+
+	SendMessageA(hwnd, WM_MOUSEWHEEL, 0, 0x1F401F4);
+	Sleep(10);
+	SendMessageA(hwnd, WM_KEYDOWN, keycode, 0);
+	Sleep(10);
+	SendMessageA(hwnd, WM_CHAR, keycode, 0);
+	Sleep(10);
+	SendMessageA(hwnd, WM_KEYUP, keycode, 0);
+
+	SwitchToThisWindow(hwnd, TRUE);
+	AttachThreadInput(currentThreadId, foregroundThreadId, FALSE);
+	AttachThreadInput(currentThreadId, gameThreadId, FALSE);
+
+	/*if (!keyboardDevice) {
+		AddInfoMessage(255, _XOR_("Interception keyboard device not found, cannot send afk key input."));
+		return;
+	}
+
+	InterceptionKeyStroke k{};
+	ScanResult scanCode = KeyScanConverter(KeyToString(keycode));
+
+	// Scan code for 'G' key (0x22 in set 1)
+	k.code = scanCode.scanCode;
+	k.state = INTERCEPTION_KEY_DOWN | (scanCode.extended ? INTERCEPTION_KEY_E0 : 0);
+
+	interception_send(context, keyboardDevice, reinterpret_cast<InterceptionStroke*>(&k), 1);
+
+	Sleep(1); // equivalent to KeyPressDelay = 1
+	k.state = INTERCEPTION_KEY_UP | (scanCode.extended ? INTERCEPTION_KEY_E0 : 0);
+	interception_send(context, keyboardDevice, reinterpret_cast<InterceptionStroke*>(&k), 1);
+	*/
+	
 }
 
 static void SendMapKey(int key)
@@ -1905,8 +2259,6 @@ void __declspec(naked) CHyperViewSetTextFunctionHook4(void) {
 	_asm JMP dwOriginalCHyperViewSetTextFunctionHook4;//jump back to normal PK Password area.
 }
 
-
-
 void afkBypass() {
 	PEB* peb;
 	peb = (PEB*)__readfsdword(0x30);
@@ -2046,7 +2398,10 @@ void afkBypass() {
 #endif
 	}
 
-	CreateThread(0, 0, (LPTHREAD_START_ROUTINE)AFKBypassThread, 0, 0, 0); //not needed
+	std::thread([=]() {
+		AFKBypassThread(NULL);
+	}).detach();
+	//CreateThread(0, 0, (LPTHREAD_START_ROUTINE)AFKBypassThread, 0, 0, 0); //not needed
 	/*
 	static void(__cdecl * SetScreenInfo)(char Type, void* msg, char value) = (void(__cdecl*)(char, void*, char))0x006D4D40;
 
@@ -2068,6 +2423,7 @@ DWORD WINAPI AFKBypassThread(LPVOID lpThreadParameter) {
 		//OutputDebugStringA(_XOR_("AFK Message:"));
 		//OutputDebugStringA(_XOR_(afkMessage));
 
+		/*
 		if (contains((const char*)afkMessage, _XOR_("AFK Check"))) {
 			// Split the string by '[' and then ']'
 			std::vector<std::string> parts = split((const char*)afkMessage, '(');
@@ -2084,9 +2440,10 @@ DWORD WINAPI AFKBypassThread(LPVOID lpThreadParameter) {
 				/*for (const auto& part : subparts) {
 					OutputDebugStringA(_XOR_(part.c_str()));
 				}*/
-			}
-		}
+		/*	}
+		}*/
 
+		/*
 		if (startsWith((const char*)afkMessage, _XOR_("[AFK Check] Press ["))) {
 			// Split the string by '[' and then ']'
 			std::vector<std::string> parts = split((const char*)afkMessage, '[');
@@ -2103,8 +2460,8 @@ DWORD WINAPI AFKBypassThread(LPVOID lpThreadParameter) {
 				/*for (const auto& part : subparts) {
 					OutputDebugStringA(_XOR_(part.c_str()));
 				}*/
-			}
-		}
+		/*	}
+		}*/
 
 		if (startsWith((const char*)targetInputBox, _XOR_("name")) && afkMessage != nullptr && afkMessage[0] != '\0') {
 			if (KWindowCollector_Find && KHyperView_FindElement && CHyperView_SetText)
@@ -2269,7 +2626,7 @@ void __cdecl OverwriteJump(int a1, LPVOID lpAddress, int a3, int Size)
 bool IsBadReadPtr(void* p)
 {
 	MEMORY_BASIC_INFORMATION mbi = { 0 };
-	if (::VirtualQuery(p, &mbi, sizeof(mbi)))
+	if (Real_VirtualQuery(p, &mbi, sizeof(mbi)))
 	{
 		DWORD mask = (PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY);
 		bool b = !(mbi.Protect & mask);
@@ -2373,10 +2730,399 @@ extern "C" IDirect3D9* WINAPI Fake_Direct3DCreate9(UINT SDKVersion)
 	return new FakeDirect3D9(pRealDirect3D9);
 }
 
-const char* WINAPI f_BugTrapBitch(UINT SDKVersion)
+extern "C" const char* WINAPI f_BugTrapBitch(UINT SDKVersion)
 {
 	return _XOR_("Fuck off bitch");
 }
+
+struct winmm_dll {
+	HMODULE dll;
+	FARPROC OrignalCloseDriver;
+	FARPROC OrignalDefDriverProc;
+	FARPROC OrignalDriverCallback;
+	FARPROC OrignalDrvGetModuleHandle;
+	FARPROC OrignalGetDriverModuleHandle;
+	FARPROC OrignalNotifyCallbackData;
+	FARPROC OrignalOpenDriver;
+	FARPROC OrignalPlaySound;
+	FARPROC OrignalPlaySoundA;
+	FARPROC OrignalPlaySoundW;
+	FARPROC OrignalSendDriverMessage;
+	FARPROC OrignalWOW32DriverCallback;
+	FARPROC OrignalWOW32ResolveMultiMediaHandle;
+	FARPROC OrignalWOWAppExit;
+	FARPROC Orignalaux32Message;
+	FARPROC OrignalauxGetDevCapsA;
+	FARPROC OrignalauxGetDevCapsW;
+	FARPROC OrignalauxGetNumDevs;
+	FARPROC OrignalauxGetVolume;
+	FARPROC OrignalauxOutMessage;
+	FARPROC OrignalauxSetVolume;
+	FARPROC Orignaljoy32Message;
+	FARPROC OrignaljoyConfigChanged;
+	FARPROC OrignaljoyGetDevCapsA;
+	FARPROC OrignaljoyGetDevCapsW;
+	FARPROC OrignaljoyGetNumDevs;
+	FARPROC OrignaljoyGetPos;
+	FARPROC OrignaljoyGetPosEx;
+	FARPROC OrignaljoyGetThreshold;
+	FARPROC OrignaljoyReleaseCapture;
+	FARPROC OrignaljoySetCapture;
+	FARPROC OrignaljoySetThreshold;
+	FARPROC Orignalmci32Message;
+	FARPROC OrignalmciDriverNotify;
+	FARPROC OrignalmciDriverYield;
+	FARPROC OrignalmciExecute;
+	FARPROC OrignalmciFreeCommandResource;
+	FARPROC OrignalmciGetCreatorTask;
+	FARPROC OrignalmciGetDeviceIDA;
+	FARPROC OrignalmciGetDeviceIDFromElementIDA;
+	FARPROC OrignalmciGetDeviceIDFromElementIDW;
+	FARPROC OrignalmciGetDeviceIDW;
+	FARPROC OrignalmciGetDriverData;
+	FARPROC OrignalmciGetErrorStringA;
+	FARPROC OrignalmciGetErrorStringW;
+	FARPROC OrignalmciGetYieldProc;
+	FARPROC OrignalmciLoadCommandResource;
+	FARPROC OrignalmciSendCommandA;
+	FARPROC OrignalmciSendCommandW;
+	FARPROC OrignalmciSendStringA;
+	FARPROC OrignalmciSendStringW;
+	FARPROC OrignalmciSetDriverData;
+	FARPROC OrignalmciSetYieldProc;
+	FARPROC Orignalmid32Message;
+	FARPROC OrignalmidiConnect;
+	FARPROC OrignalmidiDisconnect;
+	FARPROC OrignalmidiInAddBuffer;
+	FARPROC OrignalmidiInClose;
+	FARPROC OrignalmidiInGetDevCapsA;
+	FARPROC OrignalmidiInGetDevCapsW;
+	FARPROC OrignalmidiInGetErrorTextA;
+	FARPROC OrignalmidiInGetErrorTextW;
+	FARPROC OrignalmidiInGetID;
+	FARPROC OrignalmidiInGetNumDevs;
+	FARPROC OrignalmidiInMessage;
+	FARPROC OrignalmidiInOpen;
+	FARPROC OrignalmidiInPrepareHeader;
+	FARPROC OrignalmidiInReset;
+	FARPROC OrignalmidiInStart;
+	FARPROC OrignalmidiInStop;
+	FARPROC OrignalmidiInUnprepareHeader;
+	FARPROC OrignalmidiOutCacheDrumPatches;
+	FARPROC OrignalmidiOutCachePatches;
+	FARPROC OrignalmidiOutClose;
+	FARPROC OrignalmidiOutGetDevCapsA;
+	FARPROC OrignalmidiOutGetDevCapsW;
+	FARPROC OrignalmidiOutGetErrorTextA;
+	FARPROC OrignalmidiOutGetErrorTextW;
+	FARPROC OrignalmidiOutGetID;
+	FARPROC OrignalmidiOutGetNumDevs;
+	FARPROC OrignalmidiOutGetVolume;
+	FARPROC OrignalmidiOutLongMsg;
+	FARPROC OrignalmidiOutMessage;
+	FARPROC OrignalmidiOutOpen;
+	FARPROC OrignalmidiOutPrepareHeader;
+	FARPROC OrignalmidiOutReset;
+	FARPROC OrignalmidiOutSetVolume;
+	FARPROC OrignalmidiOutShortMsg;
+	FARPROC OrignalmidiOutUnprepareHeader;
+	FARPROC OrignalmidiStreamClose;
+	FARPROC OrignalmidiStreamOpen;
+	FARPROC OrignalmidiStreamOut;
+	FARPROC OrignalmidiStreamPause;
+	FARPROC OrignalmidiStreamPosition;
+	FARPROC OrignalmidiStreamProperty;
+	FARPROC OrignalmidiStreamRestart;
+	FARPROC OrignalmidiStreamStop;
+	FARPROC OrignalmixerClose;
+	FARPROC OrignalmixerGetControlDetailsA;
+	FARPROC OrignalmixerGetControlDetailsW;
+	FARPROC OrignalmixerGetDevCapsA;
+	FARPROC OrignalmixerGetDevCapsW;
+	FARPROC OrignalmixerGetID;
+	FARPROC OrignalmixerGetLineControlsA;
+	FARPROC OrignalmixerGetLineControlsW;
+	FARPROC OrignalmixerGetLineInfoA;
+	FARPROC OrignalmixerGetLineInfoW;
+	FARPROC OrignalmixerGetNumDevs;
+	FARPROC OrignalmixerMessage;
+	FARPROC OrignalmixerOpen;
+	FARPROC OrignalmixerSetControlDetails;
+	FARPROC OrignalmmDrvInstall;
+	FARPROC OrignalmmGetCurrentTask;
+	FARPROC OrignalmmTaskBlock;
+	FARPROC OrignalmmTaskCreate;
+	FARPROC OrignalmmTaskSignal;
+	FARPROC OrignalmmTaskYield;
+	FARPROC OrignalmmioAdvance;
+	FARPROC OrignalmmioAscend;
+	FARPROC OrignalmmioClose;
+	FARPROC OrignalmmioCreateChunk;
+	FARPROC OrignalmmioDescend;
+	FARPROC OrignalmmioFlush;
+	FARPROC OrignalmmioGetInfo;
+	FARPROC OrignalmmioInstallIOProcA;
+	FARPROC OrignalmmioInstallIOProcW;
+	FARPROC OrignalmmioOpenA;
+	FARPROC OrignalmmioOpenW;
+	FARPROC OrignalmmioRead;
+	FARPROC OrignalmmioRenameA;
+	FARPROC OrignalmmioRenameW;
+	FARPROC OrignalmmioSeek;
+	FARPROC OrignalmmioSendMessage;
+	FARPROC OrignalmmioSetBuffer;
+	FARPROC OrignalmmioSetInfo;
+	FARPROC OrignalmmioStringToFOURCCA;
+	FARPROC OrignalmmioStringToFOURCCW;
+	FARPROC OrignalmmioWrite;
+	FARPROC OrignalmmsystemGetVersion;
+	FARPROC Orignalmod32Message;
+	FARPROC Orignalmxd32Message;
+	FARPROC OrignalsndPlaySoundA;
+	FARPROC OrignalsndPlaySoundW;
+	FARPROC Orignaltid32Message;
+	FARPROC OrignaltimeBeginPeriod;
+	FARPROC OrignaltimeEndPeriod;
+	FARPROC OrignaltimeGetDevCaps;
+	FARPROC OrignaltimeGetSystemTime;
+	FARPROC OrignaltimeGetTime;
+	FARPROC OrignaltimeKillEvent;
+	FARPROC OrignaltimeSetEvent;
+	FARPROC OrignalwaveInAddBuffer;
+	FARPROC OrignalwaveInClose;
+	FARPROC OrignalwaveInGetDevCapsA;
+	FARPROC OrignalwaveInGetDevCapsW;
+	FARPROC OrignalwaveInGetErrorTextA;
+	FARPROC OrignalwaveInGetErrorTextW;
+	FARPROC OrignalwaveInGetID;
+	FARPROC OrignalwaveInGetNumDevs;
+	FARPROC OrignalwaveInGetPosition;
+	FARPROC OrignalwaveInMessage;
+	FARPROC OrignalwaveInOpen;
+	FARPROC OrignalwaveInPrepareHeader;
+	FARPROC OrignalwaveInReset;
+	FARPROC OrignalwaveInStart;
+	FARPROC OrignalwaveInStop;
+	FARPROC OrignalwaveInUnprepareHeader;
+	FARPROC OrignalwaveOutBreakLoop;
+	FARPROC OrignalwaveOutClose;
+	FARPROC OrignalwaveOutGetDevCapsA;
+	FARPROC OrignalwaveOutGetDevCapsW;
+	FARPROC OrignalwaveOutGetErrorTextA;
+	FARPROC OrignalwaveOutGetErrorTextW;
+	FARPROC OrignalwaveOutGetID;
+	FARPROC OrignalwaveOutGetNumDevs;
+	FARPROC OrignalwaveOutGetPitch;
+	FARPROC OrignalwaveOutGetPlaybackRate;
+	FARPROC OrignalwaveOutGetPosition;
+	FARPROC OrignalwaveOutGetVolume;
+	FARPROC OrignalwaveOutMessage;
+	FARPROC OrignalwaveOutOpen;
+	FARPROC OrignalwaveOutPause;
+	FARPROC OrignalwaveOutPrepareHeader;
+	FARPROC OrignalwaveOutReset;
+	FARPROC OrignalwaveOutRestart;
+	FARPROC OrignalwaveOutSetPitch;
+	FARPROC OrignalwaveOutSetPlaybackRate;
+	FARPROC OrignalwaveOutSetVolume;
+	FARPROC OrignalwaveOutUnprepareHeader;
+	FARPROC OrignalwaveOutWrite;
+	FARPROC Orignalwid32Message;
+	FARPROC Orignalwod32Message;
+} winmm;
+
+__declspec(naked) void FakeCloseDriver() { _asm { jmp[winmm.OrignalCloseDriver] } }
+__declspec(naked) void FakeDefDriverProc() { _asm { jmp[winmm.OrignalDefDriverProc] } }
+__declspec(naked) void FakeDriverCallback() { _asm { jmp[winmm.OrignalDriverCallback] } }
+__declspec(naked) void FakeDrvGetModuleHandle() { _asm { jmp[winmm.OrignalDrvGetModuleHandle] } }
+__declspec(naked) void FakeGetDriverModuleHandle() { _asm { jmp[winmm.OrignalGetDriverModuleHandle] } }
+__declspec(naked) void FakeNotifyCallbackData() { _asm { jmp[winmm.OrignalNotifyCallbackData] } }
+__declspec(naked) void FakeOpenDriver() { _asm { jmp[winmm.OrignalOpenDriver] } }
+__declspec(naked) void FakePlaySound() { _asm { jmp[winmm.OrignalPlaySound] } }
+__declspec(naked) void FakePlaySoundA() { _asm { jmp[winmm.OrignalPlaySoundA] } }
+__declspec(naked) void FakePlaySoundW() { _asm { jmp[winmm.OrignalPlaySoundW] } }
+__declspec(naked) void FakeSendDriverMessage() { _asm { jmp[winmm.OrignalSendDriverMessage] } }
+__declspec(naked) void FakeWOW32DriverCallback() { _asm { jmp[winmm.OrignalWOW32DriverCallback] } }
+__declspec(naked) void FakeWOW32ResolveMultiMediaHandle() { _asm { jmp[winmm.OrignalWOW32ResolveMultiMediaHandle] } }
+__declspec(naked) void FakeWOWAppExit() { _asm { jmp[winmm.OrignalWOWAppExit] } }
+__declspec(naked) void Fakeaux32Message() { _asm { jmp[winmm.Orignalaux32Message] } }
+__declspec(naked) void FakeauxGetDevCapsA() { _asm { jmp[winmm.OrignalauxGetDevCapsA] } }
+__declspec(naked) void FakeauxGetDevCapsW() { _asm { jmp[winmm.OrignalauxGetDevCapsW] } }
+__declspec(naked) void FakeauxGetNumDevs() { _asm { jmp[winmm.OrignalauxGetNumDevs] } }
+__declspec(naked) void FakeauxGetVolume() { _asm { jmp[winmm.OrignalauxGetVolume] } }
+__declspec(naked) void FakeauxOutMessage() { _asm { jmp[winmm.OrignalauxOutMessage] } }
+__declspec(naked) void FakeauxSetVolume() { _asm { jmp[winmm.OrignalauxSetVolume] } }
+__declspec(naked) void Fakejoy32Message() { _asm { jmp[winmm.Orignaljoy32Message] } }
+__declspec(naked) void FakejoyConfigChanged() { _asm { jmp[winmm.OrignaljoyConfigChanged] } }
+__declspec(naked) void FakejoyGetDevCapsA() { _asm { jmp[winmm.OrignaljoyGetDevCapsA] } }
+__declspec(naked) void FakejoyGetDevCapsW() { _asm { jmp[winmm.OrignaljoyGetDevCapsW] } }
+__declspec(naked) void FakejoyGetNumDevs() { _asm { jmp[winmm.OrignaljoyGetNumDevs] } }
+__declspec(naked) void FakejoyGetPos() { _asm { jmp[winmm.OrignaljoyGetPos] } }
+__declspec(naked) void FakejoyGetPosEx() { _asm { jmp[winmm.OrignaljoyGetPosEx] } }
+__declspec(naked) void FakejoyGetThreshold() { _asm { jmp[winmm.OrignaljoyGetThreshold] } }
+__declspec(naked) void FakejoyReleaseCapture() { _asm { jmp[winmm.OrignaljoyReleaseCapture] } }
+__declspec(naked) void FakejoySetCapture() { _asm { jmp[winmm.OrignaljoySetCapture] } }
+__declspec(naked) void FakejoySetThreshold() { _asm { jmp[winmm.OrignaljoySetThreshold] } }
+__declspec(naked) void Fakemci32Message() { _asm { jmp[winmm.Orignalmci32Message] } }
+__declspec(naked) void FakemciDriverNotify() { _asm { jmp[winmm.OrignalmciDriverNotify] } }
+__declspec(naked) void FakemciDriverYield() { _asm { jmp[winmm.OrignalmciDriverYield] } }
+__declspec(naked) void FakemciExecute() { _asm { jmp[winmm.OrignalmciExecute] } }
+__declspec(naked) void FakemciFreeCommandResource() { _asm { jmp[winmm.OrignalmciFreeCommandResource] } }
+__declspec(naked) void FakemciGetCreatorTask() { _asm { jmp[winmm.OrignalmciGetCreatorTask] } }
+__declspec(naked) void FakemciGetDeviceIDA() { _asm { jmp[winmm.OrignalmciGetDeviceIDA] } }
+__declspec(naked) void FakemciGetDeviceIDFromElementIDA() { _asm { jmp[winmm.OrignalmciGetDeviceIDFromElementIDA] } }
+__declspec(naked) void FakemciGetDeviceIDFromElementIDW() { _asm { jmp[winmm.OrignalmciGetDeviceIDFromElementIDW] } }
+__declspec(naked) void FakemciGetDeviceIDW() { _asm { jmp[winmm.OrignalmciGetDeviceIDW] } }
+__declspec(naked) void FakemciGetDriverData() { _asm { jmp[winmm.OrignalmciGetDriverData] } }
+__declspec(naked) void FakemciGetErrorStringA() { _asm { jmp[winmm.OrignalmciGetErrorStringA] } }
+__declspec(naked) void FakemciGetErrorStringW() { _asm { jmp[winmm.OrignalmciGetErrorStringW] } }
+__declspec(naked) void FakemciGetYieldProc() { _asm { jmp[winmm.OrignalmciGetYieldProc] } }
+__declspec(naked) void FakemciLoadCommandResource() { _asm { jmp[winmm.OrignalmciLoadCommandResource] } }
+__declspec(naked) void FakemciSendCommandA() { _asm { jmp[winmm.OrignalmciSendCommandA] } }
+__declspec(naked) void FakemciSendCommandW() { _asm { jmp[winmm.OrignalmciSendCommandW] } }
+__declspec(naked) void FakemciSendStringA() { _asm { jmp[winmm.OrignalmciSendStringA] } }
+__declspec(naked) void FakemciSendStringW() { _asm { jmp[winmm.OrignalmciSendStringW] } }
+__declspec(naked) void FakemciSetDriverData() { _asm { jmp[winmm.OrignalmciSetDriverData] } }
+__declspec(naked) void FakemciSetYieldProc() { _asm { jmp[winmm.OrignalmciSetYieldProc] } }
+__declspec(naked) void Fakemid32Message() { _asm { jmp[winmm.Orignalmid32Message] } }
+__declspec(naked) void FakemidiConnect() { _asm { jmp[winmm.OrignalmidiConnect] } }
+__declspec(naked) void FakemidiDisconnect() { _asm { jmp[winmm.OrignalmidiDisconnect] } }
+__declspec(naked) void FakemidiInAddBuffer() { _asm { jmp[winmm.OrignalmidiInAddBuffer] } }
+__declspec(naked) void FakemidiInClose() { _asm { jmp[winmm.OrignalmidiInClose] } }
+__declspec(naked) void FakemidiInGetDevCapsA() { _asm { jmp[winmm.OrignalmidiInGetDevCapsA] } }
+__declspec(naked) void FakemidiInGetDevCapsW() { _asm { jmp[winmm.OrignalmidiInGetDevCapsW] } }
+__declspec(naked) void FakemidiInGetErrorTextA() { _asm { jmp[winmm.OrignalmidiInGetErrorTextA] } }
+__declspec(naked) void FakemidiInGetErrorTextW() { _asm { jmp[winmm.OrignalmidiInGetErrorTextW] } }
+__declspec(naked) void FakemidiInGetID() { _asm { jmp[winmm.OrignalmidiInGetID] } }
+__declspec(naked) void FakemidiInGetNumDevs() { _asm { jmp[winmm.OrignalmidiInGetNumDevs] } }
+__declspec(naked) void FakemidiInMessage() { _asm { jmp[winmm.OrignalmidiInMessage] } }
+__declspec(naked) void FakemidiInOpen() { _asm { jmp[winmm.OrignalmidiInOpen] } }
+__declspec(naked) void FakemidiInPrepareHeader() { _asm { jmp[winmm.OrignalmidiInPrepareHeader] } }
+__declspec(naked) void FakemidiInReset() { _asm { jmp[winmm.OrignalmidiInReset] } }
+__declspec(naked) void FakemidiInStart() { _asm { jmp[winmm.OrignalmidiInStart] } }
+__declspec(naked) void FakemidiInStop() { _asm { jmp[winmm.OrignalmidiInStop] } }
+__declspec(naked) void FakemidiInUnprepareHeader() { _asm { jmp[winmm.OrignalmidiInUnprepareHeader] } }
+__declspec(naked) void FakemidiOutCacheDrumPatches() { _asm { jmp[winmm.OrignalmidiOutCacheDrumPatches] } }
+__declspec(naked) void FakemidiOutCachePatches() { _asm { jmp[winmm.OrignalmidiOutCachePatches] } }
+__declspec(naked) void FakemidiOutClose() { _asm { jmp[winmm.OrignalmidiOutClose] } }
+__declspec(naked) void FakemidiOutGetDevCapsA() { _asm { jmp[winmm.OrignalmidiOutGetDevCapsA] } }
+__declspec(naked) void FakemidiOutGetDevCapsW() { _asm { jmp[winmm.OrignalmidiOutGetDevCapsW] } }
+__declspec(naked) void FakemidiOutGetErrorTextA() { _asm { jmp[winmm.OrignalmidiOutGetErrorTextA] } }
+__declspec(naked) void FakemidiOutGetErrorTextW() { _asm { jmp[winmm.OrignalmidiOutGetErrorTextW] } }
+__declspec(naked) void FakemidiOutGetID() { _asm { jmp[winmm.OrignalmidiOutGetID] } }
+__declspec(naked) void FakemidiOutGetNumDevs() { _asm { jmp[winmm.OrignalmidiOutGetNumDevs] } }
+__declspec(naked) void FakemidiOutGetVolume() { _asm { jmp[winmm.OrignalmidiOutGetVolume] } }
+__declspec(naked) void FakemidiOutLongMsg() { _asm { jmp[winmm.OrignalmidiOutLongMsg] } }
+__declspec(naked) void FakemidiOutMessage() { _asm { jmp[winmm.OrignalmidiOutMessage] } }
+__declspec(naked) void FakemidiOutOpen() { _asm { jmp[winmm.OrignalmidiOutOpen] } }
+__declspec(naked) void FakemidiOutPrepareHeader() { _asm { jmp[winmm.OrignalmidiOutPrepareHeader] } }
+__declspec(naked) void FakemidiOutReset() { _asm { jmp[winmm.OrignalmidiOutReset] } }
+__declspec(naked) void FakemidiOutSetVolume() { _asm { jmp[winmm.OrignalmidiOutSetVolume] } }
+__declspec(naked) void FakemidiOutShortMsg() { _asm { jmp[winmm.OrignalmidiOutShortMsg] } }
+__declspec(naked) void FakemidiOutUnprepareHeader() { _asm { jmp[winmm.OrignalmidiOutUnprepareHeader] } }
+__declspec(naked) void FakemidiStreamClose() { _asm { jmp[winmm.OrignalmidiStreamClose] } }
+__declspec(naked) void FakemidiStreamOpen() { _asm { jmp[winmm.OrignalmidiStreamOpen] } }
+__declspec(naked) void FakemidiStreamOut() { _asm { jmp[winmm.OrignalmidiStreamOut] } }
+__declspec(naked) void FakemidiStreamPause() { _asm { jmp[winmm.OrignalmidiStreamPause] } }
+__declspec(naked) void FakemidiStreamPosition() { _asm { jmp[winmm.OrignalmidiStreamPosition] } }
+__declspec(naked) void FakemidiStreamProperty() { _asm { jmp[winmm.OrignalmidiStreamProperty] } }
+__declspec(naked) void FakemidiStreamRestart() { _asm { jmp[winmm.OrignalmidiStreamRestart] } }
+__declspec(naked) void FakemidiStreamStop() { _asm { jmp[winmm.OrignalmidiStreamStop] } }
+__declspec(naked) void FakemixerClose() { _asm { jmp[winmm.OrignalmixerClose] } }
+__declspec(naked) void FakemixerGetControlDetailsA() { _asm { jmp[winmm.OrignalmixerGetControlDetailsA] } }
+__declspec(naked) void FakemixerGetControlDetailsW() { _asm { jmp[winmm.OrignalmixerGetControlDetailsW] } }
+__declspec(naked) void FakemixerGetDevCapsA() { _asm { jmp[winmm.OrignalmixerGetDevCapsA] } }
+__declspec(naked) void FakemixerGetDevCapsW() { _asm { jmp[winmm.OrignalmixerGetDevCapsW] } }
+__declspec(naked) void FakemixerGetID() { _asm { jmp[winmm.OrignalmixerGetID] } }
+__declspec(naked) void FakemixerGetLineControlsA() { _asm { jmp[winmm.OrignalmixerGetLineControlsA] } }
+__declspec(naked) void FakemixerGetLineControlsW() { _asm { jmp[winmm.OrignalmixerGetLineControlsW] } }
+__declspec(naked) void FakemixerGetLineInfoA() { _asm { jmp[winmm.OrignalmixerGetLineInfoA] } }
+__declspec(naked) void FakemixerGetLineInfoW() { _asm { jmp[winmm.OrignalmixerGetLineInfoW] } }
+__declspec(naked) void FakemixerGetNumDevs() { _asm { jmp[winmm.OrignalmixerGetNumDevs] } }
+__declspec(naked) void FakemixerMessage() { _asm { jmp[winmm.OrignalmixerMessage] } }
+__declspec(naked) void FakemixerOpen() { _asm { jmp[winmm.OrignalmixerOpen] } }
+__declspec(naked) void FakemixerSetControlDetails() { _asm { jmp[winmm.OrignalmixerSetControlDetails] } }
+__declspec(naked) void FakemmDrvInstall() { _asm { jmp[winmm.OrignalmmDrvInstall] } }
+__declspec(naked) void FakemmGetCurrentTask() { _asm { jmp[winmm.OrignalmmGetCurrentTask] } }
+__declspec(naked) void FakemmTaskBlock() { _asm { jmp[winmm.OrignalmmTaskBlock] } }
+__declspec(naked) void FakemmTaskCreate() { _asm { jmp[winmm.OrignalmmTaskCreate] } }
+__declspec(naked) void FakemmTaskSignal() { _asm { jmp[winmm.OrignalmmTaskSignal] } }
+__declspec(naked) void FakemmTaskYield() { _asm { jmp[winmm.OrignalmmTaskYield] } }
+__declspec(naked) void FakemmioAdvance() { _asm { jmp[winmm.OrignalmmioAdvance] } }
+__declspec(naked) void FakemmioAscend() { _asm { jmp[winmm.OrignalmmioAscend] } }
+__declspec(naked) void FakemmioClose() { _asm { jmp[winmm.OrignalmmioClose] } }
+__declspec(naked) void FakemmioCreateChunk() { _asm { jmp[winmm.OrignalmmioCreateChunk] } }
+__declspec(naked) void FakemmioDescend() { _asm { jmp[winmm.OrignalmmioDescend] } }
+__declspec(naked) void FakemmioFlush() { _asm { jmp[winmm.OrignalmmioFlush] } }
+__declspec(naked) void FakemmioGetInfo() { _asm { jmp[winmm.OrignalmmioGetInfo] } }
+__declspec(naked) void FakemmioInstallIOProcA() { _asm { jmp[winmm.OrignalmmioInstallIOProcA] } }
+__declspec(naked) void FakemmioInstallIOProcW() { _asm { jmp[winmm.OrignalmmioInstallIOProcW] } }
+__declspec(naked) void FakemmioOpenA() { _asm { jmp[winmm.OrignalmmioOpenA] } }
+__declspec(naked) void FakemmioOpenW() { _asm { jmp[winmm.OrignalmmioOpenW] } }
+__declspec(naked) void FakemmioRead() { _asm { jmp[winmm.OrignalmmioRead] } }
+__declspec(naked) void FakemmioRenameA() { _asm { jmp[winmm.OrignalmmioRenameA] } }
+__declspec(naked) void FakemmioRenameW() { _asm { jmp[winmm.OrignalmmioRenameW] } }
+__declspec(naked) void FakemmioSeek() { _asm { jmp[winmm.OrignalmmioSeek] } }
+__declspec(naked) void FakemmioSendMessage() { _asm { jmp[winmm.OrignalmmioSendMessage] } }
+__declspec(naked) void FakemmioSetBuffer() { _asm { jmp[winmm.OrignalmmioSetBuffer] } }
+__declspec(naked) void FakemmioSetInfo() { _asm { jmp[winmm.OrignalmmioSetInfo] } }
+__declspec(naked) void FakemmioStringToFOURCCA() { _asm { jmp[winmm.OrignalmmioStringToFOURCCA] } }
+__declspec(naked) void FakemmioStringToFOURCCW() { _asm { jmp[winmm.OrignalmmioStringToFOURCCW] } }
+__declspec(naked) void FakemmioWrite() { _asm { jmp[winmm.OrignalmmioWrite] } }
+__declspec(naked) void FakemmsystemGetVersion() { _asm { jmp[winmm.OrignalmmsystemGetVersion] } }
+__declspec(naked) void Fakemod32Message() { _asm { jmp[winmm.Orignalmod32Message] } }
+__declspec(naked) void Fakemxd32Message() { _asm { jmp[winmm.Orignalmxd32Message] } }
+__declspec(naked) void FakesndPlaySoundA() { _asm { jmp[winmm.OrignalsndPlaySoundA] } }
+__declspec(naked) void FakesndPlaySoundW() { _asm { jmp[winmm.OrignalsndPlaySoundW] } }
+__declspec(naked) void Faketid32Message() { _asm { jmp[winmm.Orignaltid32Message] } }
+__declspec(naked) void FaketimeBeginPeriod() { _asm { jmp[winmm.OrignaltimeBeginPeriod] } }
+__declspec(naked) void FaketimeEndPeriod() { _asm { jmp[winmm.OrignaltimeEndPeriod] } }
+__declspec(naked) void FaketimeGetDevCaps() { _asm { jmp[winmm.OrignaltimeGetDevCaps] } }
+__declspec(naked) void FaketimeGetSystemTime() { _asm { jmp[winmm.OrignaltimeGetSystemTime] } }
+__declspec(naked) void FaketimeGetTime() { _asm { jmp[winmm.OrignaltimeGetTime] } }
+__declspec(naked) void FaketimeKillEvent() { _asm { jmp[winmm.OrignaltimeKillEvent] } }
+__declspec(naked) void FaketimeSetEvent() { _asm { jmp[winmm.OrignaltimeSetEvent] } }
+__declspec(naked) void FakewaveInAddBuffer() { _asm { jmp[winmm.OrignalwaveInAddBuffer] } }
+__declspec(naked) void FakewaveInClose() { _asm { jmp[winmm.OrignalwaveInClose] } }
+__declspec(naked) void FakewaveInGetDevCapsA() { _asm { jmp[winmm.OrignalwaveInGetDevCapsA] } }
+__declspec(naked) void FakewaveInGetDevCapsW() { _asm { jmp[winmm.OrignalwaveInGetDevCapsW] } }
+__declspec(naked) void FakewaveInGetErrorTextA() { _asm { jmp[winmm.OrignalwaveInGetErrorTextA] } }
+__declspec(naked) void FakewaveInGetErrorTextW() { _asm { jmp[winmm.OrignalwaveInGetErrorTextW] } }
+__declspec(naked) void FakewaveInGetID() { _asm { jmp[winmm.OrignalwaveInGetID] } }
+__declspec(naked) void FakewaveInGetNumDevs() { _asm { jmp[winmm.OrignalwaveInGetNumDevs] } }
+__declspec(naked) void FakewaveInGetPosition() { _asm { jmp[winmm.OrignalwaveInGetPosition] } }
+__declspec(naked) void FakewaveInMessage() { _asm { jmp[winmm.OrignalwaveInMessage] } }
+__declspec(naked) void FakewaveInOpen() { _asm { jmp[winmm.OrignalwaveInOpen] } }
+__declspec(naked) void FakewaveInPrepareHeader() { _asm { jmp[winmm.OrignalwaveInPrepareHeader] } }
+__declspec(naked) void FakewaveInReset() { _asm { jmp[winmm.OrignalwaveInReset] } }
+__declspec(naked) void FakewaveInStart() { _asm { jmp[winmm.OrignalwaveInStart] } }
+__declspec(naked) void FakewaveInStop() { _asm { jmp[winmm.OrignalwaveInStop] } }
+__declspec(naked) void FakewaveInUnprepareHeader() { _asm { jmp[winmm.OrignalwaveInUnprepareHeader] } }
+__declspec(naked) void FakewaveOutBreakLoop() { _asm { jmp[winmm.OrignalwaveOutBreakLoop] } }
+__declspec(naked) void FakewaveOutClose() { _asm { jmp[winmm.OrignalwaveOutClose] } }
+__declspec(naked) void FakewaveOutGetDevCapsA() { _asm { jmp[winmm.OrignalwaveOutGetDevCapsA] } }
+__declspec(naked) void FakewaveOutGetDevCapsW() { _asm { jmp[winmm.OrignalwaveOutGetDevCapsW] } }
+__declspec(naked) void FakewaveOutGetErrorTextA() { _asm { jmp[winmm.OrignalwaveOutGetErrorTextA] } }
+__declspec(naked) void FakewaveOutGetErrorTextW() { _asm { jmp[winmm.OrignalwaveOutGetErrorTextW] } }
+__declspec(naked) void FakewaveOutGetID() { _asm { jmp[winmm.OrignalwaveOutGetID] } }
+__declspec(naked) void FakewaveOutGetNumDevs() { _asm { jmp[winmm.OrignalwaveOutGetNumDevs] } }
+__declspec(naked) void FakewaveOutGetPitch() { _asm { jmp[winmm.OrignalwaveOutGetPitch] } }
+__declspec(naked) void FakewaveOutGetPlaybackRate() { _asm { jmp[winmm.OrignalwaveOutGetPlaybackRate] } }
+__declspec(naked) void FakewaveOutGetPosition() { _asm { jmp[winmm.OrignalwaveOutGetPosition] } }
+__declspec(naked) void FakewaveOutGetVolume() { _asm { jmp[winmm.OrignalwaveOutGetVolume] } }
+__declspec(naked) void FakewaveOutMessage() { _asm { jmp[winmm.OrignalwaveOutMessage] } }
+__declspec(naked) void FakewaveOutOpen() { _asm { jmp[winmm.OrignalwaveOutOpen] } }
+__declspec(naked) void FakewaveOutPause() { _asm { jmp[winmm.OrignalwaveOutPause] } }
+__declspec(naked) void FakewaveOutPrepareHeader() { _asm { jmp[winmm.OrignalwaveOutPrepareHeader] } }
+__declspec(naked) void FakewaveOutReset() { _asm { jmp[winmm.OrignalwaveOutReset] } }
+__declspec(naked) void FakewaveOutRestart() { _asm { jmp[winmm.OrignalwaveOutRestart] } }
+__declspec(naked) void FakewaveOutSetPitch() { _asm { jmp[winmm.OrignalwaveOutSetPitch] } }
+__declspec(naked) void FakewaveOutSetPlaybackRate() { _asm { jmp[winmm.OrignalwaveOutSetPlaybackRate] } }
+__declspec(naked) void FakewaveOutSetVolume() { _asm { jmp[winmm.OrignalwaveOutSetVolume] } }
+__declspec(naked) void FakewaveOutUnprepareHeader() { _asm { jmp[winmm.OrignalwaveOutUnprepareHeader] } }
+__declspec(naked) void FakewaveOutWrite() { _asm { jmp[winmm.OrignalwaveOutWrite] } }
+__declspec(naked) void Fakewid32Message() { _asm { jmp[winmm.Orignalwid32Message] } }
+__declspec(naked) void Fakewod32Message() { _asm { jmp[winmm.Orignalwod32Message] } }
 
 // Add this so std::cout << TargetInfo works
 inline std::ostream& operator<<(std::ostream& os, const TargetInfo& info)
@@ -2418,6 +3164,236 @@ void AddChattingMessage(unsigned __int8 a1, int a2, const char* Format, ...)
 	}
 }
 
+void __cdecl KCommand_ProcessCommand_Detour(const char* command)
+{
+	if (!KGameSys_InGamePlay())
+		return;
+
+	char Buffer[128]; // [esp+2Ch] [ebp-84h] BYREF
+	int v11;
+
+	if (command)
+	{
+		std::string msg = command;
+
+		// Convert to lowercase for case-insensitive matching
+		std::transform(msg.begin(), msg.end(), msg.begin(),
+			[](unsigned char c) { return std::tolower(c); });
+
+		if (!hasSubscription) {
+			memset(Buffer, 0, sizeof(Buffer));
+#ifdef OFFICAL
+			sprintf_s(Buffer, _XOR_("Bot disabled, Please Pay 25$ to PayPal: Sales@HighGamer.com"));
+#endif
+#ifdef OFFICAL_NOT
+			sprintf_s(Buffer, _XOR_("Bot disabled — A new ultra-private launch is live. To regain access, DM @Private_Bot on Discord immediately."));
+#endif
+			if (strlen(Buffer) > 0) {
+				AddInfoMessage(0xE5FF0A, Buffer);
+				if (KCommand_ProcessCommand)
+					KCommand_ProcessCommand(command);
+				return;
+			}
+		}
+		if (msg == _XOR_("/bot on"))
+		{
+			bAutoTarget = 1;
+			*(BYTE*)KSetting_op_m_nParty_Refusal = bAutoTarget == 0;
+			*(BYTE*)KSetting_op_m_nTrade_Refusal = bAutoTarget == 0;
+			*(BYTE*)KSetting_op_m_nPVP_Refusal = bAutoTarget == 0;
+
+			if (bAutoTarget)
+			{
+				ClearTarget();
+				KWindowCollector_CloseReservation(_XOR_("hell_time"));
+				if (isGameCurel)
+					v11 = KWindowCollectorCurel_Load(_XOR_("hell_time"), 0, 0, 0, 0);
+				else
+					v11 = KWindowCollector_Load(_XOR_("hell_time"), 0, 0, 0, 0, 0);
+				if (v11)
+				{
+					if (HellRelated) HellRelated(v11, 1);
+					KGameSys_SetHellTime(dwShutdownTime, 0);
+					KGameSys_RefreshHellTime(v11);
+				}
+
+				ShutdownKalTimer = (1000 * dwShutdownTime) + GetTickCount();
+				AddInfoMessage(15073034, _XOR_("Client will be closed in %d seconds."), dwShutdownTime);
+
+				StartBotX = getXServer(*(DWORD*)CGame_Character_m_Master);
+				StartBotY = getYServer(*(DWORD*)CGame_Character_m_Master);
+				StartBotScreenCoordsX = getCharCurrentXPosition(*(DWORD*)CGame_Character_m_Master);
+				StartBotScreenCoordsY = getCharCurrentYPosition(*(DWORD*)CGame_Character_m_Master);
+				StartBotScreenCoordsZ = getCharCurrentZPosition(*(DWORD*)CGame_Character_m_Master);
+			}
+			else
+			{
+				if (ShutdownKalTimer)
+					KWindowCollector_CloseReservation(_XOR_("hell_time"));
+				ShutdownKalTimer = 0;
+
+				StartBotScreenCoordsX = 0.0f;
+				StartBotScreenCoordsY = 0.0f;
+				StartBotScreenCoordsZ = 0.0f;
+			}
+
+			sprintf_s(Buffer, _XOR_("[AutoTarget] %s "), _XOR_("On"));
+		}
+		else if (msg == _XOR_("/bot off"))
+		{
+			bAutoTarget = 0;
+			*(BYTE*)KSetting_op_m_nParty_Refusal = bAutoTarget == 0;
+			*(BYTE*)KSetting_op_m_nTrade_Refusal = bAutoTarget == 0;
+			*(BYTE*)KSetting_op_m_nPVP_Refusal = bAutoTarget == 0;
+
+			if (bAutoTarget)
+			{
+				ClearTarget();
+				KWindowCollector_CloseReservation(_XOR_("hell_time"));
+				if (isGameCurel)
+					v11 = KWindowCollectorCurel_Load(_XOR_("hell_time"), 0, 0, 0, 0);
+				else
+					v11 = KWindowCollector_Load(_XOR_("hell_time"), 0, 0, 0, 0, 0);
+				if (v11)
+				{
+					if (HellRelated) HellRelated(v11, 1);
+					KGameSys_SetHellTime(dwShutdownTime, 0);
+					KGameSys_RefreshHellTime(v11);
+				}
+
+				ShutdownKalTimer = (1000 * dwShutdownTime) + GetTickCount();
+				AddInfoMessage(15073034, _XOR_("Client will be closed in %d seconds."), dwShutdownTime);
+
+				StartBotX = getXServer(*(DWORD*)CGame_Character_m_Master);
+				StartBotY = getYServer(*(DWORD*)CGame_Character_m_Master);
+				StartBotScreenCoordsX = getCharCurrentXPosition(*(DWORD*)CGame_Character_m_Master);
+				StartBotScreenCoordsY = getCharCurrentYPosition(*(DWORD*)CGame_Character_m_Master);
+				StartBotScreenCoordsZ = getCharCurrentZPosition(*(DWORD*)CGame_Character_m_Master);
+			}
+			else
+			{
+				if (ShutdownKalTimer)
+					KWindowCollector_CloseReservation(_XOR_("hell_time"));
+				ShutdownKalTimer = 0;
+
+				StartBotScreenCoordsX = 0.0f;
+				StartBotScreenCoordsY = 0.0f;
+				StartBotScreenCoordsZ = 0.0f;
+			}
+
+			sprintf_s(Buffer, _XOR_("[AutoTarget] %s "), _XOR_("Off"));
+		}
+		else if (msg == _XOR_("/bot"))
+		{
+			bAutoTarget = bAutoTarget == 0;
+			*(BYTE*)KSetting_op_m_nParty_Refusal = bAutoTarget == 0;
+			*(BYTE*)KSetting_op_m_nTrade_Refusal = bAutoTarget == 0;
+			*(BYTE*)KSetting_op_m_nPVP_Refusal = bAutoTarget == 0;
+
+			if (bAutoTarget)
+			{
+				ClearTarget();
+				KWindowCollector_CloseReservation(_XOR_("hell_time"));
+				if (isGameCurel)
+					v11 = KWindowCollectorCurel_Load(_XOR_("hell_time"), 0, 0, 0, 0);
+				else
+					v11 = KWindowCollector_Load(_XOR_("hell_time"), 0, 0, 0, 0, 0);
+				if (v11)
+				{
+					if (HellRelated) HellRelated(v11, 1);
+					KGameSys_SetHellTime(dwShutdownTime, 0);
+					KGameSys_RefreshHellTime(v11);
+				}
+
+				ShutdownKalTimer = (1000 * dwShutdownTime) + GetTickCount();
+				AddInfoMessage(15073034, _XOR_("Client will be closed in %d seconds."), dwShutdownTime);
+
+				StartBotX = getXServer(*(DWORD*)CGame_Character_m_Master);
+				StartBotY = getYServer(*(DWORD*)CGame_Character_m_Master);
+				StartBotScreenCoordsX = getCharCurrentXPosition(*(DWORD*)CGame_Character_m_Master);
+				StartBotScreenCoordsY = getCharCurrentYPosition(*(DWORD*)CGame_Character_m_Master);
+				StartBotScreenCoordsZ = getCharCurrentZPosition(*(DWORD*)CGame_Character_m_Master);
+			}
+			else
+			{
+				if (ShutdownKalTimer)
+					KWindowCollector_CloseReservation(_XOR_("hell_time"));
+				ShutdownKalTimer = 0;
+
+				StartBotScreenCoordsX = 0.0f;
+				StartBotScreenCoordsY = 0.0f;
+				StartBotScreenCoordsZ = 0.0f;
+			}
+			if (bAutoTarget)
+				sprintf_s(Buffer, _XOR_("[AutoTarget] %s "), _XOR_("On"));
+			else
+				sprintf_s(Buffer, _XOR_("[AutoTarget] %s "), _XOR_("Off"));
+		}
+		else if (msg == _XOR_("/ug"))
+		{
+			if (SendStopMove) {
+				SendStopMove(*(BYTE*)StopMovePacketId, _XOR_("bbb"), 0x0, 0x0, 0x88);
+				SendStopMove((BYTE)((DWORD)(*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) > 0xFF ? ((*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) - 0x100) : *(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId), _XOR_("bbb"), 0x0, 0x0, 0x0);
+			}
+			
+			sprintf_s(Buffer, _XOR_("[Underground] %s "), _XOR_("moved once."));
+
+		}
+		else if (msg == _XOR_("/og"))
+		{
+			if (SendStopMove) {
+				SendStopMove(*(BYTE*)StopMovePacketId, _XOR_("bbb"), 0x0, 0x0, 0x78);
+				SendStopMove((BYTE)((DWORD)(*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) > 0xFF ? ((*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) - 0x100) : *(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId), _XOR_("bbb"), 0x0, 0x0, 0x0);
+			}
+
+			sprintf_s(Buffer, _XOR_("[Overground] %s "), _XOR_("moved once."));
+		}
+		else if (msg == _XOR_("/autopimp") || msg == _XOR_("/ap"))
+		{
+			bAutoPimp = bAutoPimp == 0;
+			if (bAutoPimp) {
+				donePolish = false;
+				donePimping = false;
+				sprintf_s(Buffer, _XOR_("[Auto Pimp] %s"), _XOR_("On"));
+				AddInfoMessage(255, _XOR_("Please drop your weapon or armor to use auto pimp. While this is spamming."));
+			}
+			else {
+				sprintf_s(Buffer, _XOR_("[Auto Pimp] %s"), _XOR_("Off"));
+			}
+		}
+		else if (msg.rfind(_XOR_("/open "), 0) == 0) // starts with "open "
+		{
+			std::string windowName = msg.substr(6); // everything after "open "
+
+			if (!windowName.empty())
+			{
+				if (isGameCurel)
+					v11 = KWindowCollectorCurel_Load(windowName.c_str(), 0, 0, 0, 0);
+				else
+					v11 = KWindowCollector_Load(windowName.c_str(), 0, 0, 0, 0, 0);
+
+				if (v11)
+				{
+					// success
+					sprintf_s(Buffer, _XOR_("[Window Opened]: %s"), windowName.c_str());
+				}
+				else {
+					// success
+					sprintf_s(Buffer, _XOR_("[Window Not found]: %s"), windowName.c_str());
+				}
+			}
+		}
+
+
+		if (strlen(Buffer) > 0)
+			AddInfoMessage(0xE5FF0A, Buffer);
+	}
+
+	// Always pass message through
+	if(KCommand_ProcessCommand)
+		KCommand_ProcessCommand(command);
+}
+
 void sub_10003BA0(const char* a2)
 {
 	int result; // eax
@@ -2427,7 +3403,7 @@ void sub_10003BA0(const char* a2)
 
 	//Found @ KGameSys::OnChattingFocus()  and  KGameSys::OnWisperCandidate()
 
-	if (isGameTheHyperNetwork || isGameTiMo) {
+	if (isGameTheHyperNetwork || isGameTiMo || isGameCurel) {
 		if (KGameSys_m_pChattingControl && *(DWORD*)KGameSys_m_pChattingControl)
 		{
 			v4 = *(DWORD*)KGameSys_m_pChattingControl;
@@ -2437,6 +3413,24 @@ void sub_10003BA0(const char* a2)
 			{
 				(*(void(__thiscall**)(int, void*))(*(DWORD*)v5 + 12))(v5, (void*)a2);
 				(*(void(__thiscall**)(int))(*(DWORD*)(v4 + 2712) + 12))(v4 + 2712);
+				CEditor_Clear(v5);
+				CEditor_Load(v5, (DWORD)Buffer);
+				(*(void(__thiscall**)(int, int))(*(DWORD*)v5 + 112))(v5, 35); //CEditor_OnKeyDown VK_END
+				(*(void(__thiscall**)(int, int))(*(DWORD*)v5 + 112))(v5, 13); //CEditor_OnKeyDown VK_RETURN
+				Control_CContext_SetFocus(0);
+			}
+		}
+	}
+	else if (isGameOldEngine) {
+		if (KGameSys_m_pChattingControl && *(DWORD*)KGameSys_m_pChattingControl)
+		{
+			v4 = *(DWORD*)KGameSys_m_pChattingControl;
+			result = snprintf(Buffer, 0x100, "%s", a2);
+			v5 = v4 + 2708; //good for timo and xea checked.
+			if (v4 != -2708)
+			{
+				(*(void(__thiscall**)(int, void*))(*(DWORD*)v5 + 12))(v5, (void*)a2);
+				(*(void(__thiscall**)(int))(*(DWORD*)(v4 + 2708) + 12))(v4 + 2708);
 				CEditor_Clear(v5);
 				CEditor_Load(v5, (DWORD)Buffer);
 				(*(void(__thiscall**)(int, int))(*(DWORD*)v5 + 112))(v5, 35); //CEditor_OnKeyDown VK_END
@@ -2546,6 +3540,26 @@ unsigned int GetDBItemIdByItemId(unsigned int itemId)
 				}
 			}
 			return 0;
+		} else if (isGameOldEngine) {
+			if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
+				totalItems = 0;
+				EachItemAddress = *(DWORD*)InventoryItemsArray;
+				while (totalItems < 144) {
+					if (EachItemAddress) {
+						unsigned int whichItemId = *(WORD*)(EachItemAddress + 32);
+						unsigned int itemAmount = *(DWORD*)(EachItemAddress + 36);
+
+						if (whichItemId == 0 || ((whichItemId != 31 && whichItemId != 337 && whichItemId != 338 && whichItemId != 339 && whichItemId != 1688) && itemAmount > 100000))  goto tryNext;
+						if (whichItemId == itemId) {
+							unsigned int databaseItemId = *(DWORD*)(EachItemAddress + 28);
+							return databaseItemId;
+						}
+					}
+					EachItemAddress += 120; //new engine new one uses 176
+					totalItems++;
+				}
+			}
+			return 0;
 		}
 
 		if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
@@ -2628,6 +3642,27 @@ unsigned int GetItemAmountByItemId(unsigned int itemId)
 						}
 					}
 					EachItemAddress += 104; //new engine new one uses
+					totalItems++;
+				}
+			}
+			return 0;
+		} else if (isGameOldEngine) {
+			if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
+				EachItemAddress = *(DWORD*)InventoryItemsArray;
+				totalItems = 0;
+				//Hexdump((void*)EachItemAddress, 9999); //use this to dump and fix the offsets.
+				while (totalItems < 144) {
+					if (EachItemAddress) {
+						unsigned int whichItemId = *(WORD*)(EachItemAddress + 32);
+						unsigned int itemAmount = *(DWORD*)(EachItemAddress + 36);
+
+						if (whichItemId == 0 || ((whichItemId != 31 && whichItemId != 337 && whichItemId != 338 && whichItemId != 339 && whichItemId != 1688) && itemAmount > 100000)) goto tryNext;
+						if (whichItemId == itemId) {
+							unsigned int itemAmount = *(DWORD*)(EachItemAddress + 36);
+							return itemAmount;
+						}
+					}
+					EachItemAddress += 120; //new engine new one uses
 					totalItems++;
 				}
 			}
@@ -2718,6 +3753,25 @@ void __cdecl GetItemsInformation()
 				}
 			}
 			return;
+		} else if (isGameOldEngine) {
+			if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
+				EachItemAddress = *(DWORD*)InventoryItemsArray;
+				totalItems = 0;
+				//Hexdump((void*)EachItemAddress, 9999); //use this to dump and fix the offsets.
+				while (totalItems < 144) {
+					if (EachItemAddress) {
+						unsigned int whichItemId = *(WORD*)(EachItemAddress + 32);
+						unsigned int itemAmount = *(DWORD*)(EachItemAddress + 36);
+
+						if (whichItemId == 0 || ((whichItemId != 31 && whichItemId != 337 && whichItemId != 338 && whichItemId != 339 && whichItemId != 1688) && itemAmount > 100000)) goto tryNext;
+						AddChattingMessage(0x26u, 43520, _XOR_("Name: [%s] Item Id: [%d] Amount: [%d]"), KMsg_Get(whichItemId), whichItemId, itemAmount);
+						OutputDebugStringFormat(_XOR_("Item Id = %d Item Amount = %d"), whichItemId, itemAmount);
+					}
+					EachItemAddress += 120; //new engine new one uses 176
+					totalItems++;
+				}
+			}
+			return;
 		}
 
 		if (InventoryItemsArray && *(DWORD*)InventoryItemsArray != 0) {
@@ -2786,17 +3840,24 @@ bool isHealItem(int dwIndex) {
 	CItemPtr = KMacro_FindItem(dwIndex);
 	if (CItemPtr)
 	{
-		if (isGameTheHyperNetwork || isGameTiMo) {
+		if (isGameTheHyperNetwork || isGameTiMo || isGameCurel) {
 			m_nBigClass = *(DWORD*)(CItemPtr + 392); //good with xea and timo
 			m_nSmallClass = *(DWORD*)(CItemPtr + 396); //good with xea and timo
 			grade = *(DWORD*)(CItemPtr + 268); //good with xea and timo
+		}
+		else if (isGameOldEngine) {
+			m_nBigClass = *(DWORD*)(CItemPtr + 380); //good with xea and timo
+			m_nSmallClass = *(DWORD*)(CItemPtr + 384); //good with xea and timo
+			grade = *(DWORD*)(CItemPtr + 272); //good with xea and timo
 		}
 		else if (isGameBango) {
 			m_nBigClass = *(DWORD*)(CItemPtr + 344); //good with bango
 			m_nSmallClass = *(DWORD*)(CItemPtr + 348); //good with bango
 			grade = *(DWORD*)(CItemPtr + 236); //good with bango
 		}
-		return ((isGameBango) ? m_nSmallClass == 12 : m_nSmallClass == ISC_REFRESH) && KMacro_CItem_IsUseable(CItemPtr) > 0;
+		//OutputDebugStringFormat(_XOR_("BigClass = %d SmallClass = %d Grade = %d"), m_nBigClass, m_nSmallClass, grade);
+		//OutputDebugStringFormat(_XOR_("KMacro_CItem_IsUseable(CItemPtr) = %d"), KMacro_CItem_IsUseable(CItemPtr));
+		return ((isGameBango || isGameOldEngine) ? m_nSmallClass == 12 : m_nSmallClass == ISC_REFRESH) && KMacro_CItem_IsUseable(CItemPtr) > 0;
 	}
 	return false;
 }
@@ -3292,37 +4353,48 @@ void AFKCheck(const char* message)
 						memset(Buffer, 0, sizeof(Buffer));
 						sprintf_s(Buffer, "%d", *(DWORD*)v10);
 						TickCount = GetTickCount();
-						if (TickCount >= AFKAnswerTimer)
+
+						// First time seeing AFK message
+						if (!g_AfkPending)
 						{
-							AFKAnswerTimer = TickCount + 12000;
-							snprintf(afkCommand, sizeof(afkCommand), "%s", Buffer);
+							g_AfkDetectedAt = TickCount;
+							g_AfkPending = true;
+						}
+
+						// After 5 seconds → press
+						if (g_AfkPending && TickCount - g_AfkDetectedAt >= 5000)
+						{
+							//snprintf(afkCommand, sizeof(afkCommand), "%s", Buffer);
 							sub_10003BA0(Buffer);
 							AddInfoMessage(15073034, _XOR_("[AFK Check] Answer[%s]"), Buffer);
+							g_AfkPending = false; // prevent repeat
 						}
 					}
 
-					if (v2
-						&& sscanf_s(Destination, _XOR_("[AFK Check] Press [%1c] within [%d] second(s) to continue..."), v11, _countof(v11), &seconds) >= 2)
+					if (v2 &&
+						sscanf_s(
+							Destination,
+							_XOR_("[AFK Check] Press [%1c] within [%d] second(s) to continue..."),
+							v11,
+							_countof(v11),
+							&seconds) >= 2)
 					{
-						TickCount = GetTickCount();
-						if (TickCount < dword_1002D478)
+						DWORD TickCount = GetTickCount();
+
+						// First time seeing AFK message
+						if (!g_AfkPending)
 						{
-							if (v9 < dword_1002D468)
-							{
-								dword_1002D468 = v9;
-								if (TickCount > dword_1002D470)
-								{
-									snprintf(afkCommand, sizeof(afkCommand), "%s", v11);
-									dword_1002D470 = TickCount + 1000;
-								}
-							}
+							g_AfkDetectedAt = TickCount;
+							g_AfkPending = true;
 						}
-						else
+
+						// After 5 seconds → press
+						if (g_AfkPending && TickCount - g_AfkDetectedAt >= 5000)
 						{
-							snprintf(afkCommand, sizeof(afkCommand), "%s", v11);
-							dword_1002D470 = TickCount + 2000;
-							dword_1002D478 = TickCount + 60000;
-							dword_1002D468 = v9;
+							snprintf(afkCommand, sizeof(afkCommand), "%c", v11[0]);
+							//sub_10003BA0(v11);
+							//AddInfoMessage(15073034, _XOR_("[AFK Check] Answer[%s] v1"), v11);
+							g_AfkPending = false; // prevent repeat
 						}
 					}
 				}
@@ -3395,34 +4467,25 @@ void __fastcall AFKCheck2(int a1, int edx, char* Str, char* Source)
 						v16,
 						sizeof(v16),
 						&v12);
+
 					if (count >= 1)
 					{
-						TickCount = GetTickCount();
-						if (TickCount < dword_1004E718)
+						DWORD TickCount = GetTickCount();
+
+						// First time seeing AFK message
+						if (!g_AfkPending)
 						{
-							if (dwAfkSecondsLeft)
-							{
-								if (v12 >= dwAfkSecondsLeft)
-								{
-									dwAfkSecondsLeft = 0;
-								}
-								else
-								{
-									dwAfkSecondsLeft = v12;
-									snprintf(afkCommand, sizeof(afkCommand), "%s", v16);
-									if (TickCount > dword_1004E710)
-									{
-										dword_1004E710 = TickCount + 1000;
-									}
-								}
-							}
+							g_AfkDetectedAt = TickCount;
+							g_AfkPending = true;
 						}
-						else
+
+						// Wait 5 seconds before filling afkCommand
+						if (TickCount - g_AfkDetectedAt >= 5000)
 						{
+							//sub_10003BA0(v16);
 							snprintf(afkCommand, sizeof(afkCommand), "%s", v16);
-							dword_1004E710 = TickCount + 2000;
-							dword_1004E718 = TickCount + 60000;
-							dwAfkSecondsLeft = v12;
+							//AddInfoMessage(15073034, _XOR_("[AFK Check] Answer[%s]"), v16);
+							g_AfkPending = false; // done
 						}
 					}
 				}
@@ -3495,11 +4558,14 @@ void __cdecl MainKeyHotKeysHook(int hotKey)
 	case VK_F9:
 		KeyPicked = 9;
 		break;
-	case VK_F10:
+	case VK_DELETE: //Delete key
 		KeyPicked = 10;
 		break;
 	case VK_F11:
 		KeyPicked = 11;
+		break;
+	case VK_F12:
+		KeyPicked = 16;
 		break;
 	case VK_PRIOR: //Page Up
 		KeyPicked = 12;
@@ -3576,7 +4642,10 @@ void __cdecl MainKeyHotKeysHook(int hotKey)
 		{
 			ClearTarget();
 			KWindowCollector_CloseReservation(_XOR_("hell_time"));
-			v11 = KWindowCollector_Load(_XOR_("hell_time"), 0, 0, 0, 0, 0);
+			if(isGameCurel)
+				v11 = KWindowCollectorCurel_Load(_XOR_("hell_time"), 0, 0, 0, 0);
+			else
+				v11 = KWindowCollector_Load(_XOR_("hell_time"), 0, 0, 0, 0, 0);
 			if (v11)
 			{
 				if(HellRelated) HellRelated(v11, 1);
@@ -3646,12 +4715,31 @@ void __cdecl MainKeyHotKeysHook(int hotKey)
 		else
 			sprintf_s(Buffer, _XOR_("[PlayerAppear] %s"), _XOR_("Off"));
 		break;
+	case 16:
+		bIsWoodenBoxBot = bIsWoodenBoxBot == 0;
+		if (bIsWoodenBoxBot)
+			sprintf_s(Buffer, _XOR_("[Wooden Box] %s"), _XOR_("On"));
+		else
+			sprintf_s(Buffer, _XOR_("[Wooden Box] %s"), _XOR_("Off"));
+		break;
 	case 9:
 		*(DWORD*)bSetFrame = *(DWORD*)bSetFrame == 0;
 		if (*(DWORD*)bSetFrame)
 			sprintf_s(Buffer, _XOR_("[SetFrame] %s"), _XOR_("On"));
 		else
 			sprintf_s(Buffer, _XOR_("[SetFrame] %s"), _XOR_("Off"));
+		break;
+	case 10:
+		bAutoPimp = bAutoPimp == 0;
+		if (bAutoPimp) {
+			donePolish = false;
+			donePimping = false;
+			sprintf_s(Buffer, _XOR_("[Auto Pimp] %s"), _XOR_("On"));
+			AddInfoMessage(255, _XOR_("Please drop your weapon or armor to use auto pimp. While this is spamming."));
+		}
+		else {
+			sprintf_s(Buffer, _XOR_("[Auto Pimp] %s"), _XOR_("Off"));
+		}
 		break;
 	case 11:
 		AddInfoMessage(0xE5FF0A, _XOR_("[Players Around]"));
@@ -3696,12 +4784,12 @@ void __cdecl MainKeyHotKeysHook(int hotKey)
 		AddInfoMessage(0xE5FF0A, Buffer);
 }
 
-void __cdecl KeyPress(int charValue, int notUseKeyUp)
+void __cdecl KeyPress(int charValue)
 {
 	//Find offset @ CD3DApplication::Create()
 
 	if (!KalOnlineHWND) {
-		if (isGameTheHyperNetwork || isGameTiMo || isGameBango)
+		if (isGameTheHyperNetwork || isGameOldEngine || isGameTiMo || isGameCurel || isGameBango)
 			KalOnlineHWND = *(HWND*)(*(DWORD*)CMyD3DApplication_g_pMyD3DApp + 224); //Checked good for timo and xea and bango
 	}
 
@@ -3710,28 +4798,42 @@ void __cdecl KeyPress(int charValue, int notUseKeyUp)
 
 	if (KalOnlineHWND)
 	{
-		if (notUseKeyUp)
+		if (dwAfkCheckType)
 		{
-			if (dwAfkCheckType)
-			{
-				if (dwAfkCheckType == 1 && charValue >= 'A' && charValue <= 'z')
-					charValue = tolower(charValue);
-			}
-			else if (charValue >= 'a' && charValue <= 'z')
-			{
-				charValue = toupper(charValue);
-			}
+			if (dwAfkCheckType == 1 && charValue >= 'A' && charValue <= 'z')
+				charValue = tolower(charValue);
 		}
+		else if (charValue >= 'a' && charValue <= 'z')
+		{
+			charValue = toupper(charValue);
+		}
+
+		
+		PressKey(KalOnlineHWND, charValue);
+
+		/*SendMessageA(KalOnlineHWND, WM_MOUSEWHEEL, 0, 0x1F401F4);
+		SendMessageA(KalOnlineHWND, WM_CHAR, charValue, 0x101);
+		*/
+		/*
+		SendMessageA(KalOnlineHWND, WM_KEYDOWN, charValue, 0);
+		SendMessageA(KalOnlineHWND, WM_CHAR, charValue, 0);
+		SendMessageA(KalOnlineHWND, WM_KEYUP, charValue, 0);
 
 		SendMapKey(toupper(charValue));
 		SendLetter(charValue);
 
-		/*
-		PostMessageA(KalOnlineHWND, WM_KEYDOWN, toupper(charValue), 0x00170001);
-		PostMessageA(KalOnlineHWND, WM_CHAR, charValue, 0x00170001);
-		PostMessageA(KalOnlineHWND, WM_KEYUP, toupper(charValue), 0xC0170001);
+		int x = 1;
+		int y = 1;
+		SendMessageA(KalOnlineHWND, WM_MBUTTONDOWN, 0, MAKELPARAM(x, y));
+		SendMessageA(KalOnlineHWND, WM_MBUTTONUP, 0, MAKELPARAM(x, y)); // usually needed too
 		*/
-		AddInfoMessage(15073034, _XOR_("[AFK Check] Button pressed: [%c]"), (char)charValue);
+		/*
+		SendMessageA(KalOnlineHWND, WM_MOUSEWHEEL, 0, 0x1F401F4);
+
+		SendMessageA(KalOnlineHWND, WM_KEYDOWN, toupper(charValue), 0x00170001);
+		SendMessageA(KalOnlineHWND, WM_CHAR, charValue, 0x00170001);
+		SendMessageA(KalOnlineHWND, WM_KEYUP, toupper(charValue), 0xC0170001);
+		*/
 	}
 }
 
@@ -3748,8 +4850,8 @@ void AFKCheckPressed()
 		std::string joined;
 
 		for (int i = 0; i < sizeOfAfkMessage; ++i) {
-			Control_CContext_SetFocus(0);
-			KeyPress(afkCommand[i], 1);
+			//Control_CContext_SetFocus(0);
+			KeyPress(afkCommand[i]);
 			joined += afkCommand[i];
 		}
 		if(sizeOfAfkMessage >= 1)
@@ -3812,6 +4914,11 @@ void TwiceAsFastGetTickCount()
 				if (TickCount > UseItemsTimer) {
 					AutoUseItems();
 					UseItemsTimer = TickCount + 600;
+				}
+				//Auto Pimp item.
+				if (bAutoPimp && TickCount > AutoPimpTimer) {
+					AutoPimpItem();
+					AutoPimpTimer = TickCount + 600;
 				}
 			} else {
 				//get my Player's character name.
@@ -3900,8 +5007,9 @@ void TwiceAsFastGetTickCount()
 						}
 					}
 				}
+
 				if (!IsMoving 
-					&& !isDoingFocusShot
+					&& !isStopMovementSkill
 					&& IdleeTimeAfterTargetKneeTimer < TickCount
 					&& IdleeTimeAfterTargetsDeathTimer < TickCount
 					&& !bBehead)
@@ -3944,6 +5052,7 @@ void TwiceAsFastGetTickCount()
 					}
 				}
 			}
+
 			KWindowCollector_CloseTop();
 		}
 	}
@@ -3954,7 +5063,7 @@ int __stdcall resetAnimation(int a1)
 	int v2; // [esp+4h] [ebp-8h]
 	int v3; // [esp+8h] [ebp-4h]
 
-	if (isGameTheHyperNetwork || isGameTiMo) {
+	if (isGameTheHyperNetwork || isGameTiMo || isGameCurel) {
 		//Search for "davi_ef121" and also CBaseProjectile::FrameMove to find it.
 		v3 = *(DWORD*)CGame_Character_m_Master;
 		v2 = (*(int(__thiscall**)(DWORD, int, DWORD))(**(DWORD**)CGame_Character_m_Master + 136))(
@@ -3965,6 +5074,18 @@ int __stdcall resetAnimation(int a1)
 			(*(void(__thiscall**)(int, DWORD, int, int))(*(DWORD*)v3 + 140))(v3, 0, 4, 1); //pTarget->ModelChange() //good for timo and xea
 		else
 			(*(void(__thiscall**)(int, int, int, DWORD))(*(DWORD*)v3 + 140))(v3, v2, 1, 0); //pTarget->ModelChange()
+	}
+	else if (isGameOldEngine) {
+		//Search for "davi_ef121" and also CBaseProjectile::FrameMove to find it.
+		v3 = *(DWORD*)CGame_Character_m_Master;
+		v2 = (*(int(__thiscall**)(DWORD, int, DWORD))(**(DWORD**)CGame_Character_m_Master + 136))(
+			*(DWORD*)CGame_Character_m_Master,
+			a1,
+			0);  //good for timo and xea too
+		if ((*(unsigned __int8(__thiscall**)(int))(*(DWORD*)v3 + 212))(v3) && !v2) //good for timo and xea
+			(*(void(__thiscall**)(int, DWORD, int, int))(*(DWORD*)v3 + 132))(v3, 0, 4, 1); //pTarget->ModelChange() //good for timo and xea
+		else
+			(*(void(__thiscall**)(int, int, int, DWORD))(*(DWORD*)v3 + 132))(v3, v2, 1, 0); //pTarget->ModelChange()
 	}
 	else if (isGameBango) {
 		//Search for "davi_ef121" and also CBaseProjectile::FrameMove to find it.
@@ -4029,7 +5150,7 @@ int __cdecl doActionToClosestTarget()
 	int targetFound; // [esp+8h] [ebp-8h]
 	DWORD target; // [esp+Ch] [ebp-4h]
 
-	targetFound = FindClosestTargetInArea(1, 1);
+	targetFound = FindClosestTargetInArea(CK_MONSTER, 1);
 
 	if (!targetFound)
 	{
@@ -4039,13 +5160,20 @@ int __cdecl doActionToClosestTarget()
 		return 0;
 	}
 	target = CGame_Character_FindCharacter(targetFound, 0);
-	if (!target || m_iDie(target) || GetMinHP(target) <= 0)
+
+	if (!target || (!bIsWoodenBoxBot && (m_iDie(target) || GetMinHP(target) <= 0)))
 		return 0;
+
 	if ((m_n64MState2(*(DWORD*)CGame_Character_m_Master) & 0x10000) == 0)
 	{
 		CGame_Character_Reset_ComboSkill(0);
 		CGame_Character_Reset_PileSkill();
-		CurrentKnightMultiSkillRotation = 0;
+
+		//Reset Multi-skills
+		CurrentKnightMultiSkillUpwardSlashRotation = 0;
+		CurrentKnightMultiSkillFlashingSlashRotation = 0;
+		CurrentKnightMultiSkillWideningWoundRotation = 0;
+		CurrentKnightMultiSkillPowerfulWideningWoundRotation = 0;
 	}
 
 	if(SetMonsterTargetId)
@@ -4056,7 +5184,6 @@ int __cdecl doActionToClosestTarget()
 
 BOOL __cdecl KGameSys_ChkObjectCrash_Point(int target)
 {
-	//TODO: CONVERT TO TIMO
 	int myPlayer; // [esp+2Ch] [ebp-2Ch]
 	float playerX; // [esp+8h] [ebp-50h]
 	float playerZ; // [esp+10h] [ebp-48h]
@@ -4089,7 +5216,7 @@ BOOL __cdecl KGameSys_ChkObjectCrash_Point(int target)
 
 	Vector3 vec2;
 	
-	if(isGameTheHyperNetwork || isGameTiMo) {
+	if(isGameTheHyperNetwork || isGameTiMo || isGameCurel || isGameOldEngine) {
 		vec1 = {
 			getCharCurrentXPosition(myPlayer),
 			getCharCurrentZPosition(myPlayer),
@@ -4166,7 +5293,7 @@ int __cdecl FindClosestTargetInArea(int entityType, bool repeat)
 	monsterIndex = 0;
 	player = *(DWORD*)CGame_Character_m_Master;
 
-	if (isGameTheHyperNetwork || isGameTiMo) {
+	if (isGameTheHyperNetwork || isGameTiMo || isGameCurel || isGameOldEngine) {
 		myMapOld = reinterpret_cast<t_TargetInfoMapOld*>((void*)EntityIDs);
 
 		if (myMapOld->size() == 0)
@@ -4186,7 +5313,11 @@ int __cdecl FindClosestTargetInArea(int entityType, bool repeat)
 				{
 					if (player)
 					{
-						if (GetEntityType(target) == entityType && GetMinHP(target) > 0 && !m_iDie(target) && !KGameSys_GetTransformSkillNumber(target))
+						//AddInfoMessage(255, _XOR_("Found target: %s (ID: %d) (entryType = %d) (hp %d/%d) (transform: %d)"), GetName(target), GetId(target), GetEntityType(target), GetMinHP(target), GetMaxHP(target), KGameSys_GetTransformSkillNumber(target));
+						if (GetEntityType(target) == entityType && 
+							((!bIsWoodenBoxBot && GetMinHP(target) > 0 && !m_iDie(target) && !KGameSys_GetTransformSkillNumber(target)) ||
+								(bIsWoodenBoxBot && KGameSys_GetTransformSkillNumber(target) == 1) ||
+								(bIsWoodenBoxBot && !repeat && GetMinHP(target) > 0 && !m_iDie(target) && !KGameSys_GetTransformSkillNumber(target))))
 						{
 							targetId = GetId(target);
 							targetName = GetName(target);
@@ -4202,16 +5333,30 @@ int __cdecl FindClosestTargetInArea(int entityType, bool repeat)
 								{
 									if (!bIgnoreMonstersBehindObjects || KGameSys_ChkObjectCrash_Point(target))
 									{
-										distance = DistanceBetweenEntity(player, target);
-										++monsterIndex;
+										if (bIsWoodenBoxBot && strcmp((const char*)targetName, "Wooden Box") == 0) {
+											distance = DistanceBetweenEntity(player, target);
+											++monsterIndex;
 
-										if (!IsDeltaGreaterThanScaledMax2(distance, (float)dwTargetSearchRange, 0.00000011920929))
-											continue;
+											if (!IsDeltaGreaterThanScaledMax2(distance, (float)dwTargetSearchRange, 0.00000011920929))
+												continue;
 
-										if (IsDeltaGreaterThanScaledMax2(distance, (float)lowestDistance, 0.00000011920929))
-										{
-											lowestDistance = distance;
-											pickedTarget = targetId;
+											if (IsDeltaGreaterThanScaledMax2(distance, (float)lowestDistance, 0.00000011920929))
+											{
+												lowestDistance = distance;
+												pickedTarget = targetId;
+											}
+										} else if (!bIsWoodenBoxBot || !repeat) {
+											distance = DistanceBetweenEntity(player, target);
+											++monsterIndex;
+
+											if (!IsDeltaGreaterThanScaledMax2(distance, (float)dwTargetSearchRange, 0.00000011920929))
+												continue;
+
+											if (IsDeltaGreaterThanScaledMax2(distance, (float)lowestDistance, 0.00000011920929))
+											{
+												lowestDistance = distance;
+												pickedTarget = targetId;
+											}
 										}
 									}
 								}
@@ -4241,7 +5386,11 @@ int __cdecl FindClosestTargetInArea(int entityType, bool repeat)
 				{
 					if (player)
 					{
-						if (GetEntityType(target) == entityType && GetMinHP(target) > 0 && !m_iDie(target) && !KGameSys_GetTransformSkillNumber(target))
+						//AddInfoMessage(255, _XOR_("Found target: %s (ID: %d) (entryType = %d) (hp %d/%d) (transform: %d)"), GetName(target), GetId(target), GetEntityType(target), GetMinHP(target), GetMaxHP(target), KGameSys_GetTransformSkillNumber(target));
+						if (GetEntityType(target) == entityType &&
+							((!bIsWoodenBoxBot && GetMinHP(target) > 0 && !m_iDie(target) && !KGameSys_GetTransformSkillNumber(target)) ||
+								(bIsWoodenBoxBot && KGameSys_GetTransformSkillNumber(target) == 1) ||
+								(bIsWoodenBoxBot && !repeat && GetMinHP(target) > 0 && !m_iDie(target) && !KGameSys_GetTransformSkillNumber(target))))
 						{
 							targetId = GetId(target);
 							targetName = GetName(target);
@@ -4257,16 +5406,30 @@ int __cdecl FindClosestTargetInArea(int entityType, bool repeat)
 								{
 									if (!bIgnoreMonstersBehindObjects || KGameSys_ChkObjectCrash_Point(target))
 									{
-										distance = DistanceBetweenEntity(player, target);
-										++monsterIndex;
+										if (bIsWoodenBoxBot && strcmp((const char*)targetName, "Wooden Box") == 0) {
+											distance = DistanceBetweenEntity(player, target);
+											++monsterIndex;
 
-										if (!IsDeltaGreaterThanScaledMax2(distance, (float)dwTargetSearchRange, 0.00000011920929))
-											continue;
+											if (!IsDeltaGreaterThanScaledMax2(distance, (float)dwTargetSearchRange, 0.00000011920929))
+												continue;
 
-										if (IsDeltaGreaterThanScaledMax2(distance, (float)lowestDistance, 0.00000011920929))
-										{
-											lowestDistance = distance;
-											pickedTarget = targetId;
+											if (IsDeltaGreaterThanScaledMax2(distance, (float)lowestDistance, 0.00000011920929))
+											{
+												lowestDistance = distance;
+												pickedTarget = targetId;
+											}
+										} else if((!bIsWoodenBoxBot || !repeat)) {
+											distance = DistanceBetweenEntity(player, target);
+											++monsterIndex;
+
+											if (!IsDeltaGreaterThanScaledMax2(distance, (float)dwTargetSearchRange, 0.00000011920929))
+												continue;
+
+											if (IsDeltaGreaterThanScaledMax2(distance, (float)lowestDistance, 0.00000011920929))
+											{
+												lowestDistance = distance;
+												pickedTarget = targetId;
+											}
 										}
 									}
 								}
@@ -4314,7 +5477,12 @@ int __cdecl CGame_Character_CheckKeyState_Hook(int a1)
 					{
 						CGame_Character_Reset_ComboSkill(0);
 						CGame_Character_Reset_PileSkill();
-						CurrentKnightMultiSkillRotation = 0;
+
+						//Reset Multi-Skills
+						CurrentKnightMultiSkillUpwardSlashRotation = 0;
+						CurrentKnightMultiSkillFlashingSlashRotation = 0;
+						CurrentKnightMultiSkillWideningWoundRotation = 0;
+						CurrentKnightMultiSkillPowerfulWideningWoundRotation = 0;
 					}
 					if (SetMonsterTargetId)
 						SetMonsterTargetId(target);
@@ -4615,12 +5783,19 @@ int KGameSys_OnLButtonDownHook(int target, Vector3 vPick, bool bSHIFT)
 void __fastcall KGameSys_OnRButtonDownHook(int a1, int *edx)
 {
 	CGame_Character_Reset_RangeSkill();
-	if (isGameTheHyperNetwork || isGameTiMo) {
+	if (isGameTheHyperNetwork || isGameTiMo || isGameCurel) {
 		if (!*(DWORD*)(a1 + 228)) { //m_bWantTarget    //good with timo and xea
 			KMacro_CSkill_SendSkill(a1);
 			return;
 		}
 		KGameSys_SetActionMacro(*(DWORD*)(a1 + 236), 0); //good with timo and xea
+	}
+	else if (isGameOldEngine) {
+		if (!*(DWORD*)(a1 + 232)) { //m_bWantTarget    //good with timo and xea
+			KMacro_CSkill_SendSkill(a1);
+			return;
+		}
+		KGameSys_SetActionMacro(*(DWORD*)(a1 + 240), 0); //good with timo and xea
 	}
 	else if (isGameBango) {
 		if (!*(DWORD*)(a1 + 204)) { //m_bWantTarget    //good with bango
@@ -4755,10 +5930,15 @@ void __cdecl sub_10011DF0(int a1, const char *a2, int a3)
     v8 = KMacro_FindItem(a1);
     if ( v8 )
     {
-	  if (isGameTheHyperNetwork || isGameTiMo) {
+	  if (isGameTheHyperNetwork || isGameCurel || isGameTiMo) {
 		  itemBigClass = *(DWORD*)(v8 + 392); //good with xea and timo
 		  itemSmallClass = *(DWORD*)(v8 + 396); //good with xea and timo
 		  grade = *(DWORD*)(v8 + 268); //good with xea and timo
+	  }
+	  else if (isGameOldEngine) {
+		  itemBigClass = *(DWORD*)(v8 + 380); //good with old engine
+		  itemSmallClass = *(DWORD*)(v8 + 384); //good with old engine
+		  grade = *(DWORD*)(v8 + 272); //good with old engine
 	  }
 	  else if (isGameBango) {
 		  itemBigClass = *(DWORD*)(v8 + 344); //good with bango
@@ -4772,7 +5952,6 @@ void __cdecl sub_10011DF0(int a1, const char *a2, int a3)
         v11 = 1;
 	  if (bShowTalismanDrops && itemBigClass == 2 || itemSmallClass == 14)
 		v11 = 1;
-
       Str = (char *)KMsg_Get(a1);
 
 	  for (const auto& name : dropNames)
@@ -4789,8 +5968,10 @@ void __cdecl sub_10011DF0(int a1, const char *a2, int a3)
 		if (bShowTalismanDrops && itemSmallClass == 14)
 		{
 			const char* itemName;
-			if(isGameTheHyperNetwork || isGameTiMo)
+			if(isGameTheHyperNetwork || isGameCurel || isGameTiMo)
 				itemName = (char*)KMsg_Get_Prefix(4, *(DWORD*)(v8 + 344)); //good with xea and timo
+			else if (isGameOldEngine)
+				itemName = (char*)KMsg_Get_Prefix(4, *(DWORD*)(v8 + 332)); //good with old engine
 			else if (isGameBango)
 				itemName = (char*)KMsg_Get_Prefix(4, *(DWORD*)(v8 + 296)); //good with bango
 
@@ -4859,7 +6040,7 @@ void __cdecl sub_10011FA0(int a1)
 	itemPtr = KMainCharInfo_FindItemFromIID(itemIIDPacket);
 	if (itemPtr)
 	{
-		if (isGameTheHyperNetwork || isGameTiMo || isGameBango) {
+		if (isGameTheHyperNetwork || isGameOldEngine || isGameTiMo || isGameCurel || isGameBango) {
 			itemIndex = *(unsigned __int16*)(itemPtr + 32);
 			itemAmount = *(DWORD*)(itemPtr + 36);
 		}
@@ -5123,10 +6304,15 @@ void __cdecl ItemDrop(int a1)
 		v27 = KMacro_FindItem(itemIndex);
 		if (v27)
 		{
-			if (isGameTheHyperNetwork || isGameTiMo) {
+			if (isGameTheHyperNetwork || isGameTiMo || isGameCurel) {
 				itemBigClass = *(DWORD*)(v27 + 392); //good with xea and timo
 				itemSmallClass = *(DWORD*)(v27 + 396); //good with xea and timo
 				grade = *(DWORD*)(v27 + 268); //good with xea and timo
+			}
+			else if (isGameOldEngine) {
+				itemBigClass = *(DWORD*)(v8 + 380); //good with old engine
+				itemSmallClass = *(DWORD*)(v8 + 384); //good with old engine
+				grade = *(DWORD*)(v8 + 272); //good with old engine
 			}
 			else if (isGameBango) {
 				itemBigClass = *(DWORD*)(v27 + 344); //good with bango
@@ -5166,7 +6352,7 @@ void __cdecl ItemDrop(int a1)
 			IdleeTimeAfterTargetsDeathTimer = GetTickCount() + dwIdleeTimeAfterTargetsDeath;
 
 			if (bPickupAllItemsWithPacket /*&& distance < 32*/) {
-				if(isGameBango)
+				if(isGameBango || isGameOldEngine)
 					PickUpSendPacket(*((BYTE*)itemPickupPacketId), _XOR_("ddd"), dropId, (dropX >> 5), (dropY >> 5));
 				else
 					PickUpSendPacket(*((BYTE*)itemPickupPacketId), _XOR_("dddb"), dropId, (dropX >> 5), (dropY >> 5), *((BYTE*)itemPickUpPacketAppender));
@@ -5178,8 +6364,10 @@ void __cdecl ItemDrop(int a1)
 			Str = (char*)KMsg_Get(itemIndex);
 			if (itemSmallClass == 14)
 			{
-				if (isGameTheHyperNetwork || isGameTiMo)
+				if (isGameTheHyperNetwork || isGameTiMo || isGameCurel)
 					itemName = (char*)KMsg_Get_Prefix(4, *(DWORD*)(v8 + 344)); //good with xea and timo
+				else if (isGameOldEngine)
+					itemName = (char*)KMsg_Get_Prefix(4, *(DWORD*)(v8 + 332)); //good with old engine
 				else if (isGameBango)
 					itemName = (char*)KMsg_Get_Prefix(4, *(DWORD*)(v8 + 296)); //good with bango
 
@@ -5194,10 +6382,16 @@ void __cdecl ItemDrop(int a1)
 			}
 		}
 	}
+
+	if (bAutoPimp) {
+		pimpItemItemId = itemIndex;
+		AddInfoMessage(255, _XOR_("[Pimp Item Set][Item Index: %d][%s]"), pimpItemItemId, (char*)KMsg_Get(itemIndex));
+	}
 }
 
 int __cdecl OnRecvPacketHandler(int packet)
 {
+	int size;
 	char* v2; // [esp+0h] [ebp-3Ch] BYREF
 	BYTE* v3; // [esp+4h] [ebp-38h]
 	BYTE* packetData; // [esp+8h] [ebp-34h]
@@ -5240,8 +6434,12 @@ int __cdecl OnRecvPacketHandler(int packet)
 	int v61_ = 0;
 	char v82_[77];
 
+	size = *(unsigned __int16*)(packet + 0);
 	packetData = (BYTE*)(packet + 3);
 	packetType = *(unsigned __int8*)(packet + 2);
+
+	//OutputDebugStringFormat("PacketType = %d\n", packetType);
+	//Hexdump((void*)packet, size);
 
 	switch (packetType)
 	{
@@ -5500,7 +6698,11 @@ void __cdecl ClearTarget()
 {
 	if (m_JobNo(*(DWORD*)CGame_Character_m_Master) == PC_KNIGHT && *(BYTE*)CGame_Character_m_byUseComboSkill == 41) {
 		CGame_Character_Reset_ComboSkill(0);
-		CurrentKnightMultiSkillRotation = 0;
+		//Reset Multi-Skills
+		CurrentKnightMultiSkillUpwardSlashRotation = 0;
+		CurrentKnightMultiSkillFlashingSlashRotation = 0;
+		CurrentKnightMultiSkillWideningWoundRotation = 0;
+		CurrentKnightMultiSkillPowerfulWideningWoundRotation = 0;
 	}
 	if (KGameSys_SetTip_InGuildWar) KGameSys_SetTip_InGuildWar();
 
@@ -5541,7 +6743,7 @@ void __cdecl GetInformationAboutEntities(int type)
 	v4 = 0;
 	i = 0;
 
-	if (isGameTheHyperNetwork || isGameTiMo) {
+	if (isGameTheHyperNetwork || isGameOldEngine || isGameTiMo || isGameCurel) {
 		myMapOld = reinterpret_cast<t_TargetInfoMapOld*>((void*)EntityIDs);
 
 		AddInfoMessage(0xFF, _XOR_("Total Entities: %d"), myMapOld->size());
@@ -5703,7 +6905,7 @@ int FindClosestEnemyInRange(float maxRange)
 	int bestTarget = 0;
 	float closestDistance = 999999.0f;
 
-	if (isGameTheHyperNetwork || isGameTiMo) {
+	if (isGameTheHyperNetwork || isGameOldEngine || isGameTiMo || isGameCurel) {
 		t_TargetInfoMapOld* myMapOld = reinterpret_cast<t_TargetInfoMapOld*>((void*)EntityIDs);
 
 		if (myMapOld->size() == 0)
@@ -5817,7 +7019,7 @@ int __cdecl FindClosestTargetOfType(int entityType)
 	closestDistance = 999999.0f;
 	searchRange = (float)dwTargetSearchRangeTab;
 
-	if (isGameTheHyperNetwork || isGameTiMo) {
+	if (isGameTheHyperNetwork || isGameOldEngine || isGameTiMo || isGameCurel) {
 		t_TargetInfoMapOld* myMapOld = reinterpret_cast<t_TargetInfoMapOld*>((void*)EntityIDs);
 
 		if (myMapOld->size() == 0)
@@ -6410,8 +7612,16 @@ void __cdecl AttackWithSkill()
 		bool repeatSkill = false;
 
 		// enforce repeat for Knight skill 41
-		if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && CurrentKnightMultiSkillRotation < 3)
+		if (m_JobNo(self) == PC_KNIGHT && skillId == 7 && CurrentKnightMultiSkillUpwardSlashRotation < 2)
 			repeatSkill = true;
+		if (m_JobNo(self) == PC_KNIGHT && skillId == 9 && CurrentKnightMultiSkillFlashingSlashRotation < 2)
+			repeatSkill = true;
+		if (m_JobNo(self) == PC_KNIGHT && skillId == 13 && CurrentKnightMultiSkillWideningWoundRotation < 3)
+			repeatSkill = true;
+		if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && CurrentKnightMultiSkillPowerfulWideningWoundRotation < 3 && strcmp((const char*)KMsg_SkillName(skillId), "Surround Slash") != 0)
+			repeatSkill = true;
+		if (m_JobNo(self) == PC_KNIGHT && skillId == 15 && !isValidEntityPlayer(target)) //is monster cannot use Shield Attack.
+			continue;
 		candidates.push_back({ skillId, readyAt, repeatSkill });
 	}
 
@@ -6432,6 +7642,48 @@ void __cdecl AttackWithSkill()
 			!isUsingPreSkillAnimation)
 		{
 			int skillId = c.skillId;
+
+			if (!(m_JobNo(self) == PC_KNIGHT && skillId == 41 && CurrentKnightMultiSkillPowerfulWideningWoundRotation < 3))
+				CGame_Character_Reset_ComboSkill(skillId);            // Sets skill being cast
+			CGame_Character_Reset_PileSkill();
+
+			if (m_JobNo(self) == PC_KNIGHT && skillId == 25) { // Special logic for Half Swing
+				int skillPtr = KMacro_FindSkill(skillId);
+				KMacro_CSkill_SetPileCount(skillPtr, *(BYTE*)KGameSys_m_byMortal);
+			}
+
+			if (m_JobNo(self) == PC_KNIGHT && skillId == 7) { // Special logic Upward Slash
+				if (CurrentKnightMultiSkillUpwardSlashRotation >= 2)
+					CurrentKnightMultiSkillUpwardSlashRotation = 0; //++CurrentKnightMultiSkillUpwardSlashRotation % _countof(KnightUpwardSlash);
+				skillId = KnightUpwardSlash[CurrentKnightMultiSkillUpwardSlashRotation];
+				//CurrentKnightMultiSkillUpwardSlashRotation = ++CurrentKnightMultiSkillUpwardSlashRotation % _countof(KnightUpwardSlash);
+				++CurrentKnightMultiSkillUpwardSlashRotation;
+			}
+
+			if (m_JobNo(self) == PC_KNIGHT && skillId == 9) { // Special logic Flashing Slash.
+				if (CurrentKnightMultiSkillFlashingSlashRotation >= 2)
+					CurrentKnightMultiSkillFlashingSlashRotation = 0; //++CurrentKnightMultiSkillFlashingSlashRotation % _countof(KnightFlashingSlash);
+				skillId = KnightFlashingSlash[CurrentKnightMultiSkillFlashingSlashRotation];
+				//CurrentKnightMultiSkillFlashingSlashRotation = ++CurrentKnightMultiSkillFlashingSlashRotation % _countof(KnightFlashingSlash);
+				++CurrentKnightMultiSkillFlashingSlashRotation;
+			}
+
+			if (m_JobNo(self) == PC_KNIGHT && skillId == 13) { // Special logic Widening Wound.
+				if (CurrentKnightMultiSkillWideningWoundRotation >= 3)
+					CurrentKnightMultiSkillWideningWoundRotation = 0; //++CurrentKnightMultiSkillWideningWoundRotation % _countof(KnightSkillWideningWound);
+				skillId = KnightSkillWideningWound[CurrentKnightMultiSkillWideningWoundRotation];
+				//CurrentKnightMultiSkillWideningWoundRotation = ++CurrentKnightMultiSkillWideningWoundRotation % _countof(KnightSkillWideningWound);
+				++CurrentKnightMultiSkillWideningWoundRotation;
+			}
+
+			if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && strcmp((const char*)KMsg_SkillName(skillId), "Surround Slash") != 0) { // Special logic Powerful Widening Wound.
+				if (CurrentKnightMultiSkillPowerfulWideningWoundRotation >= 3)
+					CurrentKnightMultiSkillPowerfulWideningWoundRotation = 0; //++CurrentKnightMultiSkillPowerfulWideningWoundRotation % _countof(KnightSkillPowerfulWideningWound);
+				skillId = KnightSkillPowerfulWideningWound[CurrentKnightMultiSkillPowerfulWideningWoundRotation];
+				//CurrentKnightMultiSkillPowerfulWideningWoundRotation = ++CurrentKnightMultiSkillPowerfulWideningWoundRotation % _countof(KnightSkillPowerfulWideningWound);
+				++CurrentKnightMultiSkillPowerfulWideningWoundRotation;
+			}
+
 			int skillPtr = KMacro_FindSkill(skillId);
 
 			if (!skillPtr)
@@ -6443,6 +7695,10 @@ void __cdecl AttackWithSkill()
 
 			if (isGameTheHyperNetwork || isGameTiMo)
 				skillData = *(DWORD*)(skillPtr + 1032); //good with xea and timo
+			else if (isGameCurel)
+				skillData = *(DWORD*)(skillPtr + 1020); //good with xea and timo
+			else if (isGameOldEngine)
+				skillData = *(DWORD*)(skillPtr + 980); //good with old engine
 			else if (isGameBango)
 				skillData = *(DWORD*)(skillPtr + 860); //good with bango
 
@@ -6467,13 +7723,19 @@ void __cdecl AttackWithSkill()
 				}
 			}
 
-			dwActionAfterFindingNewTarget = 1; //leftclick
+			if (m_JobNo(self) != PC_MAGE)
+				dwActionAfterFindingNewTarget = 1; //leftclick
+			else if (m_JobNo(self) == PC_MAGE)
+				dwActionAfterFindingNewTarget = 2; //rightclick
+
 
 			if (!ready)
 				continue;
 
-			//if (isGameTheHyperNetwork || isGameTiMo) 
+			//if (isGameTheHyperNetwork || isGameTiMo || isGameCurel) 
 				//int skillLevel = KMainCharInfo_LearnSkillLevel(*(int*)(skillPtr + 252)*); //good with xea and timo
+			//if (isGameOldEngine) 
+				//int skillLevel = KMainCharInfo_LearnSkillLevel(*(int*)(skillPtr + 256)*); //good with xea and timo
 			//else if (isGameBango) 
 				//int skillLevel = KMainCharInfo_LearnSkillLevel(*(int*)(skillPtr + 224)*); //good with xea and timo
 
@@ -6486,6 +7748,16 @@ void __cdecl AttackWithSkill()
 					? *(int*)(skillPtr + 4 * skillLevel + 1044)
 					: *(int*)(skillPtr + 1040); //both good with xea and timo
 			}
+			else if (isGameCurel) {
+				param = skillLevel <= 6
+					? *(int*)(skillPtr + 4 * skillLevel + 1032)
+					: *(int*)(skillPtr + 1028); //both good with xea and timo
+			}
+			else if (isGameOldEngine) {
+				param = skillLevel <= 6
+					? *(int*)(skillPtr + 4 * skillLevel + 992)
+					: *(int*)(skillPtr + 988); //both good with xea and timo
+			}
 			else if (isGameBango) {
 				param = skillLevel <= 6
 					? *(int*)(skillPtr + 4 * skillLevel + 872)
@@ -6493,9 +7765,9 @@ void __cdecl AttackWithSkill()
 			}
 
 			//delay1
-			float compare3 = SkillCompare3(skillPtr);
+			float compare3 = !g_SkillAnimations[m_JobNo(self)][skillId] ? SkillCompare3(skillPtr) : g_SkillAnimations[m_JobNo(self)][skillId];
 			//delay2
-			float compare4 = KMacro_CSkill_EvaluateParameter(skillPtr, param);
+			float compare4 = !g_SkillCooldowns[m_JobNo(self)][skillId] ? KMacro_CSkill_EvaluateParameter(skillPtr, param) : g_SkillCooldowns[m_JobNo(self)][skillId];
 
 			//Invalid skill.
 			if (skillLevel == 0 || compare4 < 0.0f)
@@ -6510,21 +7782,23 @@ void __cdecl AttackWithSkill()
 			if(SetMonsterTargetId && target > 0)
 				SetMonsterTargetId(target);             // Possibly sets target
 
-			if (!(m_JobNo(self) == PC_KNIGHT && skillId == 41 && CurrentKnightMultiSkillRotation < 3))
-				CGame_Character_Reset_ComboSkill(skillId);            // Sets skill being cast
-			CGame_Character_Reset_PileSkill();
-
-			if (m_JobNo(self) == PC_KNIGHT && skillId == 25) // Special logic for Half Swing
-				KMacro_CSkill_SetPileCount(skillPtr, *(BYTE*)KGameSys_m_byMortal);
-
-			if (m_JobNo(self) == PC_KNIGHT && skillId == 41) { // Special logic Powerful Widening Wound.
-				if (CurrentKnightMultiSkillRotation >= 3)
-					CurrentKnightMultiSkillRotation = 0; //++CurrentKnightMultiSkillRotation % _countof(KnightMultiSkills);
-				skillId = KnightMultiSkills[CurrentKnightMultiSkillRotation];
-				//CurrentKnightMultiSkillRotation = ++CurrentKnightMultiSkillRotation % _countof(KnightMultiSkills);
-				++CurrentKnightMultiSkillRotation;
-			}
-			if (m_JobNo(self) == PC_MAGE && skillId == 2) {
+			if (m_JobNo(self) == PC_KNIGHT && skillId == 5) { // Transcendental blow
+				isUsingPreSkillAnimation = true;
+				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
+				std::thread([=]() {
+					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
+					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
+					isUsingPreSkillAnimation = false;
+				}).detach();
+			} else if (m_JobNo(self) == PC_KNIGHT && skillId == 9) { // Flashing slash
+				isUsingPreSkillAnimation = true;
+				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
+				std::thread([=]() {
+					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
+					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
+					isUsingPreSkillAnimation = false;
+				}).detach();
+			} else if (m_JobNo(self) == PC_MAGE && skillId == 2) {
 				isUsingPreSkillAnimation = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
 				std::thread([=]() {
@@ -6650,10 +7924,13 @@ void __cdecl AttackWithSkill()
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
+					if (SendStopMove)
+						SendStopMove((BYTE)((DWORD)(*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) > 0xFF ? ((*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) - 0x100) : *(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId), _XOR_("bbb"), 0xFF, 0x01, 0xFF);
+					SkillAOESendPacket(*(BYTE*)SkillAOEPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
 					isUsingPreSkillAnimation = false;
-					if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
+					/*if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
 						doActionToClosestTarget();
+					*/
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_MAGE && skillId == 44) {
@@ -6671,11 +7948,14 @@ void __cdecl AttackWithSkill()
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
+					if (SendStopMove)
+						SendStopMove((BYTE)((DWORD)(*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) > 0xFF ? ((*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) - 0x100) : *(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId), _XOR_("bbb"), 0xFF, 0x01, 0xFF);
+					SkillAOESendPacket(*(BYTE*)SkillAOEPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
 					isUsingPreSkillAnimation = false;
-					if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
+					/*if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
 						doActionToClosestTarget();
-					}).detach();
+					*/
+				}).detach();
 			}
 			else if (m_JobNo(self) == PC_MAGE && skillId == 46) {
 				isUsingPreSkillAnimation = true;
@@ -6692,11 +7972,14 @@ void __cdecl AttackWithSkill()
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
+					if (SendStopMove)
+						SendStopMove((BYTE)((DWORD)(*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) > 0xFF ? ((*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) - 0x100) : *(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId), _XOR_("bbb"), 0xFF, 0x01, 0xFF);
+					SkillAOESendPacket(*(BYTE*)SkillAOEPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
 					isUsingPreSkillAnimation = false;
-					if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
+					/*if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
 						doActionToClosestTarget();
-					}).detach();
+					*/
+				}).detach();
 			}
 			else if (m_JobNo(self) == PC_MAGE && skillId == 48) {
 				isUsingPreSkillAnimation = true;
@@ -6704,10 +7987,13 @@ void __cdecl AttackWithSkill()
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
+					if (SendStopMove)
+						SendStopMove((BYTE)((DWORD)(*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) > 0xFF ? ((*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) - 0x100) : *(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId), _XOR_("bbb"), 0xFF, 0x01, 0xFF);
+					SkillAOESendPacket(*(BYTE*)SkillAOEPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
 					isUsingPreSkillAnimation = false;
-					if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
+					/*if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
 						doActionToClosestTarget();
+					*/
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_MAGE && skillId == 36) {
@@ -6730,20 +8016,30 @@ void __cdecl AttackWithSkill()
 			}
 			else if (m_JobNo(self) == PC_MAGE && skillId == 65) {
 				isUsingPreSkillAnimation = true;
+				isStopMovementSkill = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
 					isUsingPreSkillAnimation = false;
+					std::thread([=]() {
+						std::this_thread::sleep_for(std::chrono::milliseconds(4000));
+						isStopMovementSkill = false;
+						}).detach();
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_MAGE && skillId == 66) {
 				isUsingPreSkillAnimation = true;
+				isStopMovementSkill = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
 					isUsingPreSkillAnimation = false;
+					std::thread([=]() {
+						std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+						isStopMovementSkill = false;
+						}).detach();
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_MAGE && skillId == 67) {
@@ -6785,29 +8081,41 @@ void __cdecl AttackWithSkill()
 			}
 			else if (m_JobNo(self) == PC_THIEF && skillId == 36) {
 				isUsingPreSkillAnimation = true;
+				isStopMovementSkill = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
 					isUsingPreSkillAnimation = false;
+					std::thread([=]() {
+						std::this_thread::sleep_for(std::chrono::milliseconds(4000));
+						isStopMovementSkill = false;
+						}).detach();
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_THIEF && skillId == 28) {
 				isUsingPreSkillAnimation = true;
+				isStopMovementSkill = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
 					isUsingPreSkillAnimation = false;
+					isStopMovementSkill = false;
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_THIEF && skillId == 32) {
 				isUsingPreSkillAnimation = true;
+				isStopMovementSkill = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
 					isUsingPreSkillAnimation = false;
+					std::thread([=]() {
+						std::this_thread::sleep_for(std::chrono::milliseconds(4000));
+						isStopMovementSkill = false;
+						}).detach();
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_ARCHER && skillId == 3) {
@@ -6858,17 +8166,18 @@ void __cdecl AttackWithSkill()
 			}
 			else if (m_JobNo(self) == PC_ARCHER && skillId == 16) {
 				isUsingPreSkillAnimation = true;
-				isDoingFocusShot = true;
+				isStopMovementSkill = true;
 				ClearTarget();
-				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
+				PreSkillFocusShotSendPacket(*(BYTE*)PreSkillFocusShotPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
 					isUsingPreSkillAnimation = false;
-					isDoingFocusShot = false;
-					if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
+					isStopMovementSkill = false;
+					/*if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
 						doActionToClosestTarget();
-					}).detach();
+					*/
+				}).detach();
 			}
 			else if (m_JobNo(self) == PC_ARCHER && skillId == 19) {
 				isUsingPreSkillAnimation = true;
@@ -6894,49 +8203,66 @@ void __cdecl AttackWithSkill()
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
+					if (SendStopMove)
+						SendStopMove((BYTE)((DWORD)(*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) > 0xFF ? ((*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) - 0x100) : *(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId), _XOR_("bbb"), 0xFF, 0x01, 0xFF);
+					SkillAOESendPacket(*(BYTE*)SkillAOEPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
 					isUsingPreSkillAnimation = false;
-					if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
+					/*if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
 						doActionToClosestTarget();
+					*/
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_ARCHER && skillId == 47) {
 				isUsingPreSkillAnimation = true;
+				isStopMovementSkill = true;
 				ClearTarget();
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
+					if (SendStopMove)
+						SendStopMove((BYTE)((DWORD)(*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) > 0xFF ? ((*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) - 0x100) : *(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId), _XOR_("bbb"), 1, 0, 1);
+					SkillAOESendPacket(*(BYTE*)SkillAOEPacketId, _XOR_("bdd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master));
 					isUsingPreSkillAnimation = false;
-					if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
+					std::thread([=]() {
+						std::this_thread::sleep_for(std::chrono::milliseconds(8000));
+						isStopMovementSkill = false;
+					}).detach();
+					/*if (!isValidEntity((isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked)))
 						doActionToClosestTarget();
+					*/
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_ARCHER && skillId == 51) {
 				isUsingPreSkillAnimation = true;
+				isStopMovementSkill = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
 					isUsingPreSkillAnimation = false;
+					isStopMovementSkill = false;
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_ARCHER && skillId == 49) {
 				isUsingPreSkillAnimation = true;
+				isStopMovementSkill = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
 					isUsingPreSkillAnimation = false;
+					isStopMovementSkill = false;
 					}).detach();
 			}
 			else if (m_JobNo(self) == PC_ARCHER && skillId == 50) {
 				isUsingPreSkillAnimation = true;
+				isStopMovementSkill = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
 				std::thread([=]() {
 					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
 					isUsingPreSkillAnimation = false;
+					isStopMovementSkill = false;
 					}).detach();
 			}
 			else {
@@ -6953,7 +8279,6 @@ void __cdecl AutoRebuff()
 {
 	int self = *(DWORD*)CGame_Character_m_Master;
 	DWORD target = (isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked);
-
 	if (!target || target == 0xFFFFFFFF)
 		return;
 
@@ -7171,23 +8496,28 @@ void __cdecl AutoRebuff()
 	{
 		int skillId = skills[i];
 		int skillPtr = KMacro_FindSkill(skillId);
+
 		if (!skillPtr)
 			continue;
 
 		bool ready = false;
 
 		DWORD skillData = 0;
-		
+
 		if(isGameTheHyperNetwork || isGameTiMo)
-			skillData =  *(DWORD*)(skillPtr + 1032); //good with xea and timo
+			skillData = *(DWORD*)(skillPtr + 1032); //good with xea and timo
+		else if (isGameCurel)
+			skillData = *(DWORD*)(skillPtr + 1020); //good with xea and timo
+		else if (isGameOldEngine)
+			skillData = *(DWORD*)(skillPtr + 980); //good with old engine
 		else if (isGameBango)
 			skillData = *(DWORD*)(skillPtr + 860); //good with bango
 
-
 		int skillLevel = 0;
-
-		if (isGameTheHyperNetwork || isGameTiMo) 
+		if (isGameTheHyperNetwork || isGameTiMo || isGameCurel)
 			skillLevel = KMainCharInfo_LearnSkillLevel(*(int*)(skillPtr + 252)); //good with xea and timo
+		else if (isGameOldEngine) 
+			skillLevel = KMainCharInfo_LearnSkillLevel(*(int*)(skillPtr + 256)); //good with xea and timo
 		else if (isGameBango) 
 			skillLevel = KMainCharInfo_LearnSkillLevel(*(int*)(skillPtr + 224)); //good with xea and timo
 
@@ -7197,18 +8527,24 @@ void __cdecl AutoRebuff()
 			param = skillLevel <= 6
 				? *(int*)(skillPtr + 4 * skillLevel + 1044)
 				: *(int*)(skillPtr + 1040); //both good with xea and timo
-		}
-		else if (isGameBango) {
+		} else if (isGameCurel) {
+			param = skillLevel <= 6
+				? *(int*)(skillPtr + 4 * skillLevel + 1032)
+				: *(int*)(skillPtr + 1028); //both good with xea and timo
+		} else if (isGameOldEngine) {
+			param = skillLevel <= 6
+				? *(int*)(skillPtr + 4 * skillLevel + 992)
+				: *(int*)(skillPtr + 988); //both good with xea and timo
+		} else if (isGameBango) {
 			param = skillLevel <= 6
 				? *(int*)(skillPtr + 4 * skillLevel + 872)
 				: *(int*)(skillPtr + 4 * 3 + 856); //both good with xea and timo
 		}
 
-
 		//delay1
-		float compare3 = SkillCompare3(skillPtr);
+		float compare3 = !g_SkillAnimations[m_JobNo(self)][skillId] ? SkillCompare3(skillPtr) : g_SkillAnimations[m_JobNo(self)][skillId];
 		//delay2
-		float compare4 = KMacro_CSkill_EvaluateParameter(skillPtr, param);
+		float compare4 = !g_SkillCooldowns[m_JobNo(self)][skillId] ? KMacro_CSkill_EvaluateParameter(skillPtr, param) : g_SkillCooldowns[m_JobNo(self)][skillId];
 
 		if (i != (LastSkillIndexAutoReBuff % skills.size()))
 			continue;
@@ -7235,7 +8571,6 @@ void __cdecl AutoRebuff()
 			}
 		}
 
-
 		Log(false, _XOR_("Using Buff Skill: [%d] Skill: %s [Compare0 = %f][Compare1 = %f][Compare2: %f][Compare3: %f][Compare4 = %f]\n"), skillId, KMsg_SkillName(skillId), SkillCompare0(skillPtr), SkillCompare1(skillPtr), SkillCompare2(skillPtr), compare3, compare4);
 
 		cooldownsForSkills[skillId] = now + (DWORD)compare4;
@@ -7246,7 +8581,7 @@ void __cdecl AutoRebuff()
 			PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 			std::thread([=]() {
 				std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+				SkillBuffPacket(*(BYTE*)SkillBuffPacketId, _XOR_("b"), skillId);
 				isUsingPreSkillAnimation = false;
 				cooldownsForSkills[skillId] = now + (DWORD)900000; //30 minute cooldown.
 			}).detach();
@@ -7256,7 +8591,7 @@ void __cdecl AutoRebuff()
 			PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 			std::thread([=]() {
 				std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+				SkillBuffPacket(*(BYTE*)SkillBuffPacketId, _XOR_("b"), skillId);
 				isUsingPreSkillAnimation = false;
 				cooldownsForSkills[skillId] = now + (DWORD)900000; //30 minute cooldown.
 			}).detach();
@@ -7266,7 +8601,7 @@ void __cdecl AutoRebuff()
 			PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 			std::thread([=]() {
 				std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+				SkillBuffPacket(*(BYTE*)SkillBuffPacketId, _XOR_("b"), skillId);
 				isUsingPreSkillAnimation = false;
 				cooldownsForSkills[skillId] = now + (DWORD)900000; //30 minute cooldown.
 			}).detach();
@@ -7276,7 +8611,7 @@ void __cdecl AutoRebuff()
 			PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 			std::thread([=]() {
 				std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+				SkillBuffPacket(*(BYTE*)SkillBuffPacketId, _XOR_("b"), skillId);
 				isUsingPreSkillAnimation = false;
 				cooldownsForSkills[skillId] = now + (DWORD)900000; //30 minute cooldown.
 			}).detach();
@@ -7286,7 +8621,7 @@ void __cdecl AutoRebuff()
 			PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 			std::thread([=]() {
 				std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+				SkillBuffPacket(*(BYTE*)SkillBuffPacketId, _XOR_("b"), skillId);
 				isUsingPreSkillAnimation = false;
 				cooldownsForSkills[skillId] = now + (DWORD)900000; //30 minute cooldown.
 			}).detach();
@@ -7296,10 +8631,12 @@ void __cdecl AutoRebuff()
 			PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 			std::thread([=]() {
 				std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
-				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+				SkillBuffPacket(*(BYTE*)SkillBuffPacketId, _XOR_("b"), skillId);
 				isUsingPreSkillAnimation = false;
 				cooldownsForSkills[skillId] = now + (DWORD)900000; //30 minute cooldown.
 			}).detach();
+		} else if (m_JobNo(self) == PC_MAGE && skillId == 64) {
+			SkillBuffPacket(*(BYTE*)SkillBuffPacketId, _XOR_("b"), skillId);
 		} else if (m_JobNo(self) == PC_MAGE && skillId == 26) {
 			isUsingPreSkillAnimation = true;
 			PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
@@ -7392,7 +8729,7 @@ void __cdecl AutoRebuff()
 				cooldownsForSkills[skillId] = now + (DWORD)compare4;
 			}).detach();
 		} else {
-			SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+			SkillBuffPacket(*(BYTE*)SkillBuffPacketId, _XOR_("b"), skillId);
 		}
 
 		globalSkillCooldown = now;
@@ -7427,6 +8764,86 @@ void __cdecl AutoUseItems()
 			itemLastUseDelay = TickCount;
 			break;
 		}
+	}
+}
+
+void __cdecl AutoPimpItem()
+{
+	if (donePimping)
+	{
+		donePolish = false;
+		donePimping = false;
+	}
+
+	int polishStoneIID = GetDBItemIdByItemId(481); //Polishing Stone
+
+	int talismanIID = 0;
+
+	if(!talismanIID)
+		talismanIID = GetDBItemIdByItemId(218); //Attack Talisman
+
+	if (!talismanIID)
+		talismanIID = GetDBItemIdByItemId(219); //Magic Talisman
+
+	if (!talismanIID)
+		talismanIID = GetDBItemIdByItemId(220); //Talisman of Accaracy
+
+	if (!talismanIID)
+		talismanIID = GetDBItemIdByItemId(221); //Talsiman of Defense
+
+	if (!talismanIID)
+		talismanIID = GetDBItemIdByItemId(222); //Talisman of Evasion
+
+	pimpItemIID = GetDBItemIdByItemId(pimpItemItemId);
+
+	if (pimpItemIID == 0)
+		return;
+
+	if (!donePolish && polishStoneIID && talismanIID && pimpItemIID) {
+		donePolish = true;
+		std::thread([=]() {
+			int polishStoneIID = GetDBItemIdByItemId(481);
+			if (polishStoneIID) {
+				//Polish Stone
+				UseOnItemSendPacket(*(BYTE*)useOnItemPacketId, _XOR_("dd"), polishStoneIID, pimpItemIID);
+				AddInfoMessage(0xFFFE, _XOR_("[Polished Item: %s with Polishing Stone]"), KMsg_Get(pimpItemItemId));
+				donePolish2 = true;
+
+				//Pimp Item
+				std::thread([=]() {
+					int talismanIID = 0;
+					int talismanItemId = 0;
+					if (!talismanIID) {
+						talismanIID = GetDBItemIdByItemId(218); //Attack Talisman
+						talismanItemId = 218;
+					}
+					if (!talismanIID) {
+						talismanIID = GetDBItemIdByItemId(219); //Magic Talisman
+						talismanItemId = 219;
+					}
+					if (!talismanIID) {
+						talismanIID = GetDBItemIdByItemId(220); //Talisman of Accaracy
+						talismanItemId = 220;
+					}
+					if (!talismanIID) {
+						talismanIID = GetDBItemIdByItemId(221); //Talsiman of Defense
+						talismanItemId = 221;
+					}
+					if (!talismanIID) {
+						talismanIID = GetDBItemIdByItemId(222); //Talisman of Evasion
+						talismanItemId = 222;
+					}
+					if (donePolish && donePolish2 && polishStoneIID && talismanIID && talismanItemId && pimpItemIID) {
+						std::this_thread::sleep_for(std::chrono::milliseconds(dwAutoPimpDelay));
+						UseOnItemSendPacket(*(BYTE*)useOnItemPacketId, _XOR_("dd"), talismanIID, pimpItemIID);
+						AddInfoMessage(0xFF00, _XOR_("[Pimped Item: %s with %s]"), KMsg_Get(pimpItemItemId), KMsg_Get(talismanItemId));
+						donePimping = true;
+						donePolish = false;
+						donePolish2 = false;
+					}
+				}).detach();
+			}
+		}).detach();
 	}
 }
 
@@ -7484,11 +8901,17 @@ bool __cdecl IsDeltaGreaterThanScaledMax2(float a1, float a2, float scale)
 int __cdecl GetEntityType(int a1)
 {
 	//Xea = 18136
+	//Old Engine = 18117
 	//Timo = 18228
+	//Curel = 18120
 	//Bango = 18109
 
 	if(isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18136)) ? *(DWORD*)(a1 + 18136) : 0;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18120)) ? *(DWORD*)(a1 + 18120) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18117)) ? *(BYTE*)(a1 + 18117) : 0;
 	else if(isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18228)) ? *(DWORD*)(a1 + 18228) : 0;
 	else if (isGameBango)
@@ -7498,11 +8921,15 @@ int __cdecl GetEntityType(int a1)
 int __cdecl GetId(int a1)
 {
 	//xea 17476
+	//Old Engine 17460
 	//timo 17476
+	//Curel 17460
 	//bango 17456
 
 	if(isGameTheHyperNetwork || isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 17476)) ? *(DWORD*)(a1 + 17476) : 0;
+	else if (isGameOldEngine || isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 17460)) ? *(DWORD*)(a1 + 17460) : 0;
 	else if(isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 17456)) ? *(DWORD*)(a1 + 17456) : 0;
 }
@@ -7518,10 +8945,14 @@ int __cdecl GetMyPlayerId()
 int __cdecl GetName(int a1)
 {
 	//xea 17608
+	//Old Engine 17592
 	//timo 17700
+	//Curel 17592
 	//bango 17584
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 17608)) ? *(DWORD*)(a1 + 17608) : 0;
+	else if (isGameOldEngine || isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 17592)) ? *(DWORD*)(a1 + 17592) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 17700)) ? *(DWORD*)(a1 + 17700) : 0;
 	else if (isGameBango)
@@ -7533,11 +8964,15 @@ int __cdecl getKMacroCode(int a1)
 	//good with xea and timo
 	//Find @ KGameSys::GetMonsterNameColor
 	//xea 17468
+	//Old Engine 17452
 	//timo 17468
+	//Curel 17452
 	//bango 17448
 
 	if(isGameTheHyperNetwork || isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 17468)) ? *(DWORD*)(a1 + 17468) : 0;
+	else if (isGameOldEngine || isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 17452)) ? *(DWORD*)(a1 + 17452) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 17448)) ? *(DWORD*)(a1 + 17448) : 0;
 }
@@ -7545,13 +8980,19 @@ int __cdecl getKMacroCode(int a1)
 int __cdecl GetMinHP(int a1)
 {
 	//xea 18268
+	//old engine 18244
 	//timo 18360
+	//Curel 18252
 	//bango 18236
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18268)) ? *(DWORD*)(a1 + 18268) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18244)) ? *(DWORD*)(a1 + 18244) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18360)) ? *(DWORD*)(a1 + 18360) : 0;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18252)) ? *(DWORD*)(a1 + 18252) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 18236)) ? *(DWORD*)(a1 + 18236) : 0;
 }
@@ -7559,13 +9000,19 @@ int __cdecl GetMinHP(int a1)
 int __cdecl GetMaxHP(int a1)
 {
 	//xea 18272
+	//Old engine 18248
 	//timo 18364
+	//Curel 18256
 	//bango 18240
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18272)) ? *(DWORD*)(a1 + 18272) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18248)) ? *(DWORD*)(a1 + 18248) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18364)) ? *(DWORD*)(a1 + 18364) : 0;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18256)) ? *(DWORD*)(a1 + 18256) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 18240)) ? *(DWORD*)(a1 + 18240) : 0;
 }
@@ -7577,10 +9024,12 @@ int __cdecl GetLevel(int a1)
 	//pTarget->m_pKMacroCode->levelno
 
 	//xea 88
+	//old engine 88
 	//timo 88
+	//Curel 88
 	//bango 76
 
-	if(isGameTheHyperNetwork || isGameTiMo)
+	if(isGameTheHyperNetwork || isGameOldEngine || isGameTiMo || isGameCurel)
 		return !IsBadReadPtr((void*)a1) ? *(DWORD*)(getKMacroCode(a1) + 88) : 0; //levelno
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)a1) ? *(DWORD*)(getKMacroCode(a1) + 76) : 0; //levelno
@@ -7589,11 +9038,15 @@ int __cdecl GetLevel(int a1)
 int __cdecl GetSpeed(int a1)
 {
 	//xea 19444
+	//old engine 19428
 	//timo 19540
+	//Curel 19428
 	//bango 19412
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 19444)) ? *(DWORD*)(a1 + 19444) : 0;
+	else if (isGameOldEngine || isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 19428)) ? *(DWORD*)(a1 + 19428) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 19540)) ? *(DWORD*)(a1 + 19540) : 0;
 	else if (isGameBango)
@@ -7603,11 +9056,15 @@ int __cdecl GetSpeed(int a1)
 void __cdecl SetSpeed(int a1, int newSpeed)
 {
 	//xea 19444
+	//old engine 19428
 	//timo 19540
+	//Curel 19428
 	//bango 19412
 
 	if (isGameTheHyperNetwork && !IsBadReadPtr((void*)(a1 + 19444)))
 		*(DWORD*)(a1 + 19444) = newSpeed;
+	else if ((isGameOldEngine || isGameCurel) && !IsBadReadPtr((void*)(a1 + 19428)))
+		*(DWORD*)(a1 + 19428) = newSpeed;
 	else if (isGameTiMo && !IsBadReadPtr((void*)(a1 + 19540)))
 		*(DWORD*)(a1 + 19540) = newSpeed;
 	else if (isGameBango && !IsBadReadPtr((void*)(a1 + 19412)))
@@ -7617,13 +9074,19 @@ void __cdecl SetSpeed(int a1, int newSpeed)
 int __cdecl m_n64MState(int a1)
 {
 	//xea 18328
+	//old engine 18304
 	//timo 18416
+	//Curel 18312
 	//bango 18296
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18328)) ? *(DWORD*)(a1 + 18328) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18304)) ? *(DWORD*)(a1 + 18304) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18416)) ? *(DWORD*)(a1 + 18416) : 0;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18312)) ? *(DWORD*)(a1 + 18312) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 18296)) ? *(DWORD*)(a1 + 18296) : 0;
 }
@@ -7631,13 +9094,19 @@ int __cdecl m_n64MState(int a1)
 int __cdecl m_n64MState2(int a1)
 {
 	//xea 18332
+	//old engine 18308
 	//timo 18420
+	//Curel 18316
 	//bango 18300
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18332)) ? *(DWORD*)(a1 + 18332) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18308)) ? *(DWORD*)(a1 + 18308) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18420)) ? *(DWORD*)(a1 + 18420) : 0;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18316)) ? *(DWORD*)(a1 + 18316) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 18300)) ? *(DWORD*)(a1 + 18300) : 0;
 }
@@ -7645,13 +9114,19 @@ int __cdecl m_n64MState2(int a1)
 int __cdecl m_iDie(int a1)
 {
 	//xea 18364
+	//old engine 18340
 	//timo 18452
+	//Curel 18348
 	//bango 18332
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18364)) ? *(DWORD*)(a1 + 18364) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18340)) ? *(DWORD*)(a1 + 18340) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18452)) ? *(DWORD*)(a1 + 18452) : 0;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18348)) ? *(DWORD*)(a1 + 18348) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 18332)) ? *(DWORD*)(a1 + 18332) : 0;
 }
@@ -7659,13 +9134,19 @@ int __cdecl m_iDie(int a1)
 int __cdecl m_JobNo(int a1)
 {
 	//xea 20672
+	//old engine 20656
 	//timo 20768
+	//Curel 20656
 	//bango 20608
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 20672)) ? *(DWORD*)(a1 + 20672) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 20656)) ? *(DWORD*)(a1 + 20656) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 20768)) ? *(DWORD*)(a1 + 20768) : 0;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 20656)) ? *(DWORD*)(a1 + 20656) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 20608)) ? *(DWORD*)(a1 + 20608) : 0;
 }
@@ -7673,13 +9154,19 @@ int __cdecl m_JobNo(int a1)
 float __cdecl getCharCurrentXPosition(int a1)
 {
 	//xea 18156
+	//old engine 18156
 	//timo 18248
+	//Curel = 18140
 	//bango 18124
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18156)) ? *(float*)(a1 + 18156) : 0.0f;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18156)) ? *(float*)(a1 + 18156) : 0.0f;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18248)) ? *(float*)(a1 + 18248) : 0.0f;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18140)) ? *(float*)(a1 + 18140) : 0.0f;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 18124)) ? *(float*)(a1 + 18124) : 0.0f;
 }
@@ -7687,13 +9174,19 @@ float __cdecl getCharCurrentXPosition(int a1)
 float __cdecl getCharCurrentYPosition(int a1)
 {
 	//xea 18164
+	//old engine 18164
 	//timo 18256
+	//Curel 18148
 	//bango 18132
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18164)) ? *(float*)(a1 + 18164) : 0.0f;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18164)) ? *(float*)(a1 + 18164) : 0.0f;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18256)) ? *(float*)(a1 + 18256) : 0.0f;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18148)) ? *(float*)(a1 + 18148) : 0.0f;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 18132)) ? *(float*)(a1 + 18132) : 0.0f;
 }
@@ -7701,13 +9194,19 @@ float __cdecl getCharCurrentYPosition(int a1)
 float __cdecl getCharCurrentZPosition(int a1)
 {
 	//xea 18160
+	//old engine 18160
 	//timo 18252
+	//Curel 18144
 	//bango 18128
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18160)) ? *(float*)(a1 + 18160) : 0.0f;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18160)) ? *(float*)(a1 + 18160) : 0.0f;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18252)) ? *(float*)(a1 + 18252) : 0.0f;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18144)) ? *(float*)(a1 + 18144) : 0.0f;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 18128)) ? *(float*)(a1 + 18128) : 0.0f;
 }
@@ -7715,13 +9214,19 @@ float __cdecl getCharCurrentZPosition(int a1)
 float __cdecl getServerZPosition(int a1)
 {
 	//xea 18184
+	//old engine 18160
 	//timo 18276
+	//Curel 18168
 	//bango 18152
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(a1 + 18184)) ? *(float*)(a1 + 18184) : 0.0f;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(a1 + 18160)) ? *(float*)(a1 + 18160) : 0.0f;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(a1 + 18276)) ? *(float*)(a1 + 18276) : 0.0f;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(a1 + 18168)) ? *(float*)(a1 + 18168) : 0.0f;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(a1 + 18152)) ? *(float*)(a1 + 18152) : 0.0f;
 }
@@ -7757,11 +9262,17 @@ float __cdecl SkillCompare1(int thisPtr)
 {
 	//MANA
 	//xea: 1028
+	//old engine: 976
 	//timo 1028 too
+	//curel 1016
 	//bango (4 * CompareNumber) + 856
 
 	if(isGameTheHyperNetwork || isGameTiMo)
 		return !IsBadReadPtr((void*)(thisPtr + 1028)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1028)) : 0.0f;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(thisPtr + 1016)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1016)) : 0.0f;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(thisPtr + 976)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 976)) : 0.0f;
 	else if(isGameBango)
 		return !IsBadReadPtr((void*)(thisPtr + 856)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 856)) : 0.0f;
 }
@@ -7770,11 +9281,17 @@ float __cdecl SkillCompare2(int thisPtr)
 {
 	//RANGE
 	//xea: 1032
+	//old engine: 980
 	//timo 1032 too
+	//curel 1020
 	//bango (4 * CompareNumber) + 856
 
 	if (isGameTheHyperNetwork || isGameTiMo)
 		return !IsBadReadPtr((void*)(thisPtr + 1032)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1032)) : 0.0f;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(thisPtr + 1020)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1020)) : 0.0f;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(thisPtr + 980)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 980)) : 0.0f;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(thisPtr + 860)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 860)) : 0.0f;
 }
@@ -7783,11 +9300,17 @@ float __cdecl SkillCompare3(int thisPtr)
 {
 	//ANIMATION
 	//xea: 1036
+	//old engine: 984
 	//timo 1036 too
+	//curel 1024
 	//bango (4 * CompareNumber) + 856
 
 	if (isGameTheHyperNetwork || isGameTiMo)
 		return !IsBadReadPtr((void*)(thisPtr + 1036)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1036)) : 0.0f;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(thisPtr + 1024)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1024)) : 0.0f;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(thisPtr + 984)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 984)) : 0.0f;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(thisPtr + 864)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 864)) : 0.0f;
 }
@@ -7797,11 +9320,17 @@ float __cdecl SkillCompare5(int thisPtr)
 	//SKILL-TIME?
 	// 
 	//xea: 1040
+	//old engine: 988
 	//timo 1040 too
+	//curel 1028
 	//bango (4 * CompareNumber) + 856
 
 	if (isGameTheHyperNetwork || isGameTiMo)
 		return !IsBadReadPtr((void*)(thisPtr + 1040)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1040)) : 0.0f;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(thisPtr + 1028)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1028)) : 0.0f;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(thisPtr + 988)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 988)) : 0.0f;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(thisPtr + 868)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 868)) : 0.0f;
 }
@@ -7810,11 +9339,17 @@ float __cdecl SkillCompare0(int thisPtr)
 {
 	//UNKNOWN
 	//xea: 1044
+	//old engine: 992
 	//timo 1044 too
+	//curel 1032
 	//bango (4 * CompareNumber) + 856
 
 	if(isGameTheHyperNetwork || isGameTiMo)
 		return !IsBadReadPtr((void*)(thisPtr + 1044)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1044)) : 0.0f;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(thisPtr + 1032)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 1032)) : 0.0f;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(thisPtr + 992)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 992)) : 0.0f;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(thisPtr + 872)) ? (float)KMacro_CSkill_EvaluateParameter(thisPtr, *(DWORD*)(thisPtr + 872)) : 0.0f;
 }
@@ -7835,34 +9370,44 @@ BOOL __cdecl isValidEntityPlayer(int a1)
 
 BYTE PreSkill() {
 	//xea: 19437
+	//old engine: 19421
 	//timo: 19533
+	//Curel 19421
 	//bango: 19405
 
 	if(isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19437)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19437) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19421)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19421) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19533)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19533) : 0;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19421)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19421) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19405)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19405) : 0;
 }
 
 BYTE Skill() {
 	//Xea: 19436
-	//TiMo: 19532 
+	//old engine: 19420
+	//TiMo: 19532
+	//Curel 19420
 	//Bango: 19404
 
 	if (isGameTheHyperNetwork)
 		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19436)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19436) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19420)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19420) : 0;
 	else if (isGameTiMo)
 		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19532)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19532) : 0;
+	else if (isGameCurel)
+		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19420)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19420) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 19404)) ? *(unsigned __int8*)(*(DWORD*)CGame_Character_m_Master + 19404) : 0;
 }
 
 int __cdecl SetMove(float x, float y, float z)
 {
-	//TODO: CHECK WITH TIMO OFFSETS
-
 	Vector3 vPick;
 	vPick.x = x;
 	vPick.y = y;
@@ -7870,8 +9415,11 @@ int __cdecl SetMove(float x, float y, float z)
 	//Find at ReactBattleSystem::SetTarget or KGameSys::OnRButtonDown
 	//CGame_Character::m_Master->SetMove(vPick);
 	//xea and timo good
-	if(isGameTheHyperNetwork || isGameTiMo)
+
+	if(isGameTheHyperNetwork || isGameTiMo || isGameCurel)
 		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 160)) ? (*(int(__thiscall**)(DWORD, Vector3*))(**(DWORD**)CGame_Character_m_Master + 160))(*(DWORD*)CGame_Character_m_Master, &vPick) : 0;
+	else if (isGameOldEngine)
+		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 152)) ? (*(int(__thiscall**)(DWORD, Vector3*))(**(DWORD**)CGame_Character_m_Master + 152))(*(DWORD*)CGame_Character_m_Master, &vPick) : 0;
 	else if (isGameBango)
 		return !IsBadReadPtr((void*)(CGame_Character_m_Master + 152)) ? (*(int(__thiscall**)(DWORD, Vector3*))(**(DWORD**)CGame_Character_m_Master + 152))(*(DWORD*)CGame_Character_m_Master, &vPick) : 0;
 }
@@ -7890,6 +9438,8 @@ int __cdecl ProcessMovement()
 	TickCount = GetTickCount();
 
 	if (StopTimeOnLastPointTimer > TickCount)
+		return 0;
+	if (isStopMovementSkill)
 		return 0;
 	if (!isFollowingPath)
 		return 0;
@@ -8005,7 +9555,7 @@ bool __cdecl isTeleportBlock()
 
 BOOL __cdecl OnRecvPacket0x45(int a1)
 {
-	if (isGameTheHyperNetwork || isGameTiMo) //works good for xea and timo
+	if (isGameTheHyperNetwork || isGameTiMo || isGameCurel || isGameOldEngine) //works good for xea and timo
 		return *(BYTE*)(a1 + 2) != 0x45 || isTeleportBlock();
 	if (isGameBango) //fixed for bango
 		return *(BYTE*)(a1 + 2) != 0x46 || isTeleportBlock();
@@ -8015,7 +9565,7 @@ BOOL __cdecl OnRecvPacket0x45(int a1)
 bool __cdecl OnRecvHook(int a1, int a2)
 {
 	if (OnRecvPacket0x45(a2 - 3)) {
-		if (isGameTheHyperNetwork || isGameTiMo) {
+		if (isGameTheHyperNetwork || isGameTiMo || isGameCurel || isGameOldEngine) {
 			if (OnRecvPacketHandler(a2 - 3))
 				return ProcessSocketMsg(a1, a2) != 0;
 		} else if (isGameBango) {
@@ -8125,31 +9675,57 @@ void DoHooks()
 
 	if (TheHyperNetworkMainFunctionAddress == 0x7C2F50) {
 		isGameTheHyperNetwork = true;
-	} else {
-		DWORD TiMoMainFunctionAddress = FindPattern(
+	}
+	else {
+		DWORD CurelEngineMainFunctionAddress = FindPattern(
 			(DWORD)BaseAddressStart,
 			BaseAddressEnd,
-			_XOR_("53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC 81 EC B8 0D 00 00 A1 F8 ED 8F 00 33 C5"),
+			_XOR_("53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC 81 EC B8 0D 00 00 A1 E8 E5 88 00 33 C5"),
 			0,
 			FALSE
 		);
-
-		if (TiMoMainFunctionAddress == 0x7E0CF0) {
-			isGameTiMo = true;
-		} else {
-			DWORD BangoFunctionAddress = FindPattern(
+		if (CurelEngineMainFunctionAddress == 0x78D810) {
+			isGameCurel = true;
+		}
+		else {
+			DWORD OldGameEngineMainFunctionAddress = FindPattern(
 				(DWORD)BaseAddressStart,
 				BaseAddressEnd,
-				_XOR_("53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC B8 88 11 00 00 E8 ?? ?? ?? ?? A1 ?? ?? ?? ?? 33 C5"),
-				23,
-				TRUE
+				_XOR_("53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC 81 EC 68 0C 00 00 A1 D8 F5 83 00 89 45 FC"),
+				0,
+				FALSE
 			);
-			if (BangoFunctionAddress == 0x1188)
-				isGameBango = true;
+			if (OldGameEngineMainFunctionAddress == 0x719D90) {
+				isGameOldEngine = true;
+			}
+			else {
+				DWORD TiMoMainFunctionAddress = FindPattern(
+					(DWORD)BaseAddressStart,
+					BaseAddressEnd,
+					_XOR_("53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC 81 EC B8 0D 00 00 A1 F8 ED 8F 00 33 C5"),
+					0,
+					FALSE
+				);
+
+				if (TiMoMainFunctionAddress == 0x7E0CF0) {
+					isGameTiMo = true;
+				}
+				else {
+					DWORD BangoFunctionAddress = FindPattern(
+						(DWORD)BaseAddressStart,
+						BaseAddressEnd,
+						_XOR_("53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC B8 88 11 00 00 E8 ?? ?? ?? ?? A1 ?? ?? ?? ?? 33 C5"),
+						23,
+						TRUE
+					);
+					if (BangoFunctionAddress == 0x1188)
+						isGameBango = true;
+				}
+			}
 		}
 	}
 
-	if (isGameTheHyperNetwork || isGameTiMo) {
+	if (isGameTheHyperNetwork || isGameOldEngine || isGameTiMo || isGameCurel) {
 		InventoryItemsArray = FindPattern(
 			BaseAddressStart,
 			BaseAddressEnd,
@@ -8294,7 +9870,7 @@ void DoHooks()
 	Log(true, _XOR_("Detected myPlayerCurrentManaMin: [%X]\n"), myPlayerCurrentManaMin);
 	Log(true, _XOR_("Detected myPlayerCurrentManaMax: [%X]\n"), myPlayerCurrentManaMax);
 
-	Log(false, _XOR_("isGameTheHyperNetwork = %d isGameTiMo = %d isGameBango = %d"), isGameTheHyperNetwork, isGameTiMo, isGameBango);
+	Log(false, _XOR_("isGameTheHyperNetwork = %d isGameOldEngine = %d isGameTiMo = %d isGameBango = %d isGameCurel = %d"), isGameTheHyperNetwork, isGameOldEngine, isGameTiMo, isGameBango, isGameCurel);
 #endif
 
 	if (isGameBango) {
@@ -8310,6 +9886,7 @@ void DoHooks()
 		Control_CContext_SetFocus = reinterpret_cast<Control_CContext_SetFocus_t>(0xA29540); //fixed ui
 		ProcessSocketMsg = reinterpret_cast<ProcessSocketMsg_t>(0xAD2A30); //fixed ui
 		KGameSys_AddChattingMessage = reinterpret_cast<KGameSys_AddChattingMessage_t>(0xA77EC0); //fixed ui
+		KCommand_ProcessCommand = (bool(__cdecl*)(const char*))0; //missing (could find it, wait for release).
 		KMacro_FindSkill = reinterpret_cast<KMacro_FindSkill_t>(0x979C10); //fixed ui
 		CGame_Character_FindCharacter = reinterpret_cast<CGame_Character_FindCharacter_t>(0x9B4C00); //fixed ui
 		KMacro_CSkill_GetDelayTime = reinterpret_cast<KMacro_CSkill_GetDelayTime_t>(0x97AB30); //fixed ui
@@ -8376,7 +9953,13 @@ void DoHooks()
 		bSetFrame = 0xC7634C; //fixed ui
 		AttackPacketId = 0xA985CA; //fixed ui
 		PreSkillPacketId = 0x9C5990; //fixed ui
+		PreSkillFocusShotPacketId = 0x9C5990; //fixed ui
 		SkillPacketId = 0x9C624C; //fixed ui
+		SkillAOEPacketId = 0; //fixed ui
+		SkillBuffPacketId = 0; //fixed ui
+		MovePacketId = 0;
+		StopMovePacketId = 0;
+		useOnItemPacketId = 0;
 		itemPickupPacketId = 0xA991A4; //fixed ui
 		itemPickUpPacketAppender = 0; //missing
 
@@ -8745,8 +10328,26 @@ void DoHooks()
 			FALSE // extract packet instruction
 		);
 
+		// Packet: PreSkillFocusShotPacketId at 0x9c5990 (offset 12543)
+		PreSkillFocusShotPacketId = FindPattern(
+			BaseAddressStart,
+			BaseAddressEnd,
+			_XOR_("55 8B EC 83 E4 F8 81 EC E0 07 00 00 A1 ?? ?? ?? ?? 33 C4 89 84 24 DC 07 00 00 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E A1 ?? ?? ?? ?? 83 B8 9C 47 00 00 00 74 05"),
+			12544,  // offset to packet instruction (inst start)
+			FALSE // extract packet instruction
+		);
+
 		// Packet: SkillPacketId at 0x9c624c (offset 14779)
 		SkillPacketId = FindPattern(
+			BaseAddressStart,
+			BaseAddressEnd,
+			_XOR_("55 8B EC 83 E4 F8 81 EC E0 07 00 00 A1 ?? ?? ?? ?? 33 C4 89 84 24 DC 07 00 00 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E A1 ?? ?? ?? ?? 83 B8 9C 47 00 00 00 74 05"),
+			14787,  // offset to packet instruction (inst start)
+			FALSE // extract packet instruction
+		);
+
+		// Packet: SkillBuffPacketId at 0x9c624c (offset 14779)
+		SkillBuffPacketId = FindPattern(
 			BaseAddressStart,
 			BaseAddressEnd,
 			_XOR_("55 8B EC 83 E4 F8 81 EC E0 07 00 00 A1 ?? ?? ?? ?? 33 C4 89 84 24 DC 07 00 00 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E A1 ?? ?? ?? ?? 83 B8 9C 47 00 00 00 74 05"),
@@ -9126,6 +10727,7 @@ void DoHooks()
 		Control_CContext_SetFocus = reinterpret_cast<Control_CContext_SetFocus_t>(0x747B10);
 		ProcessSocketMsg = reinterpret_cast<ProcessSocketMsg_t>(0x65C8A0);
 		KGameSys_AddChattingMessage = reinterpret_cast<KGameSys_AddChattingMessage_t>(0x6CC890);
+		KCommand_ProcessCommand = (bool(__cdecl*)(const char*))0x6E4620;
 		KMacro_FindSkill = reinterpret_cast<KMacro_FindSkill_t>(0x4D5950);
 		CGame_Character_FindCharacter = reinterpret_cast<CGame_Character_FindCharacter_t>(0x428430);
 		KMacro_CSkill_GetDelayTime = reinterpret_cast<KMacro_CSkill_GetDelayTime_t>(0x4DA680);
@@ -9192,7 +10794,13 @@ void DoHooks()
 		bSetFrame = 0x9CB5A4;
 		AttackPacketId = 0x6C55B9;
 		PreSkillPacketId = 0x430EC2;
+		PreSkillFocusShotPacketId = 0x431BCA;
 		SkillPacketId = 0x4314C5;
+		SkillAOEPacketId = 0x4315EE;
+		SkillBuffPacketId = 0x431CC7;
+		MovePacketId = 0x42D150;
+		StopMovePacketId = 0x42D153;
+		useOnItemPacketId = 0x5992DB;
 		itemPickupPacketId = 0x6C82BA;
 		itemPickUpPacketAppender = 0x6C82A0;
 
@@ -9231,8 +10839,267 @@ void DoHooks()
 		OverwriteJump(0xE8, (LPVOID)0x66821E, (int)HideObjectsHook, 5u);
 
 		OutputDebugString(_XOR_("PROXYDLL: TheHyperNetwork hooks done.\r\n"));
-	}	
-	
+	}
+
+	if (isGameCurel) {
+		OutputDebugString(_XOR_("PROXYDLL: Curel detected.\r\n"));
+		KWindowCollector_CloseTop = reinterpret_cast<KWindowCollector_CloseTop_t>(0x466FB0); //fixed
+		CControlEx_CProgress_SetTip = reinterpret_cast<CControlEx_CProgress_SetTip_t>(0); //not found
+		XBaseModel_Create = reinterpret_cast<XBaseModel_Create_t>(0x4F4210); //fixed
+		KGameSys_AddInfoMessage = reinterpret_cast<KGameSys_AddInfoMessage_t>(0x6989C0); //fixed
+		HotKeysHook = reinterpret_cast<HotKeysHook_t>(0x697510); //fixed
+		KGameSys_InGamePlay = reinterpret_cast<KGameSys_InGamePlay_t>(0x69E410); //fixed
+		CEditor_Clear = reinterpret_cast<CEditor_Clear_t>(0x715050); //fixed
+		CEditor_Load = reinterpret_cast<CEditor_Load_t>(0x716140); //fixed
+		Control_CContext_SetFocus = reinterpret_cast<Control_CContext_SetFocus_t>(0x713730); //fixed
+		ProcessSocketMsg = reinterpret_cast<ProcessSocketMsg_t>(0x62DCD0); //fixed
+		KGameSys_AddChattingMessage = reinterpret_cast<KGameSys_AddChattingMessage_t>(0x698990); //fixed
+		KCommand_ProcessCommand = (bool(__cdecl*)(const char*))0x6B0850; //fixed
+		KMacro_FindSkill = reinterpret_cast<KMacro_FindSkill_t>(0x4BBB00); //fixed
+		CGame_Character_FindCharacter = reinterpret_cast<CGame_Character_FindCharacter_t>(0x40E000); //fixed
+		KMacro_CSkill_GetDelayTime = reinterpret_cast<KMacro_CSkill_GetDelayTime_t>(0x4C05E0); //fixed
+		KMacro_CSkill_GetDelayAmount = reinterpret_cast<KMacro_CSkill_GetDelayAmount_t>(0x4C04D0); //fixed
+		KMacro_CSkill_EvaluateParameter = reinterpret_cast<KMacro_CSkill_EvaluateParameter_t>(0x4BBC40); //fixed
+		KGameSys_SelUID = reinterpret_cast<KGameSys_SelUID_t>(0x695710); //fixed
+		KGameSys_GetTransformSkillNumber = reinterpret_cast<KGameSys_GetTransformSkillNumber_t>(0x690760); //fixed
+		KMainCharInfo_LearnSkillLevel = reinterpret_cast<KMainCharInfo_LearnSkillLevel_t>(0x669290); //fixed
+		SetMonsterTargetId = reinterpret_cast<SetMonsterTargetId_t>(0x41A390); //fixed
+		CGame_Character_Reset_ComboSkill = reinterpret_cast<CGame_Character_Reset_ComboSkill_t>(0x4149E0); //fixed
+		CGame_Character_Reset_RangeSkill = reinterpret_cast<CGame_Character_Reset_RangeSkill_t>(0x414AC0); //fixed
+		CGame_Character_Reset_PileSkill = reinterpret_cast<CGame_Character_Reset_PileSkill_t>(0x414AA0); //fixed
+		KMacro_CSkill_SetPileCount = reinterpret_cast<KMacro_CSkill_SetPileCount_t>(0x4C0820); //fixed
+		TreeClear = reinterpret_cast<TreeClear_t>(0x7B0E20); //fixed
+		IteratorInc = reinterpret_cast<IteratorInc_t>(0x479F30); //fixed
+		IteratorDeref = reinterpret_cast<IteratorDeref_t>(0x54E8C0); //fixed
+		ToServer = reinterpret_cast<ToServer_t>(0x410A90); //fixed
+		KGameSys_SetTip_InGuildWar = reinterpret_cast<KGameSys_SetTip_InGuildWar_t>(0x41A260); //fixed
+		KMacro_CSkill_SendSkill = reinterpret_cast<KMacro_CSkill_SendSkill_t>(0x4BFFF0); //fixed
+		KGameSys_SetActionMacro = reinterpret_cast<KGameSys_SetActionMacro_t>(0x6963D0); //fixed
+		CGameTarget_CollideBox = reinterpret_cast<CGameTarget_CollideBox_t>(0x401920); //fixed
+		CGame_Character_CheckKeyState = reinterpret_cast<CGame_Character_CheckKeyState_t>(0x697E10); //fixed
+		UseTabKey = reinterpret_cast<UseTabKey_t>(0x419FA0); //fixed
+		KMacro_FindItem = reinterpret_cast<KMacro_FindItem_t>(0x4BBAC0); //fixed
+		XEngine_CollidePoint = reinterpret_cast<XEngine_CollidePoint_t>(0x47FAB0); //fixed
+		KBattle_UI_DrawOnCharacter = reinterpret_cast<KBattle_UI_DrawOnCharacter_t>(0x7528E0); //fixed
+		KGameSysOnLButtonDown = reinterpret_cast<KGameSysOnLButtonDown_t>(0x69D9F0); //fixed
+		KGameSysOnRButtonDown = reinterpret_cast<KGameSysOnRButtonDown_t>(0x696100); //fixed
+		KMainCharInfo_FindItemFromIID = reinterpret_cast<KMainCharInfo_FindItemFromIID_t>(0x663730); //fixed
+		KMsg_Get = reinterpret_cast<KMsg_Get_t>(0x49A320); //fixed
+		KMsg_Get_Prefix = reinterpret_cast<KMsg_Get_Prefix_t>(0x49A390); //fixed
+		KMacro_CItem_IsUseable = reinterpret_cast<KMacro_CItem_IsUseable_t>(0x49B9A0); //fixed
+		KMsg_SkillName = reinterpret_cast<KMsg_SkillName_t>(0x49A940); //fixed
+		KWindowCollectorCurel_Load = reinterpret_cast<KWindowCollectorCurel_Load_t>(0x68C3A0); //fixed
+		HellRelated = reinterpret_cast<HellRelated_t>(0x628190); //fixed
+		KGameSys_SetHellTime = reinterpret_cast<KGameSys_SetHellTime_t>(0x6575C0); //fixed
+		KGameSys_RefreshHellTime = reinterpret_cast<KGameSys_RefreshHellTime_t>(0x657580); //fixed
+
+		KGameSys_m_pChattingControl = 0x97DD68; //fixed
+		CMyD3DApplication_g_pMyD3DApp = 0x99E0F8; //fixed
+		KMainCharInfo_m_byJob = 0x97DBD5; //fixed
+		KMainCharInfo_m_byGrade = 0x8843F0; //fixed
+		KGameSys_m_byMortal = 0x97DC07; //fixed
+		KGameSys_m_nMP = 0x97DDB4; //fixed
+		CGame_Character_m_Master = 0x894E24; //fixed
+		CGame_Character_m_Target_Clicked = 0x894E50; //fixed
+		EntityIDs = 0x894E54; //fixed
+		EntityIDsEnd = 0x894E58; //fixed
+		XSystem_m_originPatchX = 0x86E558; //fixed
+		XSystem_m_originPatchY = 0x86E55C; //fixed
+		CGame_Character_m_byUseComboSkill = 0x894E3C; //fixed
+		KGameSys_m_nSelUID = 0x884404; //fixed
+		CGame_Character_m_bSkillCast = 0x894E2E; //fixed
+		CGame_Character_m_bComboSkill = 0x894E38; //fixed
+		KGameSys_m_bGamePlay = 0x97DDEC; //fixed
+		TabKeyRange = 0x894EAC; //FLOAT VALUE for Tab key fixed
+		KSetting_op_m_nParty_Refusal = 0x8843E1; //fixed
+		KSetting_op_m_nTrade_Refusal = 0x8843E0; //fixed
+		KSetting_op_m_nPVP_Refusal = 0x8843E2; //fixed
+		KGameSys_m_bTarget = 0x97DD40; //fixed
+		XEngine_m_nAction = 0x8A1918; //fixed
+		BattleIndicator = 0x97E0B8; //fixed
+
+		bSetFrame = 0x97FC0C; //fixed
+		AttackPacketId = 0x6916A4; //fixed
+		PreSkillPacketId = 0x417ABB; //fixed
+		PreSkillFocusShotPacketId = 0x4187B4; //fixed
+		SkillPacketId = 0x4180AF; //fixed
+		SkillAOEPacketId = 0x4181D8; //fixed
+		SkillBuffPacketId = 0x4188B1; //fixed
+		MovePacketId = 0x413B97; //fixed
+		StopMovePacketId = 0x413B9A; //fixed
+		useOnItemPacketId = 0x57984B; //fixed
+		itemPickupPacketId = 0x6943DA; //fixed
+		itemPickUpPacketAppender = 0x6943C0; //fixed
+
+		OverwriteJump(0xE8, (LPVOID)0x795EB6, (int)CGame_Character_CheckKeyState_Hook, 5); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x618382, (int)ClearTarget, 5); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x797C13, (int)KGameSys_OnLButtonDownHook, 5); //fixed
+
+		//KGuildSystem::GetMyGuildClass
+		OverwriteJump(0xE8, (LPVOID)0x6B90E6, (int)KGuildSystem_AddToInfoMessage, 5); //KGuildSystem::DisConnect_InGuild  fixed
+		OverwriteJump(0xE8, (LPVOID)0x6B9B02, (int)KGuildSystem_AddToInfoMessage, 5); //KGuildSystem::Secession_InGuild   fixed
+		OverwriteJump(0xE8, (LPVOID)0x6B96B2, (int)KGuildSystem_AddToInfoMessage, 5); //KGuildSystem::Banish_InGuild      fixed
+
+		BYTE val = 0xEB;
+		MemMove((LPVOID)0x6B4861, &val, 1); //window resolution width fixed
+		MemMove((LPVOID)0x6B4877, &val, 1); //window resolution height fixed
+		OverwriteMemory((LPVOID)0x7F5D14, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7F66DC, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7F67DC, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7F85B4, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7F873C, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7F896C, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7FA604, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x819B1C, (int)KGameSys_OnRButtonDownHook); //fixed
+		MemMove((LPVOID)0x404439, &val, 1); //Patch something with Target Clicked == this     fixed
+		ZoomAddress = 0x8409A4; //fixed
+		ZoomValue = 179.625f;
+		DWORD zoomDistance;
+		std::memcpy(&zoomDistance, &ZoomValue, sizeof(ZoomValue));
+		MemMove((LPVOID)ZoomAddress, &zoomDistance, 4);
+
+		//OverwriteMemory((LPVOID)0x833724, (int)sub_100056D0); //Check this out if it's important.
+
+		OverwriteJump(0xE8, (LPVOID)0x46734E, (int)TwiceAsFastGetTickCount, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x60F85C, (int)OnRecvHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x4A285A, (int)HideObjectsHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x4F4896, (int)HideObjectsHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x519134, (int)HideObjectsHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x520A6A, (int)HideObjectsHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x63890E, (int)HideObjectsHook, 5u); //fixed
+
+		OutputDebugString(_XOR_("PROXYDLL: Curel hooks done.\r\n"));
+	}
+
+	if (isGameOldEngine) {
+		OutputDebugString(_XOR_("PROXYDLL: isGameOldEngine detected.\r\n"));
+		KWindowCollector_CloseTop = reinterpret_cast<KWindowCollector_CloseTop_t>(0x45D3B0); //fixed
+		CControlEx_CProgress_SetTip = reinterpret_cast<CControlEx_CProgress_SetTip_t>(0); //not found
+		XBaseModel_Create = reinterpret_cast<XBaseModel_Create_t>(0x4D70F0); //fixed
+		KGameSys_AddInfoMessage = reinterpret_cast<KGameSys_AddInfoMessage_t>(0x647660); //fixed
+		HotKeysHook = reinterpret_cast<HotKeysHook_t>(0x6464F0); //fixed
+		KGameSys_InGamePlay = reinterpret_cast<KGameSys_InGamePlay_t>(0x64CC90); //fixed
+		CEditor_Clear = reinterpret_cast<CEditor_Clear_t>(0x6AD600); //fixed
+		CEditor_Load = reinterpret_cast<CEditor_Load_t>(0x6AE700); //fixed
+		Control_CContext_SetFocus = reinterpret_cast<Control_CContext_SetFocus_t>(0x6ABCD0); //fixed
+		ProcessSocketMsg = reinterpret_cast<ProcessSocketMsg_t>(0x5E86F0); //fixed
+		KGameSys_AddChattingMessage = reinterpret_cast<KGameSys_AddChattingMessage_t>(0x647630); //fixed
+		KCommand_ProcessCommand = (bool(__cdecl*)(const char*))0x65BF00; //fixed
+		KMacro_FindSkill = reinterpret_cast<KMacro_FindSkill_t>(0x4A78B0); //fixed
+		CGame_Character_FindCharacter = reinterpret_cast<CGame_Character_FindCharacter_t>(0x40C8D0); //fixed
+		KMacro_CSkill_GetDelayTime = reinterpret_cast<KMacro_CSkill_GetDelayTime_t>(0x4ABCC0); //fixed
+		KMacro_CSkill_GetDelayAmount = reinterpret_cast<KMacro_CSkill_GetDelayAmount_t>(0x4ABBC0); //fixed
+		KMacro_CSkill_EvaluateParameter = reinterpret_cast<KMacro_CSkill_EvaluateParameter_t>(0x4A79F0); //fixed
+		KGameSys_SelUID = reinterpret_cast<KGameSys_SelUID_t>(0x6445A0); //fixed
+		KGameSys_GetTransformSkillNumber = reinterpret_cast<KGameSys_GetTransformSkillNumber_t>(0x63FC70); //fixed
+		KMainCharInfo_LearnSkillLevel = reinterpret_cast<KMainCharInfo_LearnSkillLevel_t>(0x61B920); //fixed
+		SetMonsterTargetId = reinterpret_cast<SetMonsterTargetId_t>(0x416BB0); //fixed
+		CGame_Character_Reset_ComboSkill = reinterpret_cast<CGame_Character_Reset_ComboSkill_t>(0x411710); //fixed
+		CGame_Character_Reset_RangeSkill = reinterpret_cast<CGame_Character_Reset_RangeSkill_t>(0x411800); //fixed
+		CGame_Character_Reset_PileSkill = reinterpret_cast<CGame_Character_Reset_PileSkill_t>(0x4117E0); //fixed
+		KMacro_CSkill_SetPileCount = reinterpret_cast<KMacro_CSkill_SetPileCount_t>(0x4ABED0); //fixed
+		TreeClear = reinterpret_cast<TreeClear_t>(0); //not found
+		IteratorInc = reinterpret_cast<IteratorInc_t>(0); //not found
+		IteratorDeref = reinterpret_cast<IteratorDeref_t>(0); //not found
+		ToServer = reinterpret_cast<ToServer_t>(0); //not found
+		KGameSys_SetTip_InGuildWar = reinterpret_cast<KGameSys_SetTip_InGuildWar_t>(0x416AF0); //fixed
+		KMacro_CSkill_SendSkill = reinterpret_cast<KMacro_CSkill_SendSkill_t>(0x4AB700); //fixed
+		KGameSys_SetActionMacro = reinterpret_cast<KGameSys_SetActionMacro_t>(0x645200); //fixed
+		CGameTarget_CollideBox = reinterpret_cast<CGameTarget_CollideBox_t>(0x4018A0); //fixed
+		CGame_Character_CheckKeyState = reinterpret_cast<CGame_Character_CheckKeyState_t>(0x646DE0); //fixed
+		UseTabKey = reinterpret_cast<UseTabKey_t>(0x416910); //fixed
+		KMacro_FindItem = reinterpret_cast<KMacro_FindItem_t>(0x4A7870); //fixed
+		XEngine_CollidePoint = reinterpret_cast<XEngine_CollidePoint_t>(0x4727C0); //fixed
+		KBattle_UI_DrawOnCharacter = reinterpret_cast<KBattle_UI_DrawOnCharacter_t>(0x6E5910); //fixed
+		KGameSysOnLButtonDown = reinterpret_cast<KGameSysOnLButtonDown_t>(0x64C210); //fixed
+		KGameSysOnRButtonDown = reinterpret_cast<KGameSysOnRButtonDown_t>(0x644F30); //fixed
+		KMainCharInfo_FindItemFromIID = reinterpret_cast<KMainCharInfo_FindItemFromIID_t>(0x617350); //fixed
+		KMsg_Get = reinterpret_cast<KMsg_Get_t>(0x48A8D0); //fixed
+		KMsg_Get_Prefix = reinterpret_cast<KMsg_Get_Prefix_t>(0x48A930); //fixed
+		KMacro_CItem_IsUseable = reinterpret_cast<KMacro_CItem_IsUseable_t>(0x48BAE0); //fixed
+		KMsg_SkillName = reinterpret_cast<KMsg_SkillName_t>(0x48AE30); //fixed
+		KWindowCollector_Load = reinterpret_cast<KWindowCollector_Load_t>(0x63E660); //fixed
+		HellRelated = reinterpret_cast<HellRelated_t>(0x5E45D0); //fixed
+		KGameSys_SetHellTime = reinterpret_cast<KGameSys_SetHellTime_t>(0x60C260); //fixed
+		KGameSys_RefreshHellTime = reinterpret_cast<KGameSys_RefreshHellTime_t>(0x60C220); //fixed
+
+		KGameSys_m_pChattingControl = 0x91DBBC; //fixed
+		CMyD3DApplication_g_pMyD3DApp = 0x93DD90; //fixed
+		KMainCharInfo_m_byJob = 0x91DA1D; //fixed
+		KMainCharInfo_m_byGrade = 0x834E78; //fixed
+		KGameSys_m_byMortal = 0x91DC64; //fixed
+		KGameSys_m_nMP = 0x91DC08; //fixed
+		CGame_Character_m_Master = 0x845904; //fixed
+		CGame_Character_m_Target_Clicked = 0x845938; //fixed
+		EntityIDs = 0x84593C; //fixed
+		EntityIDsEnd = 0x845940; //fixed
+		XSystem_m_originPatchX = 0x820770; //fixed
+		XSystem_m_originPatchY = 0x820774; //fixed
+		CGame_Character_m_byUseComboSkill = 0x845921; //fixed
+		KGameSys_m_nSelUID = 0x834E8C; //fixed
+		CGame_Character_m_bSkillCast = 0x845915; //fixed
+		CGame_Character_m_bComboSkill = 0x84591C; //fixed
+		KGameSys_m_bGamePlay = 0x91DC48; //fixed
+		TabKeyRange = 0x845994; //FLOAT VALUE for Tab key, fixed
+		KSetting_op_m_nParty_Refusal = 0x834E69; //fixed
+		KSetting_op_m_nTrade_Refusal = 0x834E68; //fixed
+		KSetting_op_m_nPVP_Refusal = 0x834E6A; //fixed
+		KGameSys_m_bTarget = 0x91DB94; //fixed
+		XEngine_m_nAction = 0x851F30; //fixed
+		BattleIndicator = 0x91DF10; //fixed
+
+		bSetFrame = 0x91F9FC; //fixed
+		AttackPacketId = 0x640B25; //fixed
+		PreSkillPacketId = 0x41458C; //fixed
+		PreSkillFocusShotPacketId = 0x41549A; //fixed
+		SkillPacketId = 0x414CAE; //fixed
+		SkillAOEPacketId = 0x414F08; //fixed
+		SkillBuffPacketId = 0x41559E; //fixed
+		MovePacketId = 0x410CDF; //fixed
+		StopMovePacketId = 0x410CE2; //fixed
+		useOnItemPacketId = 0x54AC7D; //fixed
+		itemPickupPacketId = 0x64338A; //fixed
+		itemPickUpPacketAppender = 0; //not found
+
+		OverwriteJump(0xE8, (LPVOID)0x7216D9, (int)CGame_Character_CheckKeyState_Hook, 5); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x5D53FE, (int)ClearTarget, 5); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x7231EB, (int)KGameSys_OnLButtonDownHook, 5); //fixed
+
+		//KGuildSystem::GetMyGuildClass
+		//OverwriteJump(0xE8, (LPVOID)0x6ED11C, (int)KGuildSystem_AddToInfoMessage, 5); //KGuildSystem::DisConnect_InGuild
+		//OverwriteJump(0xE8, (LPVOID)0x6EDAF0, (int)KGuildSystem_AddToInfoMessage, 5); //KGuildSystem::Secession_InGuild
+		//OverwriteJump(0xE8, (LPVOID)0x6ED6D0, (int)KGuildSystem_AddToInfoMessage, 5); //KGuildSystem::Banish_InGuild
+
+		BYTE val = 0xEB;
+		MemMove((LPVOID)0x65F9A1, &val, 1); //window resolution width fixed
+		MemMove((LPVOID)0x65F9B7, &val, 1); //window resolution height fixed
+		OverwriteMemory((LPVOID)0x7B55E4, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7B5AEC, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7B5BD4, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7B700C, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7B715C, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7B88F4, (int)NoMobCollision); //fixed
+		OverwriteMemory((LPVOID)0x7D6DD0, (int)KGameSys_OnRButtonDownHook); //fixed
+		//MemMove((LPVOID)0x41EF49, &val, 1); //Patch something with Target Clicked == this
+		ZoomAddress = 0x7F9838; //fixed
+		ZoomValue = 179.625f;
+		DWORD zoomDistance;
+		std::memcpy(&zoomDistance, &ZoomValue, sizeof(ZoomValue));
+		MemMove((LPVOID)ZoomAddress, &zoomDistance, 4);
+
+		//OverwriteMemory((LPVOID)0x833724, (int)sub_100056D0); //Check this out if it's important.
+
+		OverwriteJump(0xE8, (LPVOID)0x45D60C, (int)TwiceAsFastGetTickCount, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x5CCD54, (int)OnRecvHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x491740, (int)HideObjectsHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x4D7736, (int)HideObjectsHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x4F93A3, (int)HideObjectsHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x500473, (int)HideObjectsHook, 5u); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x5F3459, (int)HideObjectsHook, 5u); //fixed
+
+		OutputDebugString(_XOR_("PROXYDLL: OldGameEngine hooks done.\r\n"));
+	}
+
 	if (isGameTiMo) {
 		OutputDebugString(_XOR_("PROXYDLL: TiMo detected.\r\n"));
 		KWindowCollector_CloseTop = reinterpret_cast<KWindowCollector_CloseTop_t>(0x482870); //fixed
@@ -9246,6 +11113,7 @@ void DoHooks()
 		Control_CContext_SetFocus = reinterpret_cast<Control_CContext_SetFocus_t>(0x761F30); //fixed
 		ProcessSocketMsg = reinterpret_cast<ProcessSocketMsg_t>(0x673450); //fixed
 		KGameSys_AddChattingMessage = reinterpret_cast<KGameSys_AddChattingMessage_t>(0x6E72C0); //fixed
+		KCommand_ProcessCommand = (bool(__cdecl*)(const char*))0x6FFF10; //fixed
 		KMacro_FindSkill = reinterpret_cast<KMacro_FindSkill_t>(0x4DA670); //fixed
 		CGame_Character_FindCharacter = reinterpret_cast<CGame_Character_FindCharacter_t>(0x428490); //fixed
 		KMacro_CSkill_GetDelayTime = reinterpret_cast<KMacro_CSkill_GetDelayTime_t>(0x4DF4A0); //fixed
@@ -9312,7 +11180,13 @@ void DoHooks()
 		bSetFrame = 0x9F18B4; //fixed
 		AttackPacketId = 0x6DFF89; //fixed
 		PreSkillPacketId = 0x4311CA; //fixed
+		PreSkillFocusShotPacketId = 0x431EE2; //fixed
 		SkillPacketId = 0x4317DD; //fixed
+		SkillAOEPacketId = 0x431906; //fixed
+		SkillBuffPacketId = 0x43207C; //fixed
+		MovePacketId = 0x42D270; //fixed
+		StopMovePacketId = 0x42D273; //fixed
+		useOnItemPacketId = 0x5AE58B; //fixed
 		itemPickupPacketId = 0x6E2CAA; //fixed
 		itemPickUpPacketAppender = 0x6E2C890; //fixed
 
@@ -9367,10 +11241,11 @@ void DoHooks()
 
 	if (!CHyperView_SetText) {
 		DWORD CHyperViewSetTextAddress = BaseAddressStart;
+		DWORD CHyperViewSetTextAddressFound = 0;
 		DWORD AddressCounter = 0;
 		while (true) {
 			//Need to search relative addresses
-			CHyperViewSetTextAddress = FindPattern(
+			CHyperViewSetTextAddressFound = FindPattern(
 				(DWORD)CHyperViewSetTextAddress + 1,
 				BaseAddressEnd,
 				_XOR_("55 8B EC 83 EC 08 89 4D F8 8B 45 08 50 8B 4D F8 8B 51 74 8B 45 F8 8B 48 74 8B 12 8B 42 44 FF D0"),
@@ -9378,14 +11253,27 @@ void DoHooks()
 				FALSE
 			);
 
-			if (CHyperViewSetTextAddress) {
+			//Old Game Engine
+			if (!CHyperViewSetTextAddressFound) {
+				CHyperViewSetTextAddressFound = FindPattern(
+					(DWORD)CHyperViewSetTextAddress + 1,
+					BaseAddressEnd,
+					_XOR_("55 8B EC 83 EC 08 89 4D F8 8B 45 08 50 8B 4D F8 8B 51 74 8B 45 F8 8B 48 74 8B 12 FF 52 ?? 89 45 FC"),
+					0,
+					FALSE
+				);
+			}
+
+			CHyperViewSetTextAddress = CHyperViewSetTextAddressFound;
+
+			if (CHyperViewSetTextAddress && CHyperViewSetTextAddressFound) {
 				switch (AddressCounter) {
 				case 0:
 					break;
 				case 1:
-					if (!CHyperView_SetText && CHyperViewSetTextAddress)
+					if (!CHyperView_SetText && CHyperViewSetTextAddressFound)
 					{
-						CHyperView_SetText = (void(__thiscall*)(int, const char*, const char*))CHyperViewSetTextAddress;
+						CHyperView_SetText = (void(__thiscall*)(int, const char*, const char*))CHyperViewSetTextAddressFound;
 #ifdef DEBUGMODE
 						Log(false, _XOR_("CHyperView_SetText: [%X]\n"), CHyperView_SetText);
 #endif
@@ -9414,6 +11302,30 @@ void DoHooks()
 			0,
 			FALSE
 		); 
+
+		//Old Engine
+		if (!KWindowCollector_Find)
+		{
+			KWindowCollector_Find = (int(__cdecl*)(const char*))FindPattern(
+				(DWORD)BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("55 8B EC 83 EC 44 A1 ?? ?? ?? ?? 89 45 DC 8B 4D DC 89 4D FC EB 09 8B 55 FC 83 C2 04 89 55 FC A1 ?? ?? ?? ?? 89 45 D8"),
+				0,
+				FALSE
+			);
+		}
+
+		//Curel
+		if (!KWindowCollector_Find)
+		{
+			KWindowCollector_Find = (int(__cdecl*)(const char*))FindPattern(
+				(DWORD)BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("55 8B EC 81 EC 88 00 00 00 8D 45 F8 50 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? EB 08 8D 4D F8"),
+				0,
+				FALSE
+			);
+		}
 #ifdef DEBUGMODE
 		Log(false, _XOR_("KWindowCollector_Find: [%X]\n"), KWindowCollector_Find);
 #endif
@@ -9428,6 +11340,18 @@ void DoHooks()
 			0,
 			FALSE
 		);
+
+		//Old Engine
+		if (!KWindowCollector_CloseReservation)
+		{
+			KWindowCollector_CloseReservation = (bool(__cdecl*)(const char*))FindPattern(
+				(DWORD)BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("55 8B EC 83 EC 1C A1 ?? ?? ?? ?? 89 45 F0 8B 4D F0 89 4D FC EB 09 8B 55 FC 83 C2 04 89 55 FC A1 ?? ?? ?? ?? 89 45 EC"),
+				0,
+				FALSE
+			);
+		}
 #ifdef DEBUGMODE
 		Log(false, _XOR_("KWindowCollector_CloseReservation: [%X]\n"), KWindowCollector_CloseReservation);
 #endif
@@ -9465,6 +11389,17 @@ void DoHooks()
 				FALSE
 			);
 		}
+
+		//Old Engine
+		if (!Send_Skill) {
+			Send_Skill = (bool(__cdecl*)(unsigned char bySkill, bool bGubun))FindPattern(
+				BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("55 8B EC 81 EC ?? ?? 00 00 E8 ?? ?? ?? ?? 85 C0 74 17 83 3D ?? ?? ?? ?? 00 74 0E"),
+				0,
+				FALSE
+			);
+		}
 #ifdef DEBUGMODE
 		Log(false, _XOR_("Send_Skill: [%X]\n"), Send_Skill);
 #endif
@@ -9478,6 +11413,17 @@ void DoHooks()
 			0,
 			FALSE
 		);
+
+		//Old Engine
+		if (!Send_Item) {
+			Send_Item = (bool(__cdecl*)(int fmax))FindPattern(
+				BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("55 8B EC 51 8B 45 08 50 E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 64 B9 01 00 00 00"),
+				0,
+				FALSE
+			);
+		}
 #ifdef DEBUGMODE
 		Log(false, _XOR_("Send_Item: [%X]\n"), Send_Item);
 #endif
@@ -9491,6 +11437,17 @@ void DoHooks()
 			0,
 			FALSE
 		);
+
+		//Old Engine
+		if (!SetMonsterTargetId) {
+			SetMonsterTargetId = (void(__cdecl*)(DWORD))FindPattern(
+				BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("55 8B EC 83 EC 0C 83 7D 08 00 75 05 E9 ?? 00 00 00 8B 45 08 8B 10 8B 4D 08 FF 52 ?? 0F B6 C0 85 C0 75 05"),
+				0,
+				FALSE
+			);
+		}
 #ifdef DEBUGMODE
 		Log(false, _XOR_("SetMonsterTargetId: [%X]\n"), SetMonsterTargetId);
 #endif
@@ -9514,35 +11471,48 @@ uintptr_t GetRemoteModuleBase(DWORD dwProcessId, const char* exportName) {
 		if (VirtualQueryEx(hProcess, (LPCVOID)addr, &mbi, sizeof(mbi)) == 0)
 			break;
 
-		if ((mbi.State & MEM_COMMIT) && (mbi.Protect & (PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_READWRITE | PAGE_READONLY))) {
+		if ((mbi.State & MEM_COMMIT) &&
+			(mbi.Protect & (PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_READWRITE | PAGE_READONLY))) {
+
 			// Check for 'MZ' signature
 			WORD mz = 0;
 			if (ReadProcessMemory(hProcess, mbi.BaseAddress, &mz, sizeof(mz), nullptr) && mz == IMAGE_DOS_SIGNATURE) {
 				IMAGE_DOS_HEADER dos{};
 				if (ReadProcessMemory(hProcess, mbi.BaseAddress, &dos, sizeof(dos), nullptr)) {
-					IMAGE_NT_HEADERS32 nt32{};
-					if (ReadProcessMemory(hProcess, (BYTE*)mbi.BaseAddress + dos.e_lfanew, &nt32, sizeof(nt32), nullptr)) {
-						if (nt32.Signature == IMAGE_NT_SIGNATURE) {
-							uint32_t exportRva = nt32.OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress;
-							if (exportRva) {
-								IMAGE_EXPORT_DIRECTORY exp{};
-								if (ReadProcessMemory(hProcess, (BYTE*)mbi.BaseAddress + exportRva, &exp, sizeof(exp), nullptr)) {
-									if (exp.NumberOfNames > 0) {
-										DWORD* nameRvas = new DWORD[exp.NumberOfNames];
-										if (ReadProcessMemory(hProcess, (BYTE*)mbi.BaseAddress + exp.AddressOfNames, nameRvas, sizeof(DWORD) * exp.NumberOfNames, nullptr)) {
-											for (DWORD i = 0; i < exp.NumberOfNames; i++) {
-												char name[256] = {};
-												if (ReadProcessMemory(hProcess, (BYTE*)mbi.BaseAddress + nameRvas[i], name, sizeof(name), nullptr)) {
-													// Check for the specific export you want
-													if (strcmp(name, exportName) == 0) {
-														delete[] nameRvas;
-														CloseHandle(hProcess);
-														return (uintptr_t)mbi.BaseAddress; // base of ntdll.dll
+					// Validate e_lfanew to avoid reading outside the region
+					if (dos.e_lfanew >= sizeof(IMAGE_DOS_HEADER) && dos.e_lfanew < mbi.RegionSize - sizeof(IMAGE_NT_HEADERS32)) {
+						IMAGE_NT_HEADERS32 nt32{};
+						if (ReadProcessMemory(hProcess, (BYTE*)mbi.BaseAddress + dos.e_lfanew, &nt32, sizeof(nt32), nullptr)) {
+							if (nt32.Signature == IMAGE_NT_SIGNATURE) {
+								uint32_t exportRva = nt32.OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress;
+								if (exportRva) {
+									IMAGE_EXPORT_DIRECTORY exp{};
+									if (ReadProcessMemory(hProcess, (BYTE*)mbi.BaseAddress + exportRva, &exp, sizeof(exp), nullptr)) {
+										// Sanity check: NumberOfNames should be reasonable
+										const DWORD MAX_EXPORT_NAMES = 65536; // well above any real PE file
+										if (exp.NumberOfNames > 0 && exp.NumberOfNames < MAX_EXPORT_NAMES) {
+											// Allocate memory for the name RVAs using nothrow to avoid exceptions
+											DWORD* nameRvas = new(std::nothrow) DWORD[exp.NumberOfNames];
+											if (nameRvas) {
+												if (ReadProcessMemory(hProcess, (BYTE*)mbi.BaseAddress + exp.AddressOfNames,
+													nameRvas, sizeof(DWORD) * exp.NumberOfNames, nullptr)) {
+													for (DWORD i = 0; i < exp.NumberOfNames; i++) {
+														char name[256];
+														// Read at most sizeof(name)-1 bytes to leave room for null terminator
+														if (ReadProcessMemory(hProcess, (BYTE*)mbi.BaseAddress + nameRvas[i],
+															name, sizeof(name) - 1, nullptr)) {
+															name[sizeof(name) - 1] = '\0';  // force null-termination
+															if (strcmp(name, exportName) == 0) {
+																delete[] nameRvas;
+																CloseHandle(hProcess);
+																return (uintptr_t)mbi.BaseAddress;
+															}
+														}
 													}
 												}
+												delete[] nameRvas;
 											}
 										}
-										delete[] nameRvas;
 									}
 								}
 							}
@@ -10026,98 +11996,6 @@ BOOL ModifyIATTableToLoadDll(DWORD dwProcessId)
 	return TRUE;
 }
 
-// Define signature if your SDK lacks it. Adjust if you target NtCreateUserProcess etc.
-typedef NTSTATUS(NTAPI* NtCreateProcess_t)(
-	PHANDLE ProcessHandle,
-	ACCESS_MASK DesiredAccess,
-	POBJECT_ATTRIBUTES ObjectAttributes,
-	HANDLE ParentProcess,
-	BOOLEAN InheritObjectTable,
-	HANDLE SectionHandle,
-	HANDLE DebugPort,
-	HANDLE ExceptionPort
-	);
-
-// Pointer to real function (trampoline)
-static NtCreateProcess_t Real_NtCreateProcess = nullptr;
-
-// Function pointer for the original CreateProcessA
-static BOOL(WINAPI* Real_CreateProcessA)(
-	LPCSTR lpApplicationName,
-	LPSTR lpCommandLine,
-	LPSECURITY_ATTRIBUTES lpProcessAttributes,
-	LPSECURITY_ATTRIBUTES lpThreadAttributes,
-	BOOL bInheritHandles,
-	DWORD dwCreationFlags,
-	LPVOID lpEnvironment,
-	LPCSTR lpCurrentDirectory,
-	LPSTARTUPINFOA lpStartupInfo,
-	LPPROCESS_INFORMATION lpProcessInformation
-	) = CreateProcessA;
-
-// Function pointer to hold the original CreateProcessW
-static BOOL(WINAPI* Real_CreateProcessW)(
-	LPCWSTR lpApplicationName,
-	LPWSTR lpCommandLine,
-	LPSECURITY_ATTRIBUTES lpProcessAttributes,
-	LPSECURITY_ATTRIBUTES lpThreadAttributes,
-	BOOL bInheritHandles,
-	DWORD dwCreationFlags,
-	LPVOID lpEnvironment,
-	LPCWSTR lpCurrentDirectory,
-	LPSTARTUPINFOW lpStartupInfo,
-	LPPROCESS_INFORMATION lpProcessInformation
-	) = CreateProcessW;
-
-static HINSTANCE(WINAPI* Real_ShellExecuteA)(HWND hwnd, LPCSTR lpOperation, LPCSTR lpFile, LPCSTR lpParameters, LPCSTR lpDirectory, INT nShowCmd) = ShellExecuteA;
-static HINSTANCE(WINAPI* Real_ShellExecuteW)(HWND hwnd, LPCWSTR lpOperation, LPCWSTR lpFile, LPCWSTR lpParameters, LPCWSTR lpDirectory, INT nShowCmd) = ShellExecuteW;
-static BOOL(WINAPI* Real_ShellExecuteExA)(SHELLEXECUTEINFOA* pInfo) = ShellExecuteExA;
-static BOOL(WINAPI* Real_ShellExecuteExW)(SHELLEXECUTEINFOW* pInfo) = ShellExecuteExW;
-
-static BOOL(WINAPI* Real_Module32FirstW)(HANDLE hSnapshot, LPMODULEENTRY32W lpme) = Module32FirstW;
-static BOOL(WINAPI* Real_Module32NextW)(HANDLE hSnapshot, LPMODULEENTRY32W lpme) = Module32NextW;
-static BOOL(WINAPI* Real_Module32First)(HANDLE hSnapshot, LPMODULEENTRY32 lpme) = Module32First;
-static BOOL(WINAPI* Real_Module32Next)(HANDLE hSnapshot, LPMODULEENTRY32 lpme) = Module32Next;
-
-typedef DWORD(WINAPI* GetModuleFileNameA_t)(HMODULE, LPSTR, DWORD);
-typedef DWORD(WINAPI* GetModuleFileNameW_t)(HMODULE, LPWSTR, DWORD);
-typedef DWORD(WINAPI* K32GetModuleFileNameExW_t)(HANDLE, HMODULE, LPWSTR, DWORD);
-typedef DWORD(WINAPI* K32GetModuleFileNameExA_t)(HANDLE, HMODULE, LPSTR, DWORD);
-typedef DWORD(WINAPI* K32GetModuleBaseNameW_t)(HANDLE, HMODULE, LPWSTR, DWORD);
-typedef DWORD(WINAPI* K32GetModuleBaseNameA_t)(HANDLE, HMODULE, LPSTR, DWORD);
-
-static GetModuleFileNameA_t      Real_GetModuleFileNameA = GetModuleFileNameA;
-static GetModuleFileNameW_t      Real_GetModuleFileNameW = GetModuleFileNameW;
-static K32GetModuleFileNameExA_t Real_K32GetModuleFileNameExA = K32GetModuleFileNameExA;
-static K32GetModuleFileNameExW_t Real_K32GetModuleFileNameExW = K32GetModuleFileNameExW;
-static K32GetModuleBaseNameA_t   Real_K32GetModuleBaseNameA = K32GetModuleBaseNameA;
-static K32GetModuleBaseNameW_t   Real_K32GetModuleBaseNameW = K32GetModuleBaseNameW;
-
-using EnumProcessModules_t = BOOL(WINAPI*)(HANDLE, HMODULE*, DWORD, LPDWORD);
-static EnumProcessModules_t Real_EnumProcessModules = nullptr;
-static EnumProcessModules_t Real_K32EnumProcessModules = nullptr;
-
-using GetModuleInformation_t = BOOL(WINAPI*)(HANDLE, HMODULE, LPMODULEINFO, DWORD);
-static GetModuleInformation_t Real_GetModuleInformation = nullptr;
-static GetModuleInformation_t Real_K32GetModuleInformation = nullptr;
-
-static HANDLE(WINAPI* Real_FindFirstFileA)(LPCSTR lpFileName, LPWIN32_FIND_DATAA lpFindFileData) = FindFirstFileA;
-static BOOL(WINAPI* Real_FindNextFileA)(HANDLE hFindFile, LPWIN32_FIND_DATAA lpFindFileData) = FindNextFileA;
-static HANDLE(WINAPI* Real_FindFirstFileW)(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFindFileData) = FindFirstFileW;
-static BOOL(WINAPI* Real_FindNextFileW)(HANDLE hFindFile, LPWIN32_FIND_DATAW lpFindFileData) = FindNextFileW;
-static DWORD(WINAPI* Real_GetFullPathNameA)(LPCSTR lpFileName, DWORD nBufferLength, LPSTR lpBuffer, LPSTR* lpFilePart) = GetFullPathNameA;
-static DWORD(WINAPI* Real_GetFullPathNameW)(LPCWSTR lpFileName, DWORD nBufferLength, LPWSTR lpBuffer, LPWSTR* lpFilePart) = GetFullPathNameW;
-static DWORD(WINAPI* Real_GetFileAttributesA)(LPCSTR lpFileName) = GetFileAttributesA;
-static DWORD(WINAPI* Real_GetFileAttributesW)(LPCWSTR lpFileName) = GetFileAttributesW;
-
-typedef NTSTATUS(NTAPI* NtQueryInformationThread_t)(
-	HANDLE ThreadHandle,
-	ULONG ThreadInformationClass,
-	PVOID ThreadInformation,
-	ULONG ThreadInformationLength,
-	PULONG ReturnLength
-	);
-
 // Utility: safe print for UNICODE_STRING in ObjectAttributes
 void SafePrintObjectName(POBJECT_ATTRIBUTES oa)
 {
@@ -10309,6 +12187,360 @@ static DWORD SuspendAllThreadsOfShield()
 
 	CloseHandle(hSnap);
 	return suspendedCount;
+}
+
+static void EngineProtectionBypass()
+{
+	// Find Engine.dll base + size in current process
+	HMODULE hEngine = GetModuleHandleA(_XOR_("Engine.dll"));
+
+	//OutputDebugStringFormat(_XOR_("Engine.dll: %p\n"), hEngine);
+
+	if (!hEngine) {
+		// Not loaded; nothing to do
+		return;
+	}
+	BYTE* modBase = reinterpret_cast<BYTE*>(hEngine);
+
+	// Read SizeOfImage from PE header (works for current process)
+	IMAGE_DOS_HEADER* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(modBase);
+	if (!dos || dos->e_magic != IMAGE_DOS_SIGNATURE) return;
+	IMAGE_NT_HEADERS* nt = reinterpret_cast<IMAGE_NT_HEADERS*>(modBase + dos->e_lfanew);
+	if (!nt || nt->Signature != IMAGE_NT_SIGNATURE) return;
+	uintptr_t engineBase = reinterpret_cast<uintptr_t>(modBase);
+	uintptr_t engineEnd = engineBase + static_cast<uintptr_t>(nt->OptionalHeader.SizeOfImage);
+
+	DWORD SpeedHackProtectionOff = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("8B 0D ?? ?? ?? ?? 83 F9 FF 74 ?? A1 E4 05 8E 00 C1 F9 0E 39 88 F4 4B 00 00 0F 85 ?? ?? 00 00 A1 E4 05 8E 00 8B 80 3C 44 00 00 81 B8 ?? 00 00 00 15 02 00 00 0F 85 ?? ?? 00 00 81 B8 ?? 00 00 00 20 03 00 00 0F 85 ?? ?? 00 00"),
+		0,  // offset to packet instruction (inst start)
+		FALSE// extract packet instruction
+	);
+	if (SpeedHackProtectionOff) {
+		//OutputDebugStringFormat(_XOR_("Protection Found Engine.dll %p %d\n"), (void*)SpeedHackProtectionOff, *(BYTE*)(SpeedHackProtectionOff+2));
+
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)SpeedHackProtectionOff, 75, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			// modify safely
+			memcpy((void*)SpeedHackProtectionOff, _XOR_("\x90"), 75);
+			VirtualProtect((LPVOID)SpeedHackProtectionOff, 75, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll SpeedHack Protection Off at %p\n"), (void*)SpeedHackProtectionOff);
+		}
+	}
+
+	//6A 0B 68 ?? ?? ?? ?? 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ??
+	//68 ?? ?? ?? ?? 11 45 D4 0F 11 45 E4 66 0F D6 45 F4 FF 15 ?? ?? ?? ?? 6A FF
+	/*
+	DWORD DecoratedMessageBoxCall = PointerFindPattern(engineBase, engineEnd, (BYTE*)_XOR_("\x68\x00\x00\x00\x00\x0F\x11\x45\xD4\x0F\x11\x45\xE4\x66\x0F\xD6\x45\xF4\xFF\x15\x00\x00\x00\x00\x6A\xFF"), _XOR_("x????xxxxxxxxxxxxxxx????xx"), 20, TRUE);
+	if (DecoratedMessageBoxCall) {
+		OutputDebugStringFormat(_XOR_("DecoratedMessageBoxCall Engine.dll %p %d\n"), (void*)DecoratedMessageBoxCall, DecoratedMessageBoxCall);
+
+		BYTE pattern[] = { 0xFF, 0x15, 0x00, 0x00, 0x00, 0x00 };
+		memcpy((void*)(pattern+2), (void*)&DecoratedMessageBoxCall, 4);
+		OutputDebugStringFormat(_XOR_("DecoratedMessageBoxCall Engine.dll %X %X %X %X %X %X\n"), pattern[0], pattern[1], pattern[2], pattern[3], pattern[4], pattern[5]);
+
+		DWORD current = engineBase;
+
+		while (current < engineEnd)
+		{
+			DWORD addr = PointerFindPattern(
+				(DWORD)current,
+				(DWORD)engineEnd,
+				pattern,
+				_XOR_("xxxxxx"),
+				6,
+				TRUE
+			);
+
+			if (!addr)
+				break;
+
+			DWORD oldProtect;
+			if (VirtualProtect((LPVOID)addr, 6, PAGE_EXECUTE_READWRITE, &oldProtect))
+			{
+				OutputDebugStringFormat(_XOR_("Patched\n"));
+				memset((void*)addr, (int)_XOR_("\x90"), 6); // NOP 6 bytes
+				VirtualProtect((LPVOID)addr, 6, oldProtect, &oldProtect);
+			}
+
+			// Move forward to avoid infinite loop
+			current = addr + 6;
+		}
+	}
+	*/
+
+	/*
+	//Patch Login Force stopper.
+	//83 BD 4C FF FF FF 10 8D 8D 38 FF FF FF 0F 43 8D 38 FF FF FF E8 ?? ?? ?? ??
+	DWORD LoginForceStopper = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("83 BD 4C FF FF FF 10 8D 8D 38 FF FF FF 0F 43 8D 38 FF FF FF E8 ?? ?? ?? ??"),
+		21,  // offset to packet instruction (inst start)
+		FALSE// extract packet instruction
+	);
+	if (LoginForceStopper)
+	{
+		// Locate CALL (E8)
+		DWORD callAddr = LoginForceStopper;
+		INT rel = *(INT*)(LoginForceStopper);
+		DWORD callTarget = callAddr + 5 + rel - 1;
+
+		// NOP the CALL (5 bytes)
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)callAddr, 5, PAGE_EXECUTE_READWRITE, &oldProtect))
+		{
+			memcpy((void*)callAddr, "\xC3\x90\x90\x90\x90", 5);
+			VirtualProtect((LPVOID)callAddr, 5, oldProtect, &oldProtect);
+		}
+
+		if (VirtualProtect((LPVOID)(LoginForceStopper-1), 5, PAGE_EXECUTE_READWRITE, &oldProtect))
+		{
+			memset((void*)(LoginForceStopper-1), 0x90, 5);
+			VirtualProtect((LPVOID)(LoginForceStopper - 1), 5, oldProtect, &oldProtect);
+		}
+
+		//OutputDebugStringFormat(_XOR_("LoginForceStopper CALL at %p -> %p NOP'd\n"), (void*)callAddr, (void*)callTarget);
+	}
+*/
+
+	//Patch Decorated #1 Messagebox JMP Address to not close game when exiting.
+	//68 01 80 00 50 68 ?? ?? ?? ?? 68 ?? ?? ?? ?? 6A 00 FF 15 ?? ?? ?? ?? 6A 01 FF 35 ?? ?? ?? ?? 6A 30 50 FF 15 ?? ?? ?? ?? E9 ?? 00 00 00
+	//Patch Decorated #2 Messagebox to not close game when exiting.
+	//6A 00 FF 15 ?? ?? ?? ?? 6A 01 FF 15 ?? ?? ?? ?? 6A 00 68 AC 0D 00 00 6A 01 53
+	DWORD DecoratedMessageBoxExit = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("6A 00 FF 15 ?? ?? ?? ?? 6A 01 FF 15 ?? ?? ?? ?? 6A 00 68 AC 0D 00 00 6A 01 53"),
+		0,  // offset to packet instruction (inst start)
+		FALSE// extract packet instruction
+	);
+
+	if (DecoratedMessageBoxExit) {
+		BYTE replace[5];
+		memcpy(replace, _XOR_("\xE9\xE4\x00\x00\x00"), 5);
+		/*
+		DWORD src = DecoratedMessageBoxExit;
+		DWORD dst = DecoratedMessageBoxExit+0xE4;
+		INT rel = dst - (src + 5);
+		memcpy(&replace[1], &rel, 4);
+		memcpy(&replace[1], &callTarget, 4);
+		*/
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)DecoratedMessageBoxExit, 5, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			memcpy((void*)DecoratedMessageBoxExit, (void*)replace, 5);
+			VirtualProtect((LPVOID)DecoratedMessageBoxExit, 5, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll DecoratedMessageBoxExit %p\n"), (void*)DecoratedMessageBoxExit);
+		}
+	}
+
+
+	/*
+	//Prevent Game from crashing.
+	//55 8B EC 81 EC ?? ?? 00 00 6A 17 E8 ?? ?? ?? ?? 85 C0 74 ?? 6A 02 59 CD 29 A3 ?? ?? ?? ??  89 0D ?? ?? ?? ?? 89 15 ?? ?? ?? ?? 89 1D ?? ?? ?? ?? 89 35 ?? ?? ?? ??
+	DWORD CrashPrevent = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("55 8B EC 81 EC ?? ?? 00 00 6A 17 E8 ?? ?? ?? ?? 85 C0 74 ?? 6A 02 59 CD 29 A3 ?? ?? ?? ??  89 0D ?? ?? ?? ?? 89 15 ?? ?? ?? ?? 89 1D ?? ?? ?? ?? 89 35 ?? ?? ?? ??"),
+		0,  // offset to packet instruction (inst start)
+		FALSE// extract packet instruction
+	);
+	if (CrashPrevent) {
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)CrashPrevent, 3, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			memcpy((LPVOID)CrashPrevent, "\x55\x8B\xEC\x81\xEC\x24\x03\x00\x00\x8B\xE5\x5D\xC3", 13);
+			VirtualProtect((LPVOID)CrashPrevent, 3, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll CRASH %p\n"), (void*)CrashPrevent);
+		}
+	}
+	*/
+
+/*
+	DWORD FindFileProtection = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("6A 00 FF 35 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 05 ?? ?? 00 00 C6 45 ?? 00 A3 ?? ?? ?? ?? 0F 57 C0 6A 17 8D 45 ?? C7 45 ?? 00 00 00 00 50 68 ?? ?? ?? ?? 0F 11 ?? ?? 66 C7 ?? ?? 00 00 FF 15 ?? ?? ?? ?? 8D 4D ?? E8 ?? ?? ?? ?? 66 0F 1F 84 00 00 00 00 00"),
+		0,  // offset to packet instruction (inst start)
+		FALSE// extract packet instruction
+	);
+	if (FindFileProtection) {
+		//OutputDebugStringFormat(_XOR_("FindFileProtection Engine.dll %p %d\n"), (void*)FindFileProtection, *(BYTE*)(FindFileProtection+2));
+
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)FindFileProtection, 89, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			memcpy((void*)FindFileProtection, _XOR_("\x90"), 89);
+			VirtualProtect((LPVOID)FindFileProtection, 89, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll FindFileProtection %p\n"), (void*)FindFileProtection);
+		}
+	}
+
+	DWORD FindFileProtection2 = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("C6 85 ?? ?? ?? ?? 2E E8 ?? ?? ?? ?? 83 F8 FF 0F 84 ?? 00 00 00 6A FF 50"),
+		15,  // offset to packet instruction (inst start)
+		FALSE// extract packet instruction
+	);
+	if (FindFileProtection2) {
+		//OutputDebugStringFormat(_XOR_("FindFileProtection2 Engine.dll %p\n"), (void*)FindFileProtection2);
+
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)FindFileProtection2, 5, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			BYTE replace[5];
+			memcpy(replace, _XOR_("\xE9\xA4\x00\x00\x00"), 5);
+			// modify safely
+			replace[1] = *(BYTE*)(FindFileProtection2 + 2) + 1;
+			memcpy((void*)FindFileProtection2, replace, 5);
+			VirtualProtect((LPVOID)FindFileProtection2, 5, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll FindFileProtection2 %p\n"), (void*)FindFileProtection2);
+		}
+	}
+
+	DWORD ProtectionFoundNew2 = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("53 FF 15 ?? ?? ?? ?? 83 C4 04 84 C0 0F 85 ?? 00 00 00 FF 35 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 83 C4 04 84 C0 0F 85 ?? 00 00 00 68 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 83 C4 04 84 C0 0F 85 ?? 00 00 00"),
+		0,  // offset to packet instruction (inst start)
+		FALSE// extract packet instruction
+	);
+	if (ProtectionFoundNew2) {
+		//OutputDebugStringFormat(_XOR_("Protection Found Engine.dll %p %d\n"), (void*)ProtectionFoundNew2, *(BYTE*)(ProtectionFoundNew2 +2));
+
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)ProtectionFoundNew2, 63, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			memset((void*)ProtectionFoundNew2, (BYTE)_XOR_("\x90"), 63);
+			VirtualProtect((LPVOID)ProtectionFoundNew2, 63, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll ProtectionFoundNew2 at %p\n"), (void*)ProtectionFoundNew2);
+		}
+	}
+*/
+
+	//FF 15 ?? ?? ?? ?? 6A 00 A3 ?? ?? ?? ?? E8 ?? ?? ?? ??
+	DWORD PreventLogins = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("FF 15 ?? ?? ?? ?? 6A 00 A3 ?? ?? ?? ?? E8 ?? ?? ?? ??"),
+		9,  // offset to packet instruction (inst start)
+		TRUE// extract packet instruction
+	);
+	if (PreventLogins) {
+		//OutputDebugStringFormat(_XOR_("PreventLogins Found Engine.dll %p %d\n"), (void*)PreventLogins, *(BYTE*)PreventLogins);
+		// This pattern is found in the thread entry point of Engine.dll threads. By patching it to skip the first few instructions, we can prevent the engine from detecting our hooks.
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)PreventLogins, 4, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			*(DWORD*)(PreventLogins) = 0;
+			VirtualProtect((LPVOID)PreventLogins, 4, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll PreventLogins at %p\n"), (void*)PreventLogins);
+		}
+	}
+
+/*
+	//Kill common_exit(a1, _crt_exit_full_cleanup, _crt_exit_terminate_process);
+	//8B FF 55 8B EC 6A 00 6A 00 FF 75 08 E8 ?? ?? ?? ?? 83 C4 0C 5D C3
+	DWORD killCommonExit = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("8B FF 55 8B EC 6A 00 6A 00 FF 75 08 E8 ?? ?? ?? ?? 83 C4 0C 5D C3"),
+		0,  // offset to packet instruction (inst start)
+		FALSE// extract packet instruction
+	);
+	if (killCommonExit) {
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)killCommonExit, 22, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			memset((void*)killCommonExit, 0x90, 22);
+			*(BYTE*)(killCommonExit) = (BYTE)_XOR_("\xC3"); // ret
+			VirtualProtect((LPVOID)killCommonExit, 22, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll common_exit %p\n"), (void*)killCommonExit);
+		}
+	}
+*/
+
+	//Replace timer for milliseconds for MessageBoxTimeout
+	DWORD messageBoxTimeout = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("74 13 68 B8 0B 00 00 6A 00 6A 10 68"),
+		3,  // offset to packet instruction (inst start)
+		FALSE// extract packet instruction
+	);
+	if (messageBoxTimeout) {
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)messageBoxTimeout, 4, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			memcpy((void*)messageBoxTimeout, (void*)_XOR_("\x00\x00\x00\x80"), 4); //2,147,483,648 milliseconds
+			VirtualProtect((LPVOID)messageBoxTimeout, 4, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll at %p\n"), (void*)messageBoxTimeout);
+		}
+	}
+
+	//Protection Flag
+	DWORD ProtectionFlag = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("6A 35 8D 45 B8 C6 05 ?? ?? ?? ?? 01 6A 00 50 E8 ?? ?? ?? ?? 83 C4 0C 8D 45 B8 6A 35 50"),
+		7,  // offset to packet instruction (inst start)
+		TRUE// extract packet instruction
+	);
+	if(ProtectionFlag)
+	{
+		//OutputDebugStringFormat(_XOR_("Old Value of Engine.dll %p %d\n"), (void*)ProtectionFlag, *(BYTE*)ProtectionFlag);
+		// This pattern is found in the thread entry point of Engine.dll threads. By patching it to skip the first few instructions, we can prevent the engine from detecting our hooks.
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)ProtectionFlag, 1, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			*(BYTE*)(ProtectionFlag) = 0;
+			VirtualProtect((LPVOID)ProtectionFlag, 1, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll at %p\n"), (void*)ProtectionFlag);
+		}
+	}
+
+
+	//Protection Flag Scania
+	DWORD ProtectionFlag2 = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("68 88 13 00 00 C6 05 ?? ?? ?? ?? 01 FF 15 ?? ?? ?? ?? 6A 01 FF 15 ?? ?? ?? ??"),
+		7,  // offset to packet instruction (inst start)
+		TRUE// extract packet instruction
+	);
+	if (ProtectionFlag2)
+	{
+		//OutputDebugStringFormat(_XOR_("Old Value of Engine.dll %p %d\n"), (void*)ProtectionFlag, *(BYTE*)ProtectionFlag);
+		// This pattern is found in the thread entry point of Engine.dll threads. By patching it to skip the first few instructions, we can prevent the engine from detecting our hooks.
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)ProtectionFlag2, 1, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			*(BYTE*)(ProtectionFlag2) = 0;
+			VirtualProtect((LPVOID)ProtectionFlag2, 1, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Engine.dll at %p\n"), (void*)ProtectionFlag2);
+		}
+	}
+}
+
+NTSTATUS NTAPI My_NtTerminateProcess(HANDLE ProcessHandle, NTSTATUS ExitStatus)
+{
+	//OutputDebugStringA("[NtTerminateProcess] called\n");
+	// Block termination of THIS process
+	//if (ProcessHandle == NtCurrentProcess)
+	//{
+	//	OutputDebugStringA("[NtTerminateProcess] Blocked termination of current process\n");
+		return STATUS_ACCESS_DENIED;
+	//}
+
+	// Allow normal behavior otherwise
+	//return Real_NtTerminateProcess(ProcessHandle, ExitStatus);
+}
+
+VOID WINAPI My_GetSystemInfo(LPSYSTEM_INFO lpSystemInfo)
+{
+	// call original first
+	Real_GetSystemInfo(lpSystemInfo);
+
+#ifdef DEBUGMODE
+	OutputDebugStringFormat(_XOR_("GetSystemInfo forced to equal"));
+#endif
+
+	// overwrite the values
+	lpSystemInfo->lpMinimumApplicationAddress = (LPVOID)0;
+	lpSystemInfo->lpMaximumApplicationAddress = (LPVOID)0;
 }
 
 HINSTANCE WINAPI My_ShellExecuteA(HWND hwnd, LPCSTR lpOperation, LPCSTR lpFile, LPCSTR lpParameters, LPCSTR lpDirectory, INT nShowCmd)
@@ -10746,13 +12978,189 @@ BOOL WINAPI My_Module32Next(HANDLE hSnapshot, LPMODULEENTRY32 lpme)
 	return result;
 }
 
+UINT WINAPI My_SetTimer(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC lpTimerFunc)
+{
+#ifdef DEBUGMODE
+	OutputDebugStringFormat(_XOR_("SetTimer called: ID=%u, Elapse=%u"), (UINT)nIDEvent, uElapse);
+#endif
+
+	// Modify the interval
+	if (uElapse == 3500)
+	{
+#ifdef DEBUGMODE
+		OutputDebugStringFormat(_XOR_("Modifying timer from 3500 to 2147483647"));
+#endif
+		nIDEvent = 1000;
+		uElapse = INT_MAX; // your desired value
+	}
+
+	return Real_SetTimer(hWnd, nIDEvent, uElapse, lpTimerFunc);
+}
+
+uintptr_t GetThreadStartAddress(HANDLE hThread)
+{
+	// Load NtQueryInformationThread dynamically from ntdll.dll
+	HMODULE hNtdll = GetModuleHandleA(_XOR_("ntdll.dll"));
+
+	OutputDebugStringFormat(_XOR_("ntdll.dll base: %p\n"), hNtdll);
+
+	if (!hNtdll) return 0;
+	NtQueryInformationThread_t NtQueryInformationThread =
+		(NtQueryInformationThread_t)GetProcAddress(hNtdll, _XOR_("NtQueryInformationThread"));
+
+	OutputDebugStringFormat(_XOR_("NtQueryInformationThread: %p\n"), NtQueryInformationThread);
+
+	if (!NtQueryInformationThread) return 0;
+
+	uintptr_t startAddress = 0;
+	NtQueryInformationThread(
+		hThread,
+		(THREADINFOCLASS)9, // ThreadQuerySetWin32StartAddress
+		&startAddress,
+		sizeof(startAddress),
+		nullptr
+	);
+	return startAddress;
+}
+
+bool IsThreadFromCurrentModule(DWORD tid)
+{
+	HANDLE hThread = OpenThread(THREAD_QUERY_INFORMATION, FALSE, tid);
+	if (!hThread)
+		return false;
+
+	uintptr_t start = GetThreadStartAddress(hThread);
+	CloseHandle(hThread);
+
+	if (!start)
+		return false;
+
+#ifdef DEBUGMODE
+	OutputDebugStringFormat(_XOR_("KalBotModuleStart = %d KalBotModuleEnd = %d"), KalBotModuleStart, KalBotModuleEnd);
+#endif
+
+	return (start >= KalBotModuleStart && start <= KalBotModuleEnd);
+}
+
+BOOL WINAPI My_Thread32First(HANDLE hSnapshot, LPTHREADENTRY32 lpte)
+{
+	BOOL result = Real_Thread32First(hSnapshot, lpte);
+
+	while (result)
+	{
+		if (IsThreadFromCurrentModule(lpte->th32ThreadID))
+		{
+#ifdef DEBUGMODE
+			OutputDebugStringFormat(_XOR_("Hiding thread: %u"), lpte->th32ThreadID);
+#endif
+			result = Real_Thread32Next(hSnapshot, lpte);
+			continue;
+		}
+
+		break;
+	}
+
+	return result;
+}
+
+BOOL WINAPI My_Thread32Next(HANDLE hSnapshot, LPTHREADENTRY32 lpte)
+{
+	BOOL result = Real_Thread32Next(hSnapshot, lpte);
+
+	while (result)
+	{
+		if (IsThreadFromCurrentModule(lpte->th32ThreadID))
+		{
+#ifdef DEBUGMODE
+			OutputDebugStringFormat(_XOR_("Hiding thread: %u"), lpte->th32ThreadID);
+#endif
+			result = Real_Thread32Next(hSnapshot, lpte);
+			continue;
+		}
+
+		break;
+	}
+
+	return result;
+}
+
+SIZE_T WINAPI My_VirtualQuery(
+	LPCVOID lpAddress,
+	PMEMORY_BASIC_INFORMATION lpBuffer,
+	SIZE_T dwLength
+)
+{
+	uintptr_t address = (uintptr_t)lpAddress;
+
+	bool isBot = (address >= KalBotModuleStart && address <= KalBotModuleEnd);
+
+	if (isBot) {
+#ifdef DEBUGMODE
+		OutputDebugStringA(_XOR_("[Hook] VirtualQuery blocked Bot lookup"));
+#endif
+		return 0;
+	}
+
+	SIZE_T result = Real_VirtualQuery(lpAddress, lpBuffer, dwLength);
+
+	if ((DWORD)lpBuffer->BaseAddress >= KalBotModuleStart && (DWORD)lpBuffer->BaseAddress <= KalBotModuleEnd) {
+#ifdef DEBUGMODE
+		OutputDebugStringA(_XOR_("[Hook] VirtualQuery blocked Bot lookup 2"));
+#endif
+		return 0;
+	}
+	return result;
+}
+
+BOOL WINAPI My_ReadProcessMemory(
+	HANDLE hProcess,
+	LPCVOID lpBaseAddress,
+	LPVOID lpBuffer,
+	SIZE_T nSize,
+	SIZE_T* lpNumberOfBytesRead
+)
+{
+	// Call original first (recommended for stability)
+	BOOL result = Real_ReadProcessMemory(
+		hProcess,
+		lpBaseAddress,
+		lpBuffer,
+		nSize,
+		lpNumberOfBytesRead
+	);
+
+	if (!result || !lpBuffer)
+		return result;
+
+	// Example: hide a module / region
+	uintptr_t addr = (uintptr_t)lpBaseAddress;
+
+	if (addr >= KalBotModuleStart && addr <= KalBotModuleEnd)
+	{
+#ifdef DEBUGMODE
+		OutputDebugStringA(_XOR_("[Hook] ReadProcessMemory blocked Bot lookup."));
+#endif
+		// Option 1: zero out the data
+		memset(lpBuffer, 0, nSize);
+
+		if (lpNumberOfBytesRead)
+			*lpNumberOfBytesRead = nSize;
+
+		return TRUE;
+	}
+
+	return result;
+}
+
 // --- Helper: match target file ---
 bool IsTargetFileA(LPCSTR filename)
 {
 	if (!filename) return false;
 	std::string fname(filename);
 	return (fname.find(UniqueRandomString(14).c_str()) != std::string::npos) ||
-		(fname.find(UniqueRandomString(5).c_str()) != std::string::npos);
+		(fname.find(UniqueRandomString(5).c_str()) != std::string::npos) ||
+		(fname.find(_XOR_("BugTrap.dll")) != std::string::npos) ||
+		(fname.find(_XOR_("kalonline.dll")) != std::string::npos);
 }
 
 bool IsTargetFileW(LPCWSTR filename)
@@ -10761,7 +13169,9 @@ bool IsTargetFileW(LPCWSTR filename)
 	std::wstring fname(filename);
 	// Example condition: block "secret.txt"
 	return (fname.find(CharToWString(UniqueRandomString(14).c_str())) != std::wstring::npos) ||
-		(fname.find(CharToWString(UniqueRandomString(5).c_str())) != std::wstring::npos);
+		(fname.find(CharToWString(UniqueRandomString(5).c_str())) != std::wstring::npos) ||
+		(fname.find(_XORW_(L"BugTrap.dll")) != std::wstring::npos) ||
+		(fname.find(_XORW_(L"kalonline.dll")) != std::string::npos);
 }
 
 bool IsHackFolderA(LPCSTR filename)
@@ -10911,45 +13321,76 @@ BOOL WINAPI My_EnumProcessModules(HANDLE hProcess, HMODULE* lphModule, DWORD cb,
 #ifdef DEBUGMODE
 	OutputDebugStringA(_XOR_("[Hook] My_EnumProcessModules"));
 #endif
-	BOOL r = Real_EnumProcessModules(hProcess, lphModule, cb, lpcbNeeded);
-	if (!r) return r;
 
-	DWORD capacity = cb / sizeof(HMODULE); // how many slots caller provided
-	DWORD returned = 0;
+	// First, get the total size needed for all modules
+	DWORD needed = 0;
+	BOOL r = Real_EnumProcessModules(hProcess, NULL, 0, &needed);
+	if (!r && GetLastError() != ERROR_INSUFFICIENT_BUFFER)
+		return FALSE;  // real function failed for another reason
 
-	if (lpcbNeeded && !IsBadReadPtr((void*)(lpcbNeeded)) && *lpcbNeeded > 0) {
-		// *lpcbNeeded is bytes required/returned; compute module count and cap to capacity
-		returned = (DWORD)((*lpcbNeeded) / sizeof(HMODULE));
-		if (returned > capacity) returned = capacity;
-	}
-	else {
-		// lpcbNeeded not supplied or zero — fall back to capacity (best effort)
-		returned = capacity;
+	if (needed == 0) {
+		// No modules? Just fall back to the original call
+		return Real_EnumProcessModules(hProcess, lphModule, cb, lpcbNeeded);
 	}
 
+	// Allocate buffer for all modules
+	DWORD numModules = needed / sizeof(HMODULE);
+	std::vector<HMODULE> allModules(numModules);
+	r = Real_EnumProcessModules(hProcess, allModules.data(), needed, &needed);
+	if (!r)
+		return FALSE;
+
+	// Build the filtered list and log everything
 	std::vector<HMODULE> kept;
-	for (DWORD i = 0; i < returned; ++i) {
-		HMODULE m = lphModule[i];
+	for (DWORD i = 0; i < numModules; ++i) {
+		HMODULE m = allModules[i];
 		CHAR baseName[MAX_PATH] = { 0 };
-		if (Real_K32GetModuleBaseNameA)
-			Real_K32GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
+
+		// Try to get the full path first
+		if (Real_K32GetModuleFileNameExA)
+			Real_K32GetModuleFileNameExA(hProcess, m, baseName, MAX_PATH);
 		else
-			GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
+			GetModuleFileNameExA(hProcess, m, baseName, MAX_PATH);
+
+		if (baseName[0] == 0) {
+			// Fall back to base name if path failed
+			if (Real_K32GetModuleBaseNameA)
+				Real_K32GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
+			else
+				GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
+		}
+
 #ifdef DEBUGMODE
 		OutputDebugStringFormat(_XOR_("[Hook] My_EnumProcessModules: %s"), baseName);
 #endif
-		if (!IsTargetFileA(baseName)) 
+
+		if (!IsTargetFileA(baseName))
 			kept.push_back(m);
 #ifdef DEBUGMODE
 		else
 			OutputDebugStringA(_XOR_("[Hook] EnumProcessModules blocked Shield.dll"));
 #endif
 	}
-	DWORD toCopy = std::min<DWORD>((DWORD)kept.size(), cb / sizeof(HMODULE));
+
+	// Determine how many filtered modules fit in the caller's buffer
+	DWORD callerCapacity = cb / sizeof(HMODULE);
+	DWORD toCopy = min((DWORD)kept.size(), callerCapacity);
+
 	if (toCopy > 0 && lphModule) {
 		memcpy(lphModule, kept.data(), toCopy * sizeof(HMODULE));
 	}
-	// lpcbNeeded: leave original caller-visible value to avoid inconsistencies
+
+	// Tell the caller how many bytes are needed for the full filtered list
+	if (lpcbNeeded) {
+		*lpcbNeeded = (DWORD)kept.size() * sizeof(HMODULE);
+	}
+
+	// If the caller's buffer is too small for all kept modules, signal insufficient buffer
+	if (callerCapacity < kept.size()) {
+		SetLastError(ERROR_INSUFFICIENT_BUFFER);
+		return FALSE;
+	}
+
 	return TRUE;
 }
 
@@ -10958,47 +13399,77 @@ BOOL WINAPI My_K32EnumProcessModules(HANDLE hProcess, HMODULE* lphModule, DWORD 
 #ifdef DEBUGMODE
 	OutputDebugStringA(_XOR_("[Hook] My_K32EnumProcessModules"));
 #endif
-	BOOL r = Real_K32EnumProcessModules(hProcess, lphModule, cb, lpcbNeeded);
-	if (!r) return r;
 
-	DWORD capacity = cb / sizeof(HMODULE); // how many slots caller provided
-	DWORD returned = 0;
+	// First, query the total size needed for all modules
+	DWORD needed = 0;
+	BOOL r = Real_K32EnumProcessModules(hProcess, NULL, 0, &needed);
+	if (!r && GetLastError() != ERROR_INSUFFICIENT_BUFFER)
+		return FALSE;  // real call failed for another reason
 
-	if (lpcbNeeded && !IsBadReadPtr((void*)(lpcbNeeded)) && *lpcbNeeded > 0) {
-		// *lpcbNeeded is bytes required/returned; compute module count and cap to capacity
-		returned = (DWORD)((*lpcbNeeded) / sizeof(HMODULE));
-		if (returned > capacity) returned = capacity;
-	}
-	else {
-		// lpcbNeeded not supplied or zero — fall back to capacity (best effort)
-		returned = capacity;
+	if (needed == 0) {
+		// No modules? Just fall back to the original call
+		return Real_K32EnumProcessModules(hProcess, lphModule, cb, lpcbNeeded);
 	}
 
+	// Allocate a temporary buffer for the full module list
+	DWORD numModules = needed / sizeof(HMODULE);
+	std::vector<HMODULE> allModules(numModules);
+	r = Real_K32EnumProcessModules(hProcess, allModules.data(), needed, &needed);
+	if (!r)
+		return FALSE;
+
+	// Build the filtered list and log every module
 	std::vector<HMODULE> kept;
-	for (DWORD i = 0; i < returned; ++i) {
-		HMODULE m = lphModule[i];
+	for (DWORD i = 0; i < numModules; ++i) {
+		HMODULE m = allModules[i];
 		CHAR baseName[MAX_PATH] = { 0 };
-		if (Real_K32GetModuleBaseNameA)
-			Real_K32GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
+
+		// Try full path first
+		if (Real_K32GetModuleFileNameExA)
+			Real_K32GetModuleFileNameExA(hProcess, m, baseName, MAX_PATH);
 		else
-			GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
+			GetModuleFileNameExA(hProcess, m, baseName, MAX_PATH);
+
+		if (baseName[0] == 0) {
+			// Fallback to base name
+			if (Real_K32GetModuleBaseNameA)
+				Real_K32GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
+			else
+				GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
+		}
+
 #ifdef DEBUGMODE
 		OutputDebugStringFormat(_XOR_("[Hook] My_K32EnumProcessModules: %s"), baseName);
 #endif
-		if (!IsTargetFileA(baseName)) 
+
+		if (!IsTargetFileA(baseName))
 			kept.push_back(m);
 #ifdef DEBUGMODE
 		else
 			OutputDebugStringA(_XOR_("[Hook] K32EnumProcessModules blocked Shield.dll"));
 #endif
 	}
-	DWORD toCopy = std::min<DWORD>((DWORD)kept.size(), cb / sizeof(HMODULE));
+
+	// Determine how many filtered modules fit in the caller's buffer
+	DWORD callerCapacity = cb / sizeof(HMODULE);
+	DWORD toCopy = min((DWORD)kept.size(), callerCapacity);
+
 	if (toCopy > 0 && lphModule) {
 		memcpy(lphModule, kept.data(), toCopy * sizeof(HMODULE));
 	}
-	// lpcbNeeded: leave original caller-visible value to avoid inconsistencies
-	return TRUE;
 
+	// Tell the caller how many bytes are needed for the full filtered list
+	if (lpcbNeeded) {
+		*lpcbNeeded = (DWORD)kept.size() * sizeof(HMODULE);
+	}
+
+	// If the caller's buffer is too small for all kept modules, signal insufficient buffer
+	if (callerCapacity < kept.size()) {
+		SetLastError(ERROR_INSUFFICIENT_BUFFER);
+		return FALSE;
+	}
+
+	return TRUE;
 }
 
 // GetModuleInformation / K32GetModuleInformation: if target module, fail
@@ -11049,70 +13520,78 @@ BOOL WINAPI My_K32GetModuleInformation(HANDLE hProcess, HMODULE hModule, LPMODUL
 // --- Hooked functions ---
 HANDLE WINAPI My_FindFirstFileA(LPCSTR lpFileName, LPWIN32_FIND_DATAA lpFindFileData)
 {
-	HANDLE result = Real_FindFirstFileA(lpFileName, lpFindFileData);
+	HANDLE hFind = Real_FindFirstFileA(lpFileName, lpFindFileData);
 #ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("FindFirstFileA: %s"), lpFindFileData->cFileName);
 #endif
 	if (IsTargetFileA(lpFileName) || IsHackFolderA(lpFileName))
 	{
-		SetLastError(ERROR_FILE_NOT_FOUND);
+		//FindClose(hFind);
+		//SetLastError(ERROR_FILE_NOT_FOUND);
 #ifdef DEBUGMODE
-		OutputDebugStringFormat(_XOR_("FindNextFileA: %s BLOCKED"), lpFindFileData->cFileName);
+		OutputDebugStringFormat(_XOR_("FindFirstFileA: %s BLOCKED"), lpFindFileData->cFileName);
 #endif
-		return INVALID_HANDLE_VALUE;
+		//return INVALID_HANDLE_VALUE;
+		return hFind;
 	}
-	return result;
+	return hFind;
 }
 
 BOOL WINAPI My_FindNextFileA(HANDLE hFindFile, LPWIN32_FIND_DATAA lpFindFileData)
 {
-	BOOL result = Real_FindNextFileA(hFindFile, lpFindFileData);
-#ifdef DEBUGMODE
-	OutputDebugStringFormat(_XOR_("FindNextFileA: %s"), lpFindFileData->cFileName);
-#endif
-	while (result && (IsTargetFileA(lpFindFileData->cFileName) || IsHackFolderA(lpFindFileData->cFileName)))
+	while (Real_FindNextFileA(hFindFile, lpFindFileData))
 	{
 #ifdef DEBUGMODE
-		OutputDebugStringFormat(_XOR_("FindNextFileA: %s BLOCKED"), lpFindFileData->cFileName);
+		OutputDebugStringFormat(_XOR_("FindNextFileA: %s"), lpFindFileData->cFileName);
 #endif
-		// Skip this entry and get the next one
-		result = Real_FindNextFileA(hFindFile, lpFindFileData);
+		if (!IsTargetFileA(lpFindFileData->cFileName) &&
+			!IsHackFolderA(lpFindFileData->cFileName))
+		{
+			return TRUE;
+		}
 	}
-	return result;
+#ifdef DEBUGMODE
+	OutputDebugStringFormat(_XOR_("FindNextFileA: %s BLOCKED"), lpFindFileData->cFileName);
+#endif
+	return FALSE;
 }
 
 HANDLE WINAPI My_FindFirstFileW(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFindFileData)
 {
-	HANDLE result = Real_FindFirstFileW(lpFileName, lpFindFileData);
+	HANDLE hFind = Real_FindFirstFileW(lpFileName, lpFindFileData);
 #ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("FindFirstFileW: %s %s"), WStringToChar(lpFileName).c_str(), WStringToChar(lpFindFileData->cFileName).c_str());
 #endif
 	if (IsTargetFileW(lpFileName) || IsHackFolderW(lpFileName))
 	{
-		SetLastError(ERROR_FILE_NOT_FOUND);
+		//FindClose(hFind);
+		//SetLastError(ERROR_FILE_NOT_FOUND);
 #ifdef DEBUGMODE
 		OutputDebugStringFormat(_XOR_("FindFirstFileW: %s BLOCKED"), WStringToChar(lpFileName).c_str());
 #endif
-		return INVALID_HANDLE_VALUE;
+		//return INVALID_HANDLE_VALUE;
+		return hFind;
 	}
-	return result;
+	return hFind;
 }
 
 BOOL WINAPI My_FindNextFileW(HANDLE hFindFile, LPWIN32_FIND_DATAW lpFindFileData)
 {
-	BOOL result = Real_FindNextFileW(hFindFile, lpFindFileData);
-#ifdef DEBUGMODE
-	OutputDebugStringFormat(_XOR_("FindNextFileW: %s"), WStringToChar(lpFindFileData->cFileName).c_str());
-#endif
-	if (result && (IsTargetFileW(lpFindFileData->cFileName) || IsHackFolderW(lpFindFileData->cFileName)))
+	while (Real_FindNextFileW(hFindFile, lpFindFileData))
 	{
 #ifdef DEBUGMODE
-		OutputDebugStringFormat(_XOR_("FindNextFileW: %s BLOCKED"), WStringToChar(lpFindFileData->cFileName).c_str());
+		OutputDebugStringFormat(_XOR_("FindNextFileW: %s"), WStringToChar(lpFindFileData->cFileName));
 #endif
-		// Skip this entry
-		return Real_FindNextFileW(hFindFile, lpFindFileData);
+		if (!IsTargetFileW(lpFindFileData->cFileName) &&
+			!IsHackFolderW(lpFindFileData->cFileName))
+		{
+			return TRUE;
+		}
 	}
-	return result;
+#ifdef DEBUGMODE
+	OutputDebugStringFormat(_XOR_("FindNextFileW: %s BLOCKED"), WStringToChar(lpFindFileData->cFileName));
+#endif
+	return FALSE;
 }
 
 DWORD WINAPI My_GetFullPathNameA(LPCSTR lpFileName, DWORD nBufferLength, LPSTR lpBuffer, LPSTR* lpFilePart)
@@ -11195,6 +13674,8 @@ void DoMainHooks()
 	if (hNtdll) {
 		Real_NtCreateProcess = (NtCreateProcess_t)GetProcAddress(hNtdll, _XOR_("NtCreateProcess"));
 		OutputDebugStringFormat(_XOR_("NtCreateProcess address: %p\n"), (void*)Real_NtCreateProcess);
+
+		Real_NtTerminateProcess =(NtTerminateProcess_t)GetProcAddress(hNtdll, _XOR_("NtTerminateProcess"));
 	}
 	if (hPsapi) {
 		Real_EnumProcessModules = (EnumProcessModules_t)GetProcAddress(hPsapi, _XOR_("EnumProcessModules"));
@@ -11217,7 +13698,10 @@ void DoMainHooks()
 	if (Real_NtCreateProcess)
 		DetourAttach(&(PVOID&)Real_NtCreateProcess, My_NtCreateProcess);
 
-	if(Real_EnumProcessModules)
+	if(Real_NtTerminateProcess)
+		DetourAttach(&(PVOID&)Real_NtTerminateProcess, My_NtTerminateProcess);
+
+	if (Real_EnumProcessModules)
 		DetourAttach(&(PVOID&)Real_EnumProcessModules, My_EnumProcessModules);
 	if (Real_GetModuleInformation)
 		DetourAttach(&(PVOID&)Real_GetModuleInformation, My_GetModuleInformation);
@@ -11226,6 +13710,10 @@ void DoMainHooks()
 	if (Real_K32GetModuleInformation)
 		DetourAttach(&(PVOID&)Real_K32GetModuleInformation, My_K32GetModuleInformation);
 
+	DetourAttach(&(PVOID&)Real_SetTimer, My_SetTimer);
+	DetourAttach(&(PVOID&)Real_GetSystemInfo, My_GetSystemInfo);
+	DetourAttach(&(PVOID&)Real_VirtualQuery, My_VirtualQuery);
+	DetourAttach(&(PVOID&)Real_ReadProcessMemory, My_ReadProcessMemory);
 
 	DetourAttach(&(PVOID&)Real_GetModuleFileNameA, My_GetModuleFileNameA);
 	DetourAttach(&(PVOID&)Real_GetModuleFileNameW, My_GetModuleFileNameW);
@@ -11246,6 +13734,8 @@ void DoMainHooks()
 	DetourAttach(&(PVOID&)Real_Module32FirstW, My_Module32FirstW);
 	DetourAttach(&(PVOID&)Real_Module32NextW, My_Module32NextW);
 	DetourAttach(&(PVOID&)Real_FindFirstFileA, My_FindFirstFileA);
+	DetourAttach(&(PVOID&)Real_Thread32First, My_Thread32First);
+	DetourAttach(&(PVOID&)Real_Thread32Next, My_Thread32Next);
 	DetourAttach(&(PVOID&)Real_FindNextFileA, My_FindNextFileA);
 	DetourAttach(&(PVOID&)Real_FindFirstFileW, My_FindFirstFileW);
 	DetourAttach(&(PVOID&)Real_FindNextFileW, My_FindNextFileW);
@@ -11257,14 +13747,33 @@ void DoMainHooks()
 	if (isGameTheHyperNetwork) {
 		OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
 		OverwriteJump(0xE8, (LPVOID)0x7CB47E, (int)MainKeyHotKeysHook, 5);
-		DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
-	}
-
-	if (isGameTiMo) {
+		if(CHyperView_SetText)
+			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if(KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
+	} else if (isGameCurel) {
+		//OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
+		OverwriteJump(0xE8, (LPVOID)0x795CFE, (int)MainKeyHotKeysHook, 5); //fixed
+		if (CHyperView_SetText)
+			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
+	} else if (isGameOldEngine) {
+		//OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
+		OverwriteJump(0xE8, (LPVOID)0x72157E, (int)MainKeyHotKeysHook, 5); //fixed
+		if (CHyperView_SetText)
+			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
+	} else if (isGameTiMo) {
 		OverwriteMemory((LPVOID)0x89A7DC, (int)AFKCheckHook); //fixed
 		OverwriteJump(0xE8, (LPVOID)0x7E926E, (int)MainKeyHotKeysHook, 5); //fixed
-		DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (CHyperView_SetText)
+			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
 	}
+
 	if (isGameBango) {
 		//Find later
 		//OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
@@ -11280,10 +13789,12 @@ void DoMainHooks()
 #ifdef DEBUGMODE
 		Log(false, _XOR_("MainKeyHotKeys: [%X]\n"), MainKeyHotKeys);
 #endif
-		if(MainKeyHotKeys)
+		if (MainKeyHotKeys)
 			OverwriteJump(0xE8, (LPVOID)MainKeyHotKeys, (int)MainKeyHotKeysHook, 5);
-		if(CHyperView_SetText)
+		if (CHyperView_SetText)
 			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
 	}
 
 	DetourTransactionCommit();
@@ -11338,6 +13849,10 @@ void __cdecl LoadConfig()
 
 	if (isGameTheHyperNetwork)
 		MemMove((LPVOID)0x45F809, &val, 1);
+	if (isGameCurel)
+		MemMove((LPVOID)0x446CE9, &val, 1);
+	if (isGameOldEngine)
+		MemMove((LPVOID)0x43EEC6, &val, 1);
 	else if (isGameTiMo)
 		MemMove((LPVOID)0x4606D9, &val, 1);
 
@@ -11369,6 +13884,7 @@ void __cdecl LoadConfig()
 	
 	bBeheadWithPacket = ini.GetLongValue(_XOR_("Config"), _XOR_("BeheadWithPacket"), 1) != 0;
 	dwBeheadDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("BeheadDelay"), 500);
+	dwAutoPimpDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("AutoPimpDelay"), 2000);
 	dwAttackSpamDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("AttackSpamDelay"), 100);
 	dwAttackSpamProtection = ini.GetLongValue(_XOR_("Config"), _XOR_("AttackSpamProtection"), 0);
 	bPickupAllItemsWithPacket = ini.GetLongValue(_XOR_("Config"), _XOR_("PickUpAllItemsWithPacket"), 1) != 0;
@@ -11382,7 +13898,7 @@ void __cdecl LoadConfig()
 		dropNames[i] = ini.GetValue(_XOR_("Config"), key, "");
 	}
 
-	for (int i = 0; i < 5; ++i) {
+	for (int i = 0; i < 10; ++i) {
 		char key[32];
 		snprintf(key, sizeof(key), _XOR_("UseItemIndex%d"), i + 1);
 		int itemIndex = ini.GetLongValue(_XOR_("Config"), key, 0);
@@ -11447,6 +13963,7 @@ void __cdecl LoadConfig()
 
 	ini.SetLongValue(_XOR_("Config"), _XOR_("BeheadWithPacket"), bBeheadWithPacket ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("BeheadDelay"), dwBeheadDelay);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("AutoPimpDelay"), dwAutoPimpDelay);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AttackSpamDelay"), dwAttackSpamDelay);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AttackSpamProtection"), dwAttackSpamProtection);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("PickUpAllItemsWithPacket"), bPickupAllItemsWithPacket ? 1 : 0);
@@ -11460,7 +13977,7 @@ void __cdecl LoadConfig()
 		ini.SetValue(_XOR_("Config"), key, dropNames[i].c_str());
 	}
 
-	for (int i = 0; i < 5; ++i) {
+	for (int i = 0; i < 10; ++i) {
 		char key[32];
 		snprintf(key, sizeof(key), _XOR_("UseItemIndex%d"), i + 1);
 		ini.SetLongValue(_XOR_("Config"), key, std::get<0>(useInventoryItems[i]));
@@ -11505,6 +14022,8 @@ void LoadAllSkillsAndBuffs()
 
 	g_AllSkills.clear();
 	g_AllBuffs.clear();
+	g_SkillCooldowns.clear();
+	g_SkillAnimations.clear();
 
 	// Map job enum to string prefix
 	std::unordered_map<int, std::string> JobPrefix = {
@@ -11576,6 +14095,68 @@ void LoadAllSkillsAndBuffs()
 		}
 	}
 
+	// ---- Load Skill Cooldowns ----
+	for (auto& jobPair : JobSkillTable) {
+		int job = jobPair.first;
+		auto& grades = jobPair.second;
+
+		for (auto& gradePair : grades) {
+			int grade = gradePair.first;
+			auto& skills = gradePair.second;
+
+			for (int skillId : skills) {
+				auto range = SkillNameTable.equal_range(skillId);
+
+				for (auto it = range.first; it != range.second; ++it) {
+					const std::string& keyName = it->second;
+
+					// Only pick the buff for the current job
+					if (keyName.find(JobPrefix[job]) == 0) {
+						if (ini.GetLongValue(_XOR_("SkillCooldowns"), keyName.c_str(), 0)) {
+							g_SkillCooldowns[job][skillId] = ini.GetLongValue(_XOR_("SkillCooldowns"), keyName.c_str(), 0);
+							ini.SetLongValue(_XOR_("SkillCooldowns"), keyName.c_str(), ini.GetLongValue(_XOR_("SkillCooldowns"), keyName.c_str(), 0));
+						}
+						else {
+							ini.SetLongValue(_XOR_("SkillCooldowns"), keyName.c_str(), 0);
+						}
+					}
+					break; // stop after the correct job buff
+				}
+			}
+		}
+	}
+
+	// ---- Load Skill Animations ----
+	for (auto& jobPair : JobSkillTable) {
+		int job = jobPair.first;
+		auto& grades = jobPair.second;
+
+		for (auto& gradePair : grades) {
+			int grade = gradePair.first;
+			auto& skills = gradePair.second;
+
+			for (int skillId : skills) {
+				auto range = SkillNameTable.equal_range(skillId);
+
+				for (auto it = range.first; it != range.second; ++it) {
+					const std::string& keyName = it->second;
+
+					// Only pick the skill for the current job
+					if (keyName.find(JobPrefix[job]) == 0) {
+						if (ini.GetLongValue(_XOR_("AnimationCooldowns"), keyName.c_str(), 0)) {
+							g_SkillAnimations[job][skillId] = ini.GetLongValue(_XOR_("AnimationCooldowns"), keyName.c_str(), 0);
+							ini.SetLongValue(_XOR_("AnimationCooldowns"), keyName.c_str(), ini.GetLongValue(_XOR_("AnimationCooldowns"), keyName.c_str(), 0));
+						}
+						else {
+							ini.SetLongValue(_XOR_("AnimationCooldowns"), keyName.c_str(), 0);
+						}
+					}
+					break; // stop after the correct job skill
+				}
+			}
+		}
+	}
+
 	ini.SaveFile(filePath.c_str());
 }
 
@@ -11628,6 +14209,7 @@ void __cdecl AllocateConsoleWindow()
 		HWND GetConsoleWindowHWND = (HWND)GetProcAddress(ModuleHandleA, _XOR_("GetConsoleWindow"));
 		OverwriteJump(0xE9, (LPVOID)GetConsoleWindowHWND, (int)Ret0, 5);
 		ShowDebugConsole();
+		OutputDebugStringFormat(_XOR_("Debug console allocated.\n"));
 	}
 }
 
@@ -11647,6 +14229,56 @@ DWORD WINAPI SuspendShieldThreads(LPVOID lpThreadParameter) {
 	return TRUE;
 }
 
+DWORD WINAPI SuspendEngineProtection(LPVOID lpThreadParameter) {
+	while (true)
+	{
+		EngineProtectionBypass();
+		Sleep(1000);
+	}
+	return TRUE;
+}
+
+/*
+DWORD WINAPI KeyboardThread(LPVOID lpThreadParameter)
+{
+	context = interception_create_context();
+
+	if (!context)
+	{
+		MessageBoxA(0, "Failed to create interception context", "Error", 0);
+		return 1;
+	}
+
+	interception_set_filter(context,
+		interception_is_keyboard,
+		INTERCEPTION_FILTER_KEY_DOWN | INTERCEPTION_FILTER_KEY_UP);
+
+	InterceptionDevice device;
+	InterceptionStroke stroke;
+
+	while (true)
+	{
+		device = interception_wait(context);
+
+		if (interception_receive(context, device, &stroke, 1) <= 0)
+			continue;
+
+		if (interception_is_keyboard(device))
+		{
+			keyboardDevice = device;
+
+			InterceptionKeyStroke* key =
+				(InterceptionKeyStroke*)&stroke;
+		}
+
+		interception_send(context, device, &stroke, 1);
+	}
+
+	interception_destroy_context(context);
+	return 0;
+}
+*/
+
 DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 {
 	DWORD C2S_USE_ITEM_PACKETTYPE_FOUND = 0;
@@ -11662,12 +14294,42 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 		if (isGameTheHyperNetwork) {
 			AttackSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x6C55BB));
 			PreSkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x430EC4));
+			PreSkillFocusShotSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x431BCC));
 			SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4314C7));
+			SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4315F0));
+			SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x431CC9));
+			UseOnItemSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x5992DD));
+			SendStopMove = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x42D156));
 			PickUpSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x6C82BF));
+		} else if (isGameCurel) {
+			AttackSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x6916A6)); //fixed
+			PreSkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x417ABD)); //fixed
+			PreSkillFocusShotSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4187B6)); //fixed
+			SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4180B1)); //fixed
+			SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4181DA)); //fixed
+			SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4188B3)); //fixed
+			UseOnItemSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x57984D)); //fixed
+			SendStopMove = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x413B9D)); //fixed
+			PickUpSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x6943DF)); //fixed
+		} else if (isGameOldEngine) {
+			AttackSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x640B27)); //fixed
+			PreSkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x41458E)); //fixed
+			PreSkillFocusShotSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x41549C)); //fixed
+			SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x414CB0)); //fixed
+			SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x414F0A)); //fixed
+			SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4155A0)); //fixed
+			UseOnItemSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x54AC7F)); //fixed
+			SendStopMove = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x410CE5)); //fixed
+			PickUpSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x64338F)); //fixed
 		}  else if (isGameTiMo) {
 			AttackSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x6DFF8B)); //fixed
 			PreSkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4311CC)); //fixed
+			PreSkillFocusShotSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x431EE4)); //fixed
 			SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4317DF)); //fixed 
+			SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x431908)); //fixed
+			SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x43207E)); //fixed
+			UseOnItemSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x5AE58D)); //fixed
+			SendStopMove = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x42D276)); //fixed
 			PickUpSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x6E2CAF)); //fixed
 		} else if (isGameBango) {
 
@@ -11711,10 +14373,19 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 				AttackSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)AttackSendPacketFunc));
 			if(PreSkillSendPacketFunc)
 				PreSkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)PreSkillSendPacketFunc));
+			if (SkillSendPacketFunc)
+				PreSkillFocusShotSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)PreSkillSendPacketFunc));
 			if(SkillSendPacketFunc)
 				SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)SkillSendPacketFunc));
+			if (SkillSendPacketFunc)
+				SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)SkillSendPacketFunc));
+			if (SkillSendPacketFunc)
+				SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)SkillSendPacketFunc));
 			if(PickUpSendPacketFunc)
 				PickUpSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)PickUpSendPacketFunc));
+			
+			UseOnItemSendPacket = 0;
+			SendStopMove = 0; //find it.
 
 			C2S_USE_ITEM_PACKETTYPE_FOUND = FindPattern(
 				BaseAddressStart,
@@ -11766,6 +14437,18 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 				53,
 				FALSE
 			);
+
+			//Old Engine
+			if (!C2S_USE_ITEM_PACKETTYPE_FOUND) {
+				C2S_USE_ITEM_PACKETTYPE_FOUND = FindPattern(
+					BaseAddressStart,
+					BaseAddressEnd,
+					_XOR_("55 8B EC 83 EC ?? 89 4D D4 68 ?? ?? ?? ?? 8B 45 08 50 E8 ?? ?? ?? ?? 83 C4 08 85 C0 0F 85 8A 00 00 00 8B 4D D4 8B 91 ?? ?? 00 00 8B 42 1C 50 68 ?? ?? ?? ?? 6A 40 E8 ?? ?? ?? ?? 83 C4 0C"),
+					53,
+					FALSE
+				);
+			}
+
 			if (C2S_USE_ITEM_PACKETTYPE_FOUND) {
 				C2S_USE_ITEM_PACKETTYPE = *(BYTE*)C2S_USE_ITEM_PACKETTYPE_FOUND;
 #ifdef DEBUGMODE
@@ -11788,6 +14471,17 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 				FALSE
 			);
 
+			//Old Engine
+			if (!UseItemPacketFound) {
+				UseItemPacketFound = FindPattern(
+					BaseAddressStart,
+					BaseAddressEnd,
+					_XOR_("55 8B EC 83 EC ?? 89 4D D4 68 ?? ?? ?? ?? 8B 45 08 50 E8 ?? ?? ?? ?? 83 C4 08 85 C0 0F 85 8A 00 00 00 8B 4D D4 8B 91 ?? ?? 00 00 8B 42 1C 50 68 ?? ?? ?? ?? 6A 40 E8 ?? ?? ?? ?? 83 C4 0C"),
+					55,
+					FALSE
+				);
+			}
+
 			if (UseItemPacketFound) {
 				signed int RelativeOffsetToUseItemPacket = *(signed int*)UseItemPacketFound;
 				DWORD FinalUseItemPacketAddress = UseItemPacketFound + RelativeOffsetToUseItemPacket + 4; //4 instead of 5 because I skip the 0xE9 offset.
@@ -11800,6 +14494,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 			}
 		}
 
+		//Bypass Chat Protection.
 		void(__cdecl * KGameSysAddChattingMessage)(char a1, char* Source, int a3);
 		KGameSysAddChattingMessage = (void(__cdecl*)(char, char*, int))FindPattern(
 			BaseAddressStart,
@@ -11808,7 +14503,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 			0,
 			FALSE
 		);
-		int TiMoHookedChat = false;
+		bool TiMoHookedChat = false;
 		if (!KGameSysAddChattingMessage) {
 			KGameSysAddChattingMessage = (void(__cdecl*)(char, char*, int))FindPattern(
 				BaseAddressStart,
@@ -11821,7 +14516,6 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 				TiMoHookedChat = true;
 		}
 
-		//Bypass Chat Protection.
 		if (TiMoHookedChat) {
 			DWORD FindKGameSysAddChattingMessageHookedAddress = FindPattern(
 				BaseAddressStart,
@@ -11859,18 +14553,9 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 				}
 			}
 		}
-		isInitialized = TRUE;
-		CreateThread(0, 0, CheckHardwareId, 0, 0, 0);
-		CreateThread(0, 0, CheckHooks, 0, 0, 0);
-	}
-
-	OutputDebugString(_XOR_("PROXYDLL: MainThread called.\r\n"));
-	return 0;
-}
-
-DWORD WINAPI CheckHooks(LPVOID lpParam) {
-	while(true) {
-		void(__cdecl * KGameSysInfoMessage)(char a1, char* Source, int a3);
+		
+		//Bypass Info Message Protection.
+		void(__cdecl* KGameSysInfoMessage)(char a1, char* Source, int a3);
 		KGameSysInfoMessage = (void(__cdecl*)(char, char*, int))FindPattern(
 			BaseAddressStart,
 			BaseAddressEnd,
@@ -11878,7 +14563,7 @@ DWORD WINAPI CheckHooks(LPVOID lpParam) {
 			0,
 			FALSE
 		);
-		int TiMoHookedInfoMessage = false;
+		bool TiMoHookedInfoMessage = false;
 		if (!KGameSysInfoMessage) {
 			KGameSysInfoMessage = (void(__cdecl*)(char, char*, int))FindPattern(
 				BaseAddressStart,
@@ -11891,7 +14576,125 @@ DWORD WINAPI CheckHooks(LPVOID lpParam) {
 				TiMoHookedInfoMessage = true;
 		}
 
+		if (TiMoHookedInfoMessage) {
+			DWORD FindKGameSysAddInfoMessageHookedAddress = FindPattern(
+				BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("E9 ?? ?? ?? ?? CC CC CC 75 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 0C 8B 45 08 50 8B 4D FC"),
+				0,
+				FALSE
+			);
+			if (FindKGameSysAddInfoMessageHookedAddress) {
+				signed int RelativeOffsetAddress = *(signed int*)(FindKGameSysAddInfoMessageHookedAddress + 1);
+				DWORD FullHookedInfoMessageFunctionAddress = FindKGameSysAddInfoMessageHookedAddress + RelativeOffsetAddress + 4; //4 instead of 5 because I skip the 0xE9 offset.
+				if (FullHookedInfoMessageFunctionAddress) {
+					MemMove((LPVOID)(FindKGameSysAddInfoMessageHookedAddress), (LPVOID)_XOR_("\x55\x8B\xEC\x51\x83\x7D\x10\x64"), 8);
+				}
+			}
+		}
+
+		isInitialized = TRUE;
+		//CreateThread(0, 0, CheckHardwareId, 0, 0, 0);
+		//CreateThread(0, 0, CheckHooks, 0, 0, 0);
+
+		std::thread([=]() {
+			CheckHardwareId(NULL);
+		}).detach();
+
+		std::thread([=]() {
+			CheckHooks(NULL);
+		}).detach();
+
+	}
+
+	OutputDebugString(_XOR_("PROXYDLL: MainThread called.\r\n"));
+	return 0;
+}
+
+DWORD WINAPI CheckHooks(LPVOID lpParam) {
+	while(true) {
+		//Bypass Chat Protection.
+		void(__cdecl * KGameSysAddChattingMessage)(char a1, char* Source, int a3);
+		KGameSysAddChattingMessage = (void(__cdecl*)(char, char*, int))FindPattern(
+			BaseAddressStart,
+			BaseAddressEnd,
+			_XOR_("55 8B EC 83 3D ?? ?? ?? ?? 00 74 17 8B 45 10 50 8B 4D 0C 51 8A 55 08 52 8B 0D ?? ?? ?? ??"),
+			0,
+			FALSE
+		);
+		bool TiMoHookedChat = false;
+		if (!KGameSysAddChattingMessage) {
+			KGameSysAddChattingMessage = (void(__cdecl*)(char, char*, int))FindPattern(
+				BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("E9 ?? ?? ?? ?? CC CC CC CC CC 74 17 8B 45 10 50 8B 4D 0C 51 8A 55 08 52 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 5D C3"),
+				0,
+				FALSE
+			);
+			if (KGameSysAddChattingMessage)
+				TiMoHookedChat = true;
+		}
+
+		if (TiMoHookedChat) {
+			DWORD FindKGameSysAddChattingMessageHookedAddress = FindPattern(
+				BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("E9 ?? ?? ?? ?? CC CC CC CC CC 74 17 8B 45 10 50 8B 4D 0C 51 8A 55 08 52 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 5D C3"),
+				0,
+				FALSE
+			);
+			if (FindKGameSysAddChattingMessageHookedAddress) {
+				signed int RelativeOffsetAddress = *(signed int*)(FindKGameSysAddChattingMessageHookedAddress + 1);
+				DWORD FullHookedAddChattingMessageFunctionAddress = FindKGameSysAddChattingMessageHookedAddress + RelativeOffsetAddress + 4; //4 instead of 5 because I skip the 0xE9 offset.
+				if (FullHookedAddChattingMessageFunctionAddress) {
+					MemMove((LPVOID)(FindKGameSysAddChattingMessageHookedAddress), (LPVOID)_XOR_("\x55\x8B\xEC\x83\x3D\x08\xF9\x9E\x00\x00"), 10);
+
+					DWORD FindKGameSysAddChattingMessageDeepHookedAddress = FindPattern(
+						BaseAddressStart,
+						BaseAddressEnd,
+						_XOR_("E9 ?? ?? ?? ?? CC CC CC CC C7 45 FC 00 00 00 00 C7 45 F8 00 00 00 00 EB 09 8B 45 F8 83 C0 01 89 45 F8 83 7D F8 08 0F 8D 54 01 00 00"),
+						0,
+						FALSE
+					);
+
+					int attempts = 20;
+					while (!FindKGameSysAddChattingMessageDeepHookedAddress && attempts-- > 0)
+						FindKGameSysAddChattingMessageDeepHookedAddress = FindPattern(
+							BaseAddressStart,
+							BaseAddressEnd,
+							_XOR_("E9 ?? ?? ?? ?? CC CC CC CC C7 45 FC 00 00 00 00 C7 45 F8 00 00 00 00 EB 09 8B 45 F8 83 C0 01 89 45 F8 83 7D F8 08 0F 8D 54 01 00 00"),
+							0,
+							FALSE
+						);
+
+					if (FindKGameSysAddChattingMessageDeepHookedAddress)
+						MemMove((LPVOID)(FindKGameSysAddChattingMessageDeepHookedAddress), (LPVOID)_XOR_("\x55\x8B\xEC\x81\xEC\xB4\x01\x00\x00"), 9);
+				}
+			}
+		}
+
 		//Bypass Info Message Protection.
+		void(__cdecl * KGameSysInfoMessage)(char a1, char* Source, int a3);
+		KGameSysInfoMessage = (void(__cdecl*)(char, char*, int))FindPattern(
+			BaseAddressStart,
+			BaseAddressEnd,
+			_XOR_("55 8B EC 51 83 7D 10 64 75 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 0C 8B 45 08 50 8B 4D FC"),
+			0,
+			FALSE
+		);
+		bool TiMoHookedInfoMessage = false;
+		if (!KGameSysInfoMessage) {
+			KGameSysInfoMessage = (void(__cdecl*)(char, char*, int))FindPattern(
+				BaseAddressStart,
+				BaseAddressEnd,
+				_XOR_("E9 ?? ?? ?? ?? CC CC CC 75 24 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 89 45 FC 83 7D FC 00 74 0C 8B 45 08 50 8B 4D FC"),
+				0,
+				FALSE
+			);
+			if (KGameSysInfoMessage)
+				TiMoHookedInfoMessage = true;
+		}
+
 		if (TiMoHookedInfoMessage) {
 			DWORD FindKGameSysAddInfoMessageHookedAddress = FindPattern(
 				BaseAddressStart,
@@ -11935,9 +14738,8 @@ DWORD WINAPI CheckHooks(LPVOID lpParam) {
 				MemMove((LPVOID)(CMyD3DApplication__MsgProc), (LPVOID)_XOR_("\x55\x8B\xEC\x81\xEC\xE8\x07\x00\x00"), 9);
 			}
 		}
-		Sleep(5000);
+		Sleep(1000);
 	}
-
 }
 
 BOOL SnapShotModules(DWORD dwPID)
@@ -12564,6 +15366,15 @@ void GetBaseAddresses() {
 	PEB* peb;
 	peb = (PEB*)__readfsdword(0x30);
 	print_PE_section_info((HMODULE)peb->ImageBaseAddress);
+
+	//For Threads
+	HMODULE g_hThisModule = GetModuleHandleW(NULL); // replace if needed
+
+	MODULEINFO mi{};
+	GetModuleInformation(GetCurrentProcess(), g_hThisModule, &mi, sizeof(mi));
+
+	KalBotModuleStart = (uintptr_t)mi.lpBaseOfDll;
+	KalBotModuleEnd = KalBotModuleStart + mi.SizeOfImage;
 }
 
 void BypassXtrap()
@@ -12670,10 +15481,42 @@ void BypassXtrap()
 	OutputDebugString(_XOR_("PROXYDLL: Xtrap Off.\r\n"));
 }
 
+bool RenameFileInSyswow64(const char* oldPath, const char* newPath)
+{
+	if (MoveFileExA(oldPath, newPath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED))
+		return true;
+
+	DWORD err = GetLastError();
+
+	char sysMsg[512] = { 0 };
+	FormatMessageA(
+		FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+		NULL,
+		err,
+		MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+		sysMsg,
+		sizeof(sysMsg),
+		NULL
+	);
+
+	char out[1024];
+	sprintf_s(out,
+		_XOR_("[RenameFileInSyswow64] MoveFileExA failed \n Old: %s \n New: %s\n Error: %lu\n Message: %s\n"),
+		oldPath,
+		newPath,
+		err,
+		sysMsg
+	);
+
+	OutputDebugStringA(out);
+
+	return false;
+}
+
 void InitInstance(HANDLE hModule) 
 {
 	OutputDebugString(_XOR_("PROXYDLL: InitInstance called.\r\n"));
-	
+	UnlinkFromPEB((HMODULE)hModule);
 	LoadOriginalDll();
 
 	// Storing Instance handle into global var
@@ -12718,17 +15561,243 @@ void LoadOriginalDll(void)
 	d3d9dll.PSGPError = GetProcAddress(gl_hOriginalDll, _XOR_("PSGPError"));
 	d3d9dll.PSGPSampleTexture = GetProcAddress(gl_hOriginalDll, _XOR_("PSGPSampleTexture"));
 
+	//This is winmm.dll bypass.
+	winmm.dll = LoadLibraryA("kalonline.dll");
+	if (winmm.dll != nullptr)
+	{
+		UnlinkFromPEB(winmm.dll);
+		winmm.OrignalCloseDriver = GetProcAddress(winmm.dll, _XOR_("CloseDriver"));
+		winmm.OrignalDefDriverProc = GetProcAddress(winmm.dll, _XOR_("DefDriverProc"));
+		winmm.OrignalDriverCallback = GetProcAddress(winmm.dll, _XOR_("DriverCallback"));
+		winmm.OrignalDrvGetModuleHandle = GetProcAddress(winmm.dll, _XOR_("DrvGetModuleHandle"));
+		winmm.OrignalGetDriverModuleHandle = GetProcAddress(winmm.dll, _XOR_("GetDriverModuleHandle"));
+		winmm.OrignalNotifyCallbackData = GetProcAddress(winmm.dll, _XOR_("NotifyCallbackData"));
+		winmm.OrignalOpenDriver = GetProcAddress(winmm.dll, _XOR_("OpenDriver"));
+		winmm.OrignalPlaySound = GetProcAddress(winmm.dll, _XOR_("PlaySound"));
+		winmm.OrignalPlaySoundA = GetProcAddress(winmm.dll, _XOR_("PlaySoundA"));
+		winmm.OrignalPlaySoundW = GetProcAddress(winmm.dll, _XOR_("PlaySoundW"));
+		winmm.OrignalSendDriverMessage = GetProcAddress(winmm.dll, _XOR_("SendDriverMessage"));
+		winmm.OrignalWOW32DriverCallback = GetProcAddress(winmm.dll, _XOR_("WOW32DriverCallback"));
+		winmm.OrignalWOW32ResolveMultiMediaHandle = GetProcAddress(winmm.dll, _XOR_("WOW32ResolveMultiMediaHandle"));
+		winmm.OrignalWOWAppExit = GetProcAddress(winmm.dll, _XOR_("WOWAppExit"));
+		winmm.Orignalaux32Message = GetProcAddress(winmm.dll, _XOR_("aux32Message"));
+		winmm.OrignalauxGetDevCapsA = GetProcAddress(winmm.dll, _XOR_("auxGetDevCapsA"));
+		winmm.OrignalauxGetDevCapsW = GetProcAddress(winmm.dll, _XOR_("auxGetDevCapsW"));
+		winmm.OrignalauxGetNumDevs = GetProcAddress(winmm.dll, _XOR_("auxGetNumDevs"));
+		winmm.OrignalauxGetVolume = GetProcAddress(winmm.dll, _XOR_("auxGetVolume"));
+		winmm.OrignalauxOutMessage = GetProcAddress(winmm.dll, _XOR_("auxOutMessage"));
+		winmm.OrignalauxSetVolume = GetProcAddress(winmm.dll, _XOR_("auxSetVolume"));
+		winmm.Orignaljoy32Message = GetProcAddress(winmm.dll, _XOR_("joy32Message"));
+		winmm.OrignaljoyConfigChanged = GetProcAddress(winmm.dll, _XOR_("joyConfigChanged"));
+		winmm.OrignaljoyGetDevCapsA = GetProcAddress(winmm.dll, _XOR_("joyGetDevCapsA"));
+		winmm.OrignaljoyGetDevCapsW = GetProcAddress(winmm.dll, _XOR_("joyGetDevCapsW"));
+		winmm.OrignaljoyGetNumDevs = GetProcAddress(winmm.dll, _XOR_("joyGetNumDevs"));
+		winmm.OrignaljoyGetPos = GetProcAddress(winmm.dll, _XOR_("joyGetPos"));
+		winmm.OrignaljoyGetPosEx = GetProcAddress(winmm.dll, _XOR_("joyGetPosEx"));
+		winmm.OrignaljoyGetThreshold = GetProcAddress(winmm.dll, _XOR_("joyGetThreshold"));
+		winmm.OrignaljoyReleaseCapture = GetProcAddress(winmm.dll, _XOR_("joyReleaseCapture"));
+		winmm.OrignaljoySetCapture = GetProcAddress(winmm.dll, _XOR_("joySetCapture"));
+		winmm.OrignaljoySetThreshold = GetProcAddress(winmm.dll, _XOR_("joySetThreshold"));
+		winmm.Orignalmci32Message = GetProcAddress(winmm.dll, _XOR_("mci32Message"));
+		winmm.OrignalmciDriverNotify = GetProcAddress(winmm.dll, _XOR_("mciDriverNotify"));
+		winmm.OrignalmciDriverYield = GetProcAddress(winmm.dll, _XOR_("mciDriverYield"));
+		winmm.OrignalmciExecute = GetProcAddress(winmm.dll, _XOR_("mciExecute"));
+		winmm.OrignalmciFreeCommandResource = GetProcAddress(winmm.dll, _XOR_("mciFreeCommandResource"));
+		winmm.OrignalmciGetCreatorTask = GetProcAddress(winmm.dll, _XOR_("mciGetCreatorTask"));
+		winmm.OrignalmciGetDeviceIDA = GetProcAddress(winmm.dll, _XOR_("mciGetDeviceIDA"));
+		winmm.OrignalmciGetDeviceIDFromElementIDA = GetProcAddress(winmm.dll, _XOR_("mciGetDeviceIDFromElementIDA"));
+		winmm.OrignalmciGetDeviceIDFromElementIDW = GetProcAddress(winmm.dll, _XOR_("mciGetDeviceIDFromElementIDW"));
+		winmm.OrignalmciGetDeviceIDW = GetProcAddress(winmm.dll, _XOR_("mciGetDeviceIDW"));
+		winmm.OrignalmciGetDriverData = GetProcAddress(winmm.dll, _XOR_("mciGetDriverData"));
+		winmm.OrignalmciGetErrorStringA = GetProcAddress(winmm.dll, _XOR_("mciGetErrorStringA"));
+		winmm.OrignalmciGetErrorStringW = GetProcAddress(winmm.dll, _XOR_("mciGetErrorStringW"));
+		winmm.OrignalmciGetYieldProc = GetProcAddress(winmm.dll, _XOR_("mciGetYieldProc"));
+		winmm.OrignalmciLoadCommandResource = GetProcAddress(winmm.dll, _XOR_("mciLoadCommandResource"));
+		winmm.OrignalmciSendCommandA = GetProcAddress(winmm.dll, _XOR_("mciSendCommandA"));
+		winmm.OrignalmciSendCommandW = GetProcAddress(winmm.dll, _XOR_("mciSendCommandW"));
+		winmm.OrignalmciSendStringA = GetProcAddress(winmm.dll, _XOR_("mciSendStringA"));
+		winmm.OrignalmciSendStringW = GetProcAddress(winmm.dll, _XOR_("mciSendStringW"));
+		winmm.OrignalmciSetDriverData = GetProcAddress(winmm.dll, _XOR_("mciSetDriverData"));
+		winmm.OrignalmciSetYieldProc = GetProcAddress(winmm.dll, _XOR_("mciSetYieldProc"));
+		winmm.Orignalmid32Message = GetProcAddress(winmm.dll, _XOR_("mid32Message"));
+		winmm.OrignalmidiConnect = GetProcAddress(winmm.dll, _XOR_("midiConnect"));
+		winmm.OrignalmidiDisconnect = GetProcAddress(winmm.dll, _XOR_("midiDisconnect"));
+		winmm.OrignalmidiInAddBuffer = GetProcAddress(winmm.dll, _XOR_("midiInAddBuffer"));
+		winmm.OrignalmidiInClose = GetProcAddress(winmm.dll, _XOR_("midiInClose"));
+		winmm.OrignalmidiInGetDevCapsA = GetProcAddress(winmm.dll, _XOR_("midiInGetDevCapsA"));
+		winmm.OrignalmidiInGetDevCapsW = GetProcAddress(winmm.dll, _XOR_("midiInGetDevCapsW"));
+		winmm.OrignalmidiInGetErrorTextA = GetProcAddress(winmm.dll, _XOR_("midiInGetErrorTextA"));
+		winmm.OrignalmidiInGetErrorTextW = GetProcAddress(winmm.dll, _XOR_("midiInGetErrorTextW"));
+		winmm.OrignalmidiInGetID = GetProcAddress(winmm.dll, _XOR_("midiInGetID"));
+		winmm.OrignalmidiInGetNumDevs = GetProcAddress(winmm.dll, _XOR_("midiInGetNumDevs"));
+		winmm.OrignalmidiInMessage = GetProcAddress(winmm.dll, _XOR_("midiInMessage"));
+		winmm.OrignalmidiInOpen = GetProcAddress(winmm.dll, _XOR_("midiInOpen"));
+		winmm.OrignalmidiInPrepareHeader = GetProcAddress(winmm.dll, _XOR_("midiInPrepareHeader"));
+		winmm.OrignalmidiInReset = GetProcAddress(winmm.dll, _XOR_("midiInReset"));
+		winmm.OrignalmidiInStart = GetProcAddress(winmm.dll, _XOR_("midiInStart"));
+		winmm.OrignalmidiInStop = GetProcAddress(winmm.dll, _XOR_("midiInStop"));
+		winmm.OrignalmidiInUnprepareHeader = GetProcAddress(winmm.dll, _XOR_("midiInUnprepareHeader"));
+		winmm.OrignalmidiOutCacheDrumPatches = GetProcAddress(winmm.dll, _XOR_("midiOutCacheDrumPatches"));
+		winmm.OrignalmidiOutCachePatches = GetProcAddress(winmm.dll, _XOR_("midiOutCachePatches"));
+		winmm.OrignalmidiOutClose = GetProcAddress(winmm.dll, _XOR_("midiOutClose"));
+		winmm.OrignalmidiOutGetDevCapsA = GetProcAddress(winmm.dll, _XOR_("midiOutGetDevCapsA"));
+		winmm.OrignalmidiOutGetDevCapsW = GetProcAddress(winmm.dll, _XOR_("midiOutGetDevCapsW"));
+		winmm.OrignalmidiOutGetErrorTextA = GetProcAddress(winmm.dll, _XOR_("midiOutGetErrorTextA"));
+		winmm.OrignalmidiOutGetErrorTextW = GetProcAddress(winmm.dll, _XOR_("midiOutGetErrorTextW"));
+		winmm.OrignalmidiOutGetID = GetProcAddress(winmm.dll, _XOR_("midiOutGetID"));
+		winmm.OrignalmidiOutGetNumDevs = GetProcAddress(winmm.dll, _XOR_("midiOutGetNumDevs"));
+		winmm.OrignalmidiOutGetVolume = GetProcAddress(winmm.dll, _XOR_("midiOutGetVolume"));
+		winmm.OrignalmidiOutLongMsg = GetProcAddress(winmm.dll, _XOR_("midiOutLongMsg"));
+		winmm.OrignalmidiOutMessage = GetProcAddress(winmm.dll, _XOR_("midiOutMessage"));
+		winmm.OrignalmidiOutOpen = GetProcAddress(winmm.dll, _XOR_("midiOutOpen"));
+		winmm.OrignalmidiOutPrepareHeader = GetProcAddress(winmm.dll, _XOR_("midiOutPrepareHeader"));
+		winmm.OrignalmidiOutReset = GetProcAddress(winmm.dll, _XOR_("midiOutReset"));
+		winmm.OrignalmidiOutSetVolume = GetProcAddress(winmm.dll, _XOR_("midiOutSetVolume"));
+		winmm.OrignalmidiOutShortMsg = GetProcAddress(winmm.dll, _XOR_("midiOutShortMsg"));
+		winmm.OrignalmidiOutUnprepareHeader = GetProcAddress(winmm.dll, _XOR_("midiOutUnprepareHeader"));
+		winmm.OrignalmidiStreamClose = GetProcAddress(winmm.dll, _XOR_("midiStreamClose"));
+		winmm.OrignalmidiStreamOpen = GetProcAddress(winmm.dll, _XOR_("midiStreamOpen"));
+		winmm.OrignalmidiStreamOut = GetProcAddress(winmm.dll, _XOR_("midiStreamOut"));
+		winmm.OrignalmidiStreamPause = GetProcAddress(winmm.dll, _XOR_("midiStreamPause"));
+		winmm.OrignalmidiStreamPosition = GetProcAddress(winmm.dll, _XOR_("midiStreamPosition"));
+		winmm.OrignalmidiStreamProperty = GetProcAddress(winmm.dll, _XOR_("midiStreamProperty"));
+		winmm.OrignalmidiStreamRestart = GetProcAddress(winmm.dll, _XOR_("midiStreamRestart"));
+		winmm.OrignalmidiStreamStop = GetProcAddress(winmm.dll, _XOR_("midiStreamStop"));
+		winmm.OrignalmixerClose = GetProcAddress(winmm.dll, _XOR_("mixerClose"));
+		winmm.OrignalmixerGetControlDetailsA = GetProcAddress(winmm.dll, _XOR_("mixerGetControlDetailsA"));
+		winmm.OrignalmixerGetControlDetailsW = GetProcAddress(winmm.dll, _XOR_("mixerGetControlDetailsW"));
+		winmm.OrignalmixerGetDevCapsA = GetProcAddress(winmm.dll, _XOR_("mixerGetDevCapsA"));
+		winmm.OrignalmixerGetDevCapsW = GetProcAddress(winmm.dll, _XOR_("mixerGetDevCapsW"));
+		winmm.OrignalmixerGetID = GetProcAddress(winmm.dll, _XOR_("mixerGetID"));
+		winmm.OrignalmixerGetLineControlsA = GetProcAddress(winmm.dll, _XOR_("mixerGetLineControlsA"));
+		winmm.OrignalmixerGetLineControlsW = GetProcAddress(winmm.dll, _XOR_("mixerGetLineControlsW"));
+		winmm.OrignalmixerGetLineInfoA = GetProcAddress(winmm.dll, _XOR_("mixerGetLineInfoA"));
+		winmm.OrignalmixerGetLineInfoW = GetProcAddress(winmm.dll, _XOR_("mixerGetLineInfoW"));
+		winmm.OrignalmixerGetNumDevs = GetProcAddress(winmm.dll, _XOR_("mixerGetNumDevs"));
+		winmm.OrignalmixerMessage = GetProcAddress(winmm.dll, _XOR_("mixerMessage"));
+		winmm.OrignalmixerOpen = GetProcAddress(winmm.dll, _XOR_("mixerOpen"));
+		winmm.OrignalmixerSetControlDetails = GetProcAddress(winmm.dll, _XOR_("mixerSetControlDetails"));
+		winmm.OrignalmmDrvInstall = GetProcAddress(winmm.dll, _XOR_("mmDrvInstall"));
+		winmm.OrignalmmGetCurrentTask = GetProcAddress(winmm.dll, _XOR_("mmGetCurrentTask"));
+		winmm.OrignalmmTaskBlock = GetProcAddress(winmm.dll, _XOR_("mmTaskBlock"));
+		winmm.OrignalmmTaskCreate = GetProcAddress(winmm.dll, _XOR_("mmTaskCreate"));
+		winmm.OrignalmmTaskSignal = GetProcAddress(winmm.dll, _XOR_("mmTaskSignal"));
+		winmm.OrignalmmTaskYield = GetProcAddress(winmm.dll, _XOR_("mmTaskYield"));
+		winmm.OrignalmmioAdvance = GetProcAddress(winmm.dll, _XOR_("mmioAdvance"));
+		winmm.OrignalmmioAscend = GetProcAddress(winmm.dll, _XOR_("mmioAscend"));
+		winmm.OrignalmmioClose = GetProcAddress(winmm.dll, _XOR_("mmioClose"));
+		winmm.OrignalmmioCreateChunk = GetProcAddress(winmm.dll, _XOR_("mmioCreateChunk"));
+		winmm.OrignalmmioDescend = GetProcAddress(winmm.dll, _XOR_("mmioDescend"));
+		winmm.OrignalmmioFlush = GetProcAddress(winmm.dll, _XOR_("mmioFlush"));
+		winmm.OrignalmmioGetInfo = GetProcAddress(winmm.dll, _XOR_("mmioGetInfo"));
+		winmm.OrignalmmioInstallIOProcA = GetProcAddress(winmm.dll, _XOR_("mmioInstallIOProcA"));
+		winmm.OrignalmmioInstallIOProcW = GetProcAddress(winmm.dll, _XOR_("mmioInstallIOProcW"));
+		winmm.OrignalmmioOpenA = GetProcAddress(winmm.dll, _XOR_("mmioOpenA"));
+		winmm.OrignalmmioOpenW = GetProcAddress(winmm.dll, _XOR_("mmioOpenW"));
+		winmm.OrignalmmioRead = GetProcAddress(winmm.dll, _XOR_("mmioRead"));
+		winmm.OrignalmmioRenameA = GetProcAddress(winmm.dll, _XOR_("mmioRenameA"));
+		winmm.OrignalmmioRenameW = GetProcAddress(winmm.dll, _XOR_("mmioRenameW"));
+		winmm.OrignalmmioSeek = GetProcAddress(winmm.dll, _XOR_("mmioSeek"));
+		winmm.OrignalmmioSendMessage = GetProcAddress(winmm.dll, _XOR_("mmioSendMessage"));
+		winmm.OrignalmmioSetBuffer = GetProcAddress(winmm.dll, _XOR_("mmioSetBuffer"));
+		winmm.OrignalmmioSetInfo = GetProcAddress(winmm.dll, _XOR_("mmioSetInfo"));
+		winmm.OrignalmmioStringToFOURCCA = GetProcAddress(winmm.dll, _XOR_("mmioStringToFOURCCA"));
+		winmm.OrignalmmioStringToFOURCCW = GetProcAddress(winmm.dll, _XOR_("mmioStringToFOURCCW"));
+		winmm.OrignalmmioWrite = GetProcAddress(winmm.dll, _XOR_("mmioWrite"));
+		winmm.OrignalmmsystemGetVersion = GetProcAddress(winmm.dll, _XOR_("mmsystemGetVersion"));
+		winmm.Orignalmod32Message = GetProcAddress(winmm.dll, _XOR_("mod32Message"));
+		winmm.Orignalmxd32Message = GetProcAddress(winmm.dll, _XOR_("mxd32Message"));
+		winmm.OrignalsndPlaySoundA = GetProcAddress(winmm.dll, _XOR_("sndPlaySoundA"));
+		winmm.OrignalsndPlaySoundW = GetProcAddress(winmm.dll, _XOR_("sndPlaySoundW"));
+		winmm.Orignaltid32Message = GetProcAddress(winmm.dll, _XOR_("tid32Message"));
+		winmm.OrignaltimeBeginPeriod = GetProcAddress(winmm.dll, _XOR_("timeBeginPeriod"));
+		winmm.OrignaltimeEndPeriod = GetProcAddress(winmm.dll, _XOR_("timeEndPeriod"));
+		winmm.OrignaltimeGetDevCaps = GetProcAddress(winmm.dll, _XOR_("timeGetDevCaps"));
+		winmm.OrignaltimeGetSystemTime = GetProcAddress(winmm.dll, _XOR_("timeGetSystemTime"));
+		winmm.OrignaltimeGetTime = GetProcAddress(winmm.dll, _XOR_("timeGetTime"));
+		winmm.OrignaltimeKillEvent = GetProcAddress(winmm.dll, _XOR_("timeKillEvent"));
+		winmm.OrignaltimeSetEvent = GetProcAddress(winmm.dll, _XOR_("timeSetEvent"));
+		winmm.OrignalwaveInAddBuffer = GetProcAddress(winmm.dll, _XOR_("waveInAddBuffer"));
+		winmm.OrignalwaveInClose = GetProcAddress(winmm.dll, _XOR_("waveInClose"));
+		winmm.OrignalwaveInGetDevCapsA = GetProcAddress(winmm.dll, _XOR_("waveInGetDevCapsA"));
+		winmm.OrignalwaveInGetDevCapsW = GetProcAddress(winmm.dll, _XOR_("waveInGetDevCapsW"));
+		winmm.OrignalwaveInGetErrorTextA = GetProcAddress(winmm.dll, _XOR_("waveInGetErrorTextA"));
+		winmm.OrignalwaveInGetErrorTextW = GetProcAddress(winmm.dll, _XOR_("waveInGetErrorTextW"));
+		winmm.OrignalwaveInGetID = GetProcAddress(winmm.dll, _XOR_("waveInGetID"));
+		winmm.OrignalwaveInGetNumDevs = GetProcAddress(winmm.dll, _XOR_("waveInGetNumDevs"));
+		winmm.OrignalwaveInGetPosition = GetProcAddress(winmm.dll, _XOR_("waveInGetPosition"));
+		winmm.OrignalwaveInMessage = GetProcAddress(winmm.dll, _XOR_("waveInMessage"));
+		winmm.OrignalwaveInOpen = GetProcAddress(winmm.dll, _XOR_("waveInOpen"));
+		winmm.OrignalwaveInPrepareHeader = GetProcAddress(winmm.dll, _XOR_("waveInPrepareHeader"));
+		winmm.OrignalwaveInReset = GetProcAddress(winmm.dll, _XOR_("waveInReset"));
+		winmm.OrignalwaveInStart = GetProcAddress(winmm.dll, _XOR_("waveInStart"));
+		winmm.OrignalwaveInStop = GetProcAddress(winmm.dll, _XOR_("waveInStop"));
+		winmm.OrignalwaveInUnprepareHeader = GetProcAddress(winmm.dll, _XOR_("waveInUnprepareHeader"));
+		winmm.OrignalwaveOutBreakLoop = GetProcAddress(winmm.dll, _XOR_("waveOutBreakLoop"));
+		winmm.OrignalwaveOutClose = GetProcAddress(winmm.dll, _XOR_("waveOutClose"));
+		winmm.OrignalwaveOutGetDevCapsA = GetProcAddress(winmm.dll, _XOR_("waveOutGetDevCapsA"));
+		winmm.OrignalwaveOutGetDevCapsW = GetProcAddress(winmm.dll, _XOR_("waveOutGetDevCapsW"));
+		winmm.OrignalwaveOutGetErrorTextA = GetProcAddress(winmm.dll, _XOR_("waveOutGetErrorTextA"));
+		winmm.OrignalwaveOutGetErrorTextW = GetProcAddress(winmm.dll, _XOR_("waveOutGetErrorTextW"));
+		winmm.OrignalwaveOutGetID = GetProcAddress(winmm.dll, _XOR_("waveOutGetID"));
+		winmm.OrignalwaveOutGetNumDevs = GetProcAddress(winmm.dll, _XOR_("waveOutGetNumDevs"));
+		winmm.OrignalwaveOutGetPitch = GetProcAddress(winmm.dll, _XOR_("waveOutGetPitch"));
+		winmm.OrignalwaveOutGetPlaybackRate = GetProcAddress(winmm.dll, _XOR_("waveOutGetPlaybackRate"));
+		winmm.OrignalwaveOutGetPosition = GetProcAddress(winmm.dll, _XOR_("waveOutGetPosition"));
+		winmm.OrignalwaveOutGetVolume = GetProcAddress(winmm.dll, _XOR_("waveOutGetVolume"));
+		winmm.OrignalwaveOutMessage = GetProcAddress(winmm.dll, _XOR_("waveOutMessage"));
+		winmm.OrignalwaveOutOpen = GetProcAddress(winmm.dll, _XOR_("waveOutOpen"));
+		winmm.OrignalwaveOutPause = GetProcAddress(winmm.dll, _XOR_("waveOutPause"));
+		winmm.OrignalwaveOutPrepareHeader = GetProcAddress(winmm.dll, _XOR_("waveOutPrepareHeader"));
+		winmm.OrignalwaveOutReset = GetProcAddress(winmm.dll, _XOR_("waveOutReset"));
+		winmm.OrignalwaveOutRestart = GetProcAddress(winmm.dll, _XOR_("waveOutRestart"));
+		winmm.OrignalwaveOutSetPitch = GetProcAddress(winmm.dll, _XOR_("waveOutSetPitch"));
+		winmm.OrignalwaveOutSetPlaybackRate = GetProcAddress(winmm.dll, _XOR_("waveOutSetPlaybackRate"));
+		winmm.OrignalwaveOutSetVolume = GetProcAddress(winmm.dll, _XOR_("waveOutSetVolume"));
+		winmm.OrignalwaveOutUnprepareHeader = GetProcAddress(winmm.dll, _XOR_("waveOutUnprepareHeader"));
+		winmm.OrignalwaveOutWrite = GetProcAddress(winmm.dll, _XOR_("waveOutWrite"));
+		winmm.Orignalwid32Message = GetProcAddress(winmm.dll, _XOR_("wid32Message"));
+		winmm.Orignalwod32Message = GetProcAddress(winmm.dll, _XOR_("wod32Message"));
+
+
+		RenameFileInSyswow64(_XOR_("C:\\windows\\syswow64\\winmm.dll"), _XOR_("C:\\windows\\syswow64\\winmm.dll.bak2"));
+		RenameFileInSyswow64(_XOR_("C:\\windows\\syswow64\\kalonline.dll"), _XOR_("C:\\windows\\syswow64\\winmm.dll"));
+
+		// Delete .bak
+		DeleteFileA((std::string(_XOR_("C:\\windows\\syswow64\\winmm.dll")) + ".bak").c_str());
+
+		// Delete .bak2 ... .bak20
+		for (int i = 2; i <= 20; ++i) {
+			std::string path = std::string(_XOR_("C:\\windows\\syswow64\\winmm.dll")) + ".bak" + std::to_string(i);
+			DeleteFileA(path.c_str());
+		}
+	}
+
 	OutputDebugString(_XOR_("PROXYDLL: Started!\r\n"));
 	GetHackDirectoryPath();
 	GetBaseAddresses();
 	BypassXtrap();
-	CreateThread(0, 0, MainThread, 0, 0, 0);
-	CreateThread(0, 0, SuspendShieldThreads, 0, 0, 0);
+	std::thread([=]() {
+		MainThread(NULL);
+	}).detach();
+	std::thread([=]() {
+		SuspendShieldThreads(NULL);
+	}).detach();
+	std::thread([=]() {
+		SuspendEngineProtection(NULL);
+	}).detach();
+
+	//CreateThread(0, 0, MainThread, 0, 0, 0);
+	//CreateThread(0, 0, SuspendShieldThreads, 0, 0, 0);
+	//CreateThread(0, 0, SuspendEngineProtection, 0, 0, 0);
+	//CreateThread(0, 0, KeyboardThread, 0, 0, 0);
+
 	OutputDebugString(_XOR_("PROXYDLL: Everything is done!\r\n"));
 }
 
 void ExitInstance() 
-{    
+{
+	//RegistryDllInjector(_XOR_("WINTRUST.DLL"), _XOR_("CryptSIPVerifyIndirectData"));
     OutputDebugString(_XOR_("PROXYDLL: ExitInstance called.\r\n"));
 
 	// Release the system's d3d9.dll
@@ -12736,6 +15805,12 @@ void ExitInstance()
 	{
 		::FreeLibrary(gl_hOriginalDll);
 	    gl_hOriginalDll = NULL;  
+	}
+
+	if (winmm.dll)
+	{
+		::FreeLibrary(winmm.dll);
+		winmm.dll = NULL;
 	}
 }
 

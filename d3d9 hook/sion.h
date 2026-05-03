@@ -1017,8 +1017,8 @@ namespace sion
             saddr.sin_addr = sa;
             Log(false, _XOR_("Before connect()"));
 
-            //if (connect(socket, (sockaddr*)&saddr, sizeof(saddr)) != 0)
-            //{
+            /*if (connect(socket, (sockaddr*)&saddr, sizeof(saddr)) != 0)
+            {*/
             if (WSAConnect(
                 socket,
                 (sockaddr*)&saddr,
