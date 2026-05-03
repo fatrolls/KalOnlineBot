@@ -107,7 +107,7 @@ public:
 	bool				loadFromFile(char* filePath);
 	bool				loadFromMemory(char* memoryAddress);
 	bool				saveToFile(char* filePath);
-	int					addSection(char* name, DWORD size, bool isExecutable);
+	int					addSection(const char* name, DWORD size, bool isExecutable);
 	void				addImport(char* dllName, char** functions, int functionCount);
 	void				commit();
 
