@@ -27,6 +27,9 @@ AttackSpamProtection = 0
 ;Extra Delay in between each skill use. Enter in milliseconds.
 SkillDelay = 700
 
+;Extra Delay in between each Auto pimp. Enter in milliseconds.
+AutoPimpDelay = 2000
+
 ;How long can you use F3 Key until the game closes. Enter in milliseconds. 0 = Instant Close of game when pressing F3.
 ShutdownTime = 18000
 
@@ -56,6 +59,9 @@ UseDivinePunishment = 0
 
 ;If set to 0 it won't use Half Swing to Charge (won't use skill).
 UseHalfSwingToCharge = 1
+
+;Use the last hit of PowerfulWideningWound only (1=Last Hit Only, 0=All 3 combinations).
+PowerfulWideningWoundLastHitOnly = 0
 
 ;Changes model animation mAcSubNo from 42 to 127, Preventing animation locking
 SpinSlashRun = 1
@@ -119,7 +125,7 @@ DropName3 =
 DropName4 = 
 DropName5 = 
 
-;Auto use inventory items every X milliseconds. Up to 5 items. (3 example items added).
+;Auto use inventory items every X milliseconds. Up to 10 items. (3 example items added).
 ;To get item index numbers press in game [Page Down].
 ;Blessing Scroll G1 on Mythical Kal Item Index: 5424 every 60 seconds.
 ;Eels Pack [1 time] on Mythical Kal Item Index: 9229 every 30 minutes.
@@ -134,6 +140,16 @@ UseItemIndex4 = 0
 UseItemCooldown4 = 0
 UseItemIndex5 = 0
 UseItemCooldown5 = 0
+UseItemIndex6 = 0
+UseItemCooldown6 = 0
+UseItemIndex7 = 0
+UseItemCooldown7 = 0
+UseItemIndex8 = 0
+UseItemCooldown8 = 0
+UseItemIndex9 = 0
+UseItemCooldown9 = 0
+UseItemIndex10 = 0
+UseItemCooldown10 = 0
 
 ;Adds to chat message when notice comes in about dropped items. (They have to be added to DropName1 to DropName5)
 DropNoticeOff = 0
@@ -157,12 +173,16 @@ Zoom = 5279.625000
 Knight_LightningSlash = 1
 Knight_WideningWound = 1
 Knight_PowerfulWideningWound = 1
+Knight_ShieldAttack = 1
 Knight_TranscendentalBlow = 1
+Knight_FlashingSlash = 1
 Knight_UpwardSlash = 1
 Knight_ProvocationOfBlow = 1
 Knight_PowerfulUpwardSlash = 1
+Knight_ShieldOffense = 1
 Knight_HalfSwing = 1
 Knight_BrutalAttack = 1
+Knight_TheWaveOfEarth = 1
 Magician_FireMagic = 1
 Magician_IceMagic = 1
 Magician_LightningMagic = 1
@@ -191,6 +211,9 @@ Magician_LightningArrow = 1
 Magician_Fireball = 1
 Magician_IceArrow = 1
 Magician_Thunderbolt = 1
+Magician_Incapacition = 1
+Magician_Bombing = 1
+Magician_Punishment = 1
 Archer_StaggeringBlow = 1
 Archer_PassiveAttack = 1
 Archer_HeartBreaker = 1
@@ -215,6 +238,10 @@ Archer_FocusShot = 1
 Archer_MysteriousArrow = 1
 Archer_ArrowRain = 1
 Archer_CombativeSpirit = 1
+Archer_MassiveFire = 1
+Archer_SpiritOfTheArrows = 1
+Archer_OneHitStrike = 1
+Archer_ArrowsOfTheMaster = 1
 Thief_SpinAttack = 1
 Thief_ArmorBreaker = 1
 Thief_TwinBladeStrike = 1
@@ -226,6 +253,9 @@ Thief_FatalWound = 1
 Thief_VitalStrike = 1
 Thief_Rupture = 1
 Thief_FinalBlow = 1
+Thief_StrikeOfGod = 1
+Thief_DestroyingArmor = 1
+Thief_CriticalStrike = 1
 
 
 ;Pick which buffs you want to use or not use.
@@ -235,6 +265,9 @@ Knight_ForceOfDefense = 1
 Knight_CallOfDefense = 1
 Knight_PerfectDefense = 1
 Knight_Berserk = 1
+Knight_TheBoomOfEarth = 1
+Knight_ShoutOfDefense = 1
+Knight_ShoutOfFightingSpirit = 1
 Magician_Meditation = 1
 Magician_DefensiveIncantation1 = 1
 Magician_DefensiveIncantation2 = 1
@@ -253,6 +286,7 @@ Magician_CounterDamage = 1
 Magician_Blessing = 1
 Magician_TherapeuticTouch = 1
 Magician_magicIntensification = 1
+Magician_ReleasingTheEnergy = 1
 Archer_MuscleSolidation = 1
 Archer_LightningResistance = 1
 Archer_IceResistance = 1
@@ -262,3 +296,164 @@ Archer_NonAttributionResistance = 1
 Thief_DanceOfKilling = 1
 Thief_CounterAttack = 1
 Thief_CounterOffensive = 1
+Thief_CirticalDiffusion = 1
+
+
+;Set custom cooldown for each skill, if set to zero (0) it will use in-game cooldowns which could be invalid
+[SkillCooldowns]
+Knight_LightningSlash = 0
+Knight_TranscendentalBlow = 0
+Knight_FlashingSlash = 0
+Knight_UpwardSlash = 0
+Knight_WideningWound = 0
+Knight_PowerfulWideningWound = 0
+Knight_ShieldAttack = 0
+Knight_ProvocationOfBlow = 0
+Knight_PowerfulUpwardSlash = 0
+Knight_ShieldOffense = 0
+Knight_HalfSwing = 0
+Knight_BrutalAttack = 0
+Knight_TheWaveOfEarth = 0
+Magician_FireMagic = 0
+Magician_IceMagic = 0
+Magician_LightningMagic = 0
+Magician_LightningBlow = 0
+Magician_ShockWave = 0
+Magician_SplashyIce = 0
+Magician_FireBlow = 0
+Magician_Frost = 0
+Magician_Hypnotism = 0
+Magician_SoulDestruction = 0
+Magician_LightningSummons = 0
+Magician_Hail = 0
+Magician_FlameBomb = 0
+Magician_ColdBinding = 0
+Magician_ChainLightning = 0
+Magician_Thunder = 0
+Magician_ThunderStorm = 0
+Magician_IceRestriction = 0
+Magician_IceStorm = 0
+Magician_Explosion = 0
+Magician_ExplosiveBurst = 0
+Magician_FireStorm = 0
+Magician_FlameInjection = 0
+Magician_Icicle = 0
+Magician_LightningArrow = 0
+Magician_Fireball = 0
+Magician_IceArrow = 0
+Magician_Thunderbolt = 0
+Archer_StaggeringBlow = 0
+Archer_PassiveAttack = 0
+Archer_HeartBreaker = 0
+Archer_FlamyArrow = 0
+Archer_PoisonArrow = 0
+Archer_BlowUpArrow = 0
+Archer_LifeAbsorption = 0
+Archer_Pain = 0
+Archer_SpeedOfAttackReducer = 0
+Archer_SightInterruption = 0
+Archer_CurseOfStrength = 0
+Archer_CurseOfHealth = 0
+Archer_CurseOfAgility = 0
+Archer_CurseOfIntelligence = 0
+Archer_CurseOfWisdom = 0
+Archer_CurseOfDefense = 0
+Archer_PoisonCloud = 0
+Archer_LossOfConfidence = 0
+Archer_ArrowExplosion = 0
+Archer_VirulentArrow = 0
+Archer_FocusShot = 0
+Archer_MysteriousArrow = 0
+Archer_ArrowRain = 0
+Archer_CombativeSpirit = 0
+Thief_DualShadow = 0
+Thief_SpinAttack = 0
+Thief_ArmorBreaker = 0
+Thief_TwinBladeStrike = 0
+Thief_LightningSlash = 0
+Thief_ShadowSlash = 0
+Thief_FatalWound = 0
+Thief_VitalStrike = 0
+Thief_Rupture = 0
+Thief_FinalBlow = 0
+Thief_SpinBlade = 0
+
+
+;Set custom animation cooldown for each skill, if set to zero (0) it will use in-game animation cooldowns which could be invalid
+[AnimationCooldowns]
+Knight_LightningSlash = 0
+Knight_TranscendentalBlow = 0
+Knight_FlashingSlash = 0
+Knight_UpwardSlash = 0
+Knight_WideningWound = 0
+Knight_PowerfulWideningWound = 0
+Knight_ShieldAttack = 0
+Knight_ProvocationOfBlow = 0
+Knight_PowerfulUpwardSlash = 0
+Knight_ShieldOffense = 0
+Knight_HalfSwing = 0
+Knight_BrutalAttack = 0
+Knight_TheWaveOfEarth = 0
+Magician_FireMagic = 0
+Magician_IceMagic = 0
+Magician_LightningMagic = 0
+Magician_LightningBlow = 0
+Magician_ShockWave = 0
+Magician_SplashyIce = 0
+Magician_FireBlow = 0
+Magician_Frost = 0
+Magician_Hypnotism = 0
+Magician_SoulDestruction = 0
+Magician_LightningSummons = 0
+Magician_Hail = 0
+Magician_FlameBomb = 0
+Magician_ColdBinding = 0
+Magician_ChainLightning = 0
+Magician_Thunder = 0
+Magician_ThunderStorm = 0
+Magician_IceRestriction = 0
+Magician_IceStorm = 0
+Magician_Explosion = 0
+Magician_ExplosiveBurst = 0
+Magician_FireStorm = 0
+Magician_FlameInjection = 0
+Magician_Icicle = 0
+Magician_LightningArrow = 0
+Magician_Fireball = 0
+Magician_IceArrow = 0
+Magician_Thunderbolt = 0
+Archer_StaggeringBlow = 0
+Archer_PassiveAttack = 0
+Archer_HeartBreaker = 0
+Archer_FlamyArrow = 0
+Archer_PoisonArrow = 0
+Archer_BlowUpArrow = 0
+Archer_LifeAbsorption = 0
+Archer_Pain = 0
+Archer_SpeedOfAttackReducer = 0
+Archer_SightInterruption = 0
+Archer_CurseOfStrength = 0
+Archer_CurseOfHealth = 0
+Archer_CurseOfAgility = 0
+Archer_CurseOfIntelligence = 0
+Archer_CurseOfWisdom = 0
+Archer_CurseOfDefense = 0
+Archer_PoisonCloud = 0
+Archer_LossOfConfidence = 0
+Archer_ArrowExplosion = 0
+Archer_VirulentArrow = 0
+Archer_FocusShot = 0
+Archer_MysteriousArrow = 0
+Archer_ArrowRain = 0
+Archer_CombativeSpirit = 0
+Thief_DualShadow = 0
+Thief_SpinAttack = 0
+Thief_ArmorBreaker = 0
+Thief_TwinBladeStrike = 0
+Thief_LightningSlash = 0
+Thief_ShadowSlash = 0
+Thief_FatalWound = 0
+Thief_VitalStrike = 0
+Thief_Rupture = 0
+Thief_FinalBlow = 0
+Thief_SpinBlade = 0

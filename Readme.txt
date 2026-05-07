@@ -4,6 +4,7 @@ Key F2 = Attack Hack With Skills target players/monsters. Automatic.
 Key [F3][Page UP] = AutoTarget Bot
 Key [Scroll Lock] key = 1 Hit hack.
 Key [Pause Break key] = Speed hack.
+Key [Delete] = Auto Pimp
 Key F4 = SendSkill information about skills used.
 Key F5 = Teleport Block On/Off
 Key F6 = HideObjects On/Off
@@ -11,7 +12,18 @@ Key F7 = Mob Collisions On/Off
 Key F8 = PlayerAppear On/Off
 Key F9 = SetFrame (information about graphics/coordinates).
 Key F11 = Players Around information + also targetted clicked information.
+Key F12 = Wooden Box Bot On/Off
+==========================
 
+Chat Commands
+==========================
+/bot on - turns bot on
+/bot off - turns bot off
+/bot - turns on and off same as key [F3][Page UP]
+/ug - goes underground
+/og - goes overground
+/autopimp [/ap for short] - turns on auto pimp system same as key [Delete]
+/open - type /open s100001 to open window called s100001 in e.pk or (script.pk).
 ==========================
 
 Key [U][Home] = Record Movement Path
@@ -30,13 +42,10 @@ Edit Config.txt depending on what settings you need, it gets used from the same 
 
 Password for d3d9.zip is 12345
 
+Try launching engine.exe and select engine.exe of game.
+
 Extract d3d9.zip and rename d3d9.dll to BugTrap.dll
-Inject via NtLdr.exe
 
-Press Ctrl+Shift+ESC to open Task Manager.
-
-To get PID of engine.exe look at screenshots
-Name: How to get PID of game screenshot 1.png
-Name: How to get PID of game screenshot 2.png
-
-If NtLdr.exe doesn't work use DLL Injector x86.exe
+Also to make AFK Check work run "Install Interception.cmd" file as administator
+Reboot pc.
+Then AFK Check should work.
