@@ -580,6 +580,7 @@ SendPacket_t PreSkillFocusShotSendPacket;
 SendPacket_t SkillSendPacket;
 SendPacket_t SkillBuffPacket;
 SendPacket_t SkillAOESendPacket;
+SendPacket_t SkillAOE2SendPacket;
 SendPacket_t UseOnItemSendPacket;
 SendPacket_t PickUpSendPacket;
 SendPacket_t SendStopMove;
@@ -687,6 +688,7 @@ DWORD PreSkillPacketId = 0x430EC2;
 DWORD PreSkillFocusShotPacketId = 0x431BCA;
 DWORD SkillPacketId = 0x4314C5;
 DWORD SkillAOEPacketId = 0x4315EE;
+DWORD SkillAOE2PacketId = 0x43157C;
 DWORD SkillBuffPacketId = 0x431CC7;
 DWORD MovePacketId = 0x42D150;
 DWORD StopMovePacketId = 0x42D153;
@@ -779,6 +781,7 @@ std::vector<std::string> dropNames(5);
 DWORD dwSpinSlashMaxCharge = 0;
 DWORD dwDivinePunishment = 0;
 DWORD bUseHalfSwingToCharge = 0;
+DWORD bPowerfulWideningWoundLastHitOnly = 0;
 DWORD dwDropMsgWeaponGrade = 0;
 DWORD dwDropMsgArmorGrade = 0;
 
@@ -870,31 +873,31 @@ static std::unordered_map<PLAYER_CLASS, std::unordered_map<int, std::vector<int>
 		{7,  { 3, 15, 5, 7, 9, 16, 25, 17, 13 }},           // Vagabond Swordsman
 		{11, { 3, 15, 5, 7, 9, 13, 15, 22, 41}},     // Commander
 		{23, { 3, 15, 5, 7, 9, 16, 25, 17, 13 }},           // God of Sword
-		{43, { 3, 15, 5, 7, 9, 13, 15, 22, 41, 42 }}  // General
+		{43, { 3, 15, 5, 7, 9, 13, 15, 22, 41, 42, 93 }}  // General
 	}},
 	{ PC_MAGE, {
 		{1,  { 2, 3, 4, 23 }},                // Scholar
 		{3,  { 2, 3, 4, 23, 9, 24, 25, 27 }}, // Literary Man
 		{7,  { 2, 3, 4, 23, 9, 24, 25, 27, 31, 32, 33, 37, 41, 42, 43, 44, 45, 46, 47, 48 }}, // Hermit
 		{11, { 2, 3, 4, 23, 9, 24, 25, 27, 36, 40 }}, // Chairperson of Joong-Bang
-		{23, { 2, 3, 4, 23, 9, 24, 25, 27, 31, 32, 33, 37, 41, 42, 43, 44, 45, 46, 47, 48, 65, 66, 67, 73, 74, 75 }}, // Ascetic
-		{43, { 2, 3, 4, 23, 9, 24, 25, 27, 36, 40 }} // Military Adviser
+		{23, { 2, 3, 4, 23, 9, 24, 25, 27, 31, 32, 33, 37, 41, 42, 43, 44, 45, 46, 47, 48, 65, 66, 67, 73, 74, 75, 90 }}, // Ascetic
+		{43, { 2, 3, 4, 23, 9, 24, 25, 27, 36, 40, 91, 93 }} // Military Adviser
 	}},
 	{ PC_ARCHER, {
 		{1,  { 3, 4, 9 }},                    // Wandering Archer
 		{3,  { 3, 4, 9, 6, 13, 14 }},         // Apprentice Archer
 		{7,  { 3, 4, 9, 6, 13, 14, 16, 21 }}, // Expert Archer
 		{11, { 3, 4, 9, 6, 13, 14, 18, 19, 22, 23, 36, 37, 38, 39, 40, 41, 42, 43 }}, // Imperial Commander
-		{23, { 3, 4, 9, 6, 13, 14, 16, 21, 47, 51 }}, // God of Bow
-		{43, { 3, 4, 9, 6, 13, 14, 18, 19, 22, 23, 36, 37, 38, 39, 40, 41, 42, 43, 49, 50 }} // Imperial General
+		{23, { 3, 4, 9, 6, 13, 14, 16, 21, 47, 51, 90, 92 }}, // God of Bow
+		{43, { 3, 4, 9, 6, 13, 14, 18, 19, 22, 23, 36, 37, 38, 39, 40, 41, 42, 43, 49, 50, 91, 93 }} // Imperial General
 	}},
 	{ PC_THIEF, {
 		{1,  {}},                             // Wandering Thief
 		{3,  { 12 }},                         // Thief Guild member
 		{7,  { 12, 14, 16, 17, 18 }},         // Hitman
 		{11, { 12, 19, 22, 23 }},                 // I. Swordman
-		{23, { 12, 14, 16, 17, 18, 19, 22, 23, 36 }}, // Dark Shadow
-		{43, { 12, 19, 22, 23, 28, 32 }}          // Unearthly Ghost
+		{23, { 12, 14, 16, 17, 18, 19, 22, 23, 36, 90 }}, // Dark Shadow
+		{43, { 12, 19, 22, 23, 28, 32, 91, 93 }}          // Unearthly Ghost
 	}}
 };
 
@@ -905,15 +908,15 @@ static std::unordered_map<PLAYER_CLASS, std::unordered_map<int, std::vector<int>
 		{3,  { 10 }},                 // Apprentice Knight
 		{7,  { 10, 24 }},             // Vagabond Swordsman
 		{11, { 18, 19, 10 }},         // Commander
-		{23, { 10, 24 }},             // God of Sword
-		{43, { 10, 18, 19, 40 }}      // General
+		{23, { 10, 24, 90, 92 }},     // God of Sword
+		{43, { 10, 18, 19, 40, 91 }}  // General
 	}},
 	{ PC_MAGE, {
 		{1,  { }},                    // Scholar
 		{3,  { 15, 26, 17, 18, 19, 20, 21 }},             // Literary Man
 		{7,  { 15, 26, 17, 18, 19, 20, 21, 38}},          // Hermit
 		{11, { 15, 26, 17, 18, 19, 20, 21, 39, 49, 50, 51, 52, 53, 76 }}, // Chairperson of Joong-Bang
-		{23, { 15, 26, 17, 18, 19, 20, 21, 38, 64 }},                    // Ascetic
+		{23, { 15, 26, 17, 18, 19, 20, 21, 38, 64, 92 }},                    // Ascetic
 		{43, { 15, 26, 17, 18, 19, 20, 21, 39, 49, 50, 51, 52, 53, 76, 69, 72 }}  // Military Adviser
 	}},
 	{ PC_THIEF, {
@@ -921,7 +924,7 @@ static std::unordered_map<PLAYER_CLASS, std::unordered_map<int, std::vector<int>
 		{3,  {}},                     // Thief Guild member
 		{7,  {}},                     // Hitman
 		{11, { 13, 20, 63 }},         // I. Swordman
-		{23, {}},                     // Dark Shadow
+		{23, { 92 }},                 // Dark Shadow
 		{43, { 13, 20, 63 }}          // Unearthly Ghost
 	}},
 	{ PC_ARCHER, {
@@ -950,12 +953,20 @@ std::unordered_multimap<int, std::string> SkillNameTable = {
 	{41, _XOR_("Knight_PowerfulWideningWound")},
 	{42, _XOR_("Knight_ProvocationOfBlow")},
 
+	//4th Knight Attack Skills
+	{93, _XOR_("Knight_TheWaveOfEarth")},
+
 	// Knight Buffs
 	{10, _XOR_("Knight_IncreasingConcentration")},
 	{18, _XOR_("Knight_ForceOfDefense")},
 	{19, _XOR_("Knight_CallOfDefense")},
 	{24, _XOR_("Knight_Berserk")},
 	{40, _XOR_("Knight_PerfectDefense")},
+
+	//4th Knight Buffs.
+	{90, _XOR_("Knight_ShoutOfDefense")},
+	{92, _XOR_("Knight_ShoutOfFightingSpirit")},
+	{91, _XOR_("Knight_TheBoomOfEarth")},
 
 	// =============== MAGICIAN ================
 	{2, _XOR_("Magician_FireMagic")},
@@ -987,6 +998,11 @@ std::unordered_multimap<int, std::string> SkillNameTable = {
 	{74, _XOR_("Magician_IceArrow")},
 	{75, _XOR_("Magician_Thunderbolt")},
 
+	//4th Skills Maigician Attacks
+	{90, _XOR_("Magician_Punishment")},
+	{91, _XOR_("Magician_Incapacition")},
+	{93, _XOR_("Magician_Bombing")},
+
 	// Magician Buffs
 	{15, _XOR_("Magician_Meditation")},
 	{17, _XOR_("Magician_DefensiveIncantation1")},
@@ -1008,6 +1024,9 @@ std::unordered_multimap<int, std::string> SkillNameTable = {
 	{72, _XOR_("Magician_TherapeuticTouch")},
 	{76, _XOR_("Magician_CounterDamage")},
 
+	//4th Skills Magician Buffs
+	{92, _XOR_("Magician_ReleasingTheEnergy")},
+
 	// ================= THIEF =================
 	{12, _XOR_("Thief_DualShadow")},
 	{14, _XOR_("Thief_FatalWound")},
@@ -1021,10 +1040,18 @@ std::unordered_multimap<int, std::string> SkillNameTable = {
 	{32, _XOR_("Thief_ShadowSlash")},
 	{36, _XOR_("Thief_SpinBlade")},
 
+	//4th Thief Attacks
+	{91, _XOR_("Thief_StrikeOfGod") },
+	{93, _XOR_("Thief_DestroyingArmor") },
+	{90, _XOR_("Thief_CriticalStrike") },
+
 	// Thief Buffs
 	{13, _XOR_("Thief_DanceOfKilling")},
 	{20, _XOR_("Thief_CounterAttack")},
 	{63, _XOR_("Thief_CounterOffensive")},
+
+	//4th Thief Buffs
+	{92, _XOR_("Thief_CirticalDiffusion") },
 
 	// ================= ARCHER =================
 	{3,  _XOR_("Archer_StaggeringBlow")},
@@ -1051,6 +1078,12 @@ std::unordered_multimap<int, std::string> SkillNameTable = {
 	{49, _XOR_("Archer_ArrowExplosion")},
 	{50, _XOR_("Archer_VirulentArrow")},
 	{51, _XOR_("Archer_CombativeSpirit")},
+
+	//4th Archer Attacks
+	{90, _XOR_("Archer_OneHitStrike") },
+	{92, _XOR_("Archer_ArrowsOfTheMaster") },
+	{91, _XOR_("Archer_MassiveFire") },
+	{93, _XOR_("Archer_SpiritOfTheArrows") },
 
 	// Archer Buffs
 	{10, _XOR_("Archer_MuscleSolidation")},
@@ -7620,6 +7653,8 @@ void __cdecl AttackWithSkill()
 			repeatSkill = true;
 		if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && CurrentKnightMultiSkillPowerfulWideningWoundRotation < 3 && strcmp((const char*)KMsg_SkillName(skillId), "Surround Slash") != 0)
 			repeatSkill = true;
+		if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && bPowerfulWideningWoundLastHitOnly)
+			repeatSkill = false;
 		if (m_JobNo(self) == PC_KNIGHT && skillId == 15 && !isValidEntityPlayer(target)) //is monster cannot use Shield Attack.
 			continue;
 		candidates.push_back({ skillId, readyAt, repeatSkill });
@@ -7679,6 +7714,10 @@ void __cdecl AttackWithSkill()
 			if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && strcmp((const char*)KMsg_SkillName(skillId), "Surround Slash") != 0) { // Special logic Powerful Widening Wound.
 				if (CurrentKnightMultiSkillPowerfulWideningWoundRotation >= 3)
 					CurrentKnightMultiSkillPowerfulWideningWoundRotation = 0; //++CurrentKnightMultiSkillPowerfulWideningWoundRotation % _countof(KnightSkillPowerfulWideningWound);
+				
+				if(bPowerfulWideningWoundLastHitOnly)
+					CurrentKnightMultiSkillPowerfulWideningWoundRotation = 2; //++CurrentKnightMultiSkillPowerfulWideningWoundRotation % _countof(KnightSkillPowerfulWideningWound);
+
 				skillId = KnightSkillPowerfulWideningWound[CurrentKnightMultiSkillPowerfulWideningWoundRotation];
 				//CurrentKnightMultiSkillPowerfulWideningWoundRotation = ++CurrentKnightMultiSkillPowerfulWideningWoundRotation % _countof(KnightSkillPowerfulWideningWound);
 				++CurrentKnightMultiSkillPowerfulWideningWoundRotation;
@@ -8264,6 +8303,21 @@ void __cdecl AttackWithSkill()
 					isUsingPreSkillAnimation = false;
 					isStopMovementSkill = false;
 					}).detach();
+			}
+			else if (m_JobNo(self) == PC_KNIGHT && skillId == 93) {
+				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+			}
+			else if (m_JobNo(self) == PC_THIEF && skillId == 91) {
+				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+			}
+			else if (m_JobNo(self) == PC_THIEF && skillId == 93) {
+				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
+			}
+			else if (m_JobNo(self) == PC_MAGE && skillId == 91) {
+				SkillAOE2SendPacket(*(BYTE*)SkillAOE2PacketId, _XOR_("bddd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master), getZServer(*(DWORD*)CGame_Character_m_Master));
+			}
+			else if (m_JobNo(self) == PC_MAGE && skillId == 93) {
+				SkillAOE2SendPacket(*(BYTE*)SkillAOE2PacketId, _XOR_("bddd"), skillId, getXServer(*(DWORD*)CGame_Character_m_Master), getYServer(*(DWORD*)CGame_Character_m_Master), getZServer(*(DWORD*)CGame_Character_m_Master));
 			}
 			else {
 				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
@@ -9956,6 +10010,7 @@ void DoHooks()
 		PreSkillFocusShotPacketId = 0x9C5990; //fixed ui
 		SkillPacketId = 0x9C624C; //fixed ui
 		SkillAOEPacketId = 0; //fixed ui
+		SkillAOE2PacketId = 0; //fixed ui
 		SkillBuffPacketId = 0; //fixed ui
 		MovePacketId = 0;
 		StopMovePacketId = 0;
@@ -10797,6 +10852,7 @@ void DoHooks()
 		PreSkillFocusShotPacketId = 0x431BCA;
 		SkillPacketId = 0x4314C5;
 		SkillAOEPacketId = 0x4315EE;
+		SkillAOE2PacketId = 0x43157C;
 		SkillBuffPacketId = 0x431CC7;
 		MovePacketId = 0x42D150;
 		StopMovePacketId = 0x42D153;
@@ -10924,6 +10980,7 @@ void DoHooks()
 		PreSkillFocusShotPacketId = 0x4187B4; //fixed
 		SkillPacketId = 0x4180AF; //fixed
 		SkillAOEPacketId = 0x4181D8; //fixed
+		SkillAOE2PacketId = 0x418166; //fixed
 		SkillBuffPacketId = 0x4188B1; //fixed
 		MovePacketId = 0x413B97; //fixed
 		StopMovePacketId = 0x413B9A; //fixed
@@ -11054,6 +11111,7 @@ void DoHooks()
 		PreSkillFocusShotPacketId = 0x41549A; //fixed
 		SkillPacketId = 0x414CAE; //fixed
 		SkillAOEPacketId = 0x414F08; //fixed
+		SkillAOE2PacketId = 0x414DFC; //fixed
 		SkillBuffPacketId = 0x41559E; //fixed
 		MovePacketId = 0x410CDF; //fixed
 		StopMovePacketId = 0x410CE2; //fixed
@@ -11183,6 +11241,7 @@ void DoHooks()
 		PreSkillFocusShotPacketId = 0x431EE2; //fixed
 		SkillPacketId = 0x4317DD; //fixed
 		SkillAOEPacketId = 0x431906; //fixed
+		SkillAOE2PacketId = 0x431894; //fixed
 		SkillBuffPacketId = 0x43207C; //fixed
 		MovePacketId = 0x42D270; //fixed
 		StopMovePacketId = 0x42D273; //fixed
@@ -13836,6 +13895,7 @@ void __cdecl LoadConfig()
 	dwDelayUseOnLastPoint = ini.GetLongValue(_XOR_("Config"), _XOR_("DelayUseOnLastPoint"), 0);
 	bSpinSlashMode = ini.GetLongValue(_XOR_("Config"), _XOR_("SpinSlashMode"), 1) != 0;
 	bUseHalfSwingToCharge = ini.GetLongValue(_XOR_("Config"), _XOR_("UseHalfSwingToCharge"), 1) != 0;
+	bPowerfulWideningWoundLastHitOnly = ini.GetLongValue(_XOR_("Config"), _XOR_("PowerfulWideningWoundLastHitOnly"), 0) != 0;
 
 	BYTE val = 0;
 
@@ -13944,6 +14004,7 @@ void __cdecl LoadConfig()
 	ini.SetLongValue(_XOR_("Config"), _XOR_("DelayUseOnLastPoint"), dwDelayUseOnLastPoint);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("SpinSlashMode"), bSpinSlashMode ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("UseHalfSwingToCharge"), bUseHalfSwingToCharge ? 1 : 0);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("PowerfulWideningWoundLastHitOnly"), bPowerfulWideningWoundLastHitOnly ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("SpinSlashRun"), bSpinSlashRun ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("DropMsgWeaponGrade"), dwDropMsgWeaponGrade);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("DropMsgArmorGrade"), dwDropMsgArmorGrade);
@@ -14297,6 +14358,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 			PreSkillFocusShotSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x431BCC));
 			SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4314C7));
 			SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4315F0));
+			SkillAOE2SendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x43157E));
 			SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x431CC9));
 			UseOnItemSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x5992DD));
 			SendStopMove = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x42D156));
@@ -14307,6 +14369,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 			PreSkillFocusShotSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4187B6)); //fixed
 			SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4180B1)); //fixed
 			SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4181DA)); //fixed
+			SkillAOE2SendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x418168)); //fixed
 			SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4188B3)); //fixed
 			UseOnItemSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x57984D)); //fixed
 			SendStopMove = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x413B9D)); //fixed
@@ -14317,6 +14380,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 			PreSkillFocusShotSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x41549C)); //fixed
 			SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x414CB0)); //fixed
 			SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x414F0A)); //fixed
+			SkillAOE2SendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x414DFE)); //fixed
 			SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4155A0)); //fixed
 			UseOnItemSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x54AC7F)); //fixed
 			SendStopMove = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x410CE5)); //fixed
@@ -14327,6 +14391,7 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 			PreSkillFocusShotSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x431EE4)); //fixed
 			SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x4317DF)); //fixed 
 			SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x431908)); //fixed
+			SkillAOE2SendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x431896)); //fixed
 			SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x43207E)); //fixed
 			UseOnItemSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x5AE58D)); //fixed
 			SendStopMove = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x42D276)); //fixed
@@ -14379,6 +14444,8 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 				SkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)SkillSendPacketFunc));
 			if (SkillSendPacketFunc)
 				SkillAOESendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)SkillSendPacketFunc));
+			if (SkillSendPacketFunc)
+				SkillAOE2SendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)SkillSendPacketFunc));
 			if (SkillSendPacketFunc)
 				SkillBuffPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)SkillSendPacketFunc));
 			if(PickUpSendPacketFunc)
