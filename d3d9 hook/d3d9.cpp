@@ -739,8 +739,6 @@ DWORD bAttackHack = 0;
 DWORD bSpinSlashMode = 0;
 DWORD bSpinSlashRun = 0;
 DWORD bEnableTab = 0;
-DWORD IsMoving = 0;
-DWORD canMove = 0;
 DWORD cooldownsForSkills[256] = { };
 DWORD dwGlobalSkillsDelay = 700;
 bool isStopMovementSkill = false;
@@ -4896,6 +4894,7 @@ void AFKCheckPressed()
 void TwiceAsFastGetTickCount()
 {
 	DWORD TickCount; // rax
+	DWORD IsMoving = 0;
 
 	if (isInitialized)
 	{
@@ -4912,8 +4911,8 @@ void TwiceAsFastGetTickCount()
 
 			if (bStopTimeOnLastPoint && TickCount > StopTimeOnLastPointTimer)
 				bStopTimeOnLastPoint = 0;
-			canMove = ProcessMovement();
-			if (!canMove || bStopTimeOnLastPoint)
+			IsMoving = ProcessMovement();
+			if (!IsMoving)
 			{
 				IsMoving = 0;
 			}
@@ -5011,13 +5010,15 @@ void TwiceAsFastGetTickCount()
 			if (bAutoTarget)
 			{
 				AutoRebuff();
-				if (bAttackHack && !IsMoving)
+				if (bAttackHack && ((bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving)) {
 					AttackWithSkill();
-				if (TickCount > SpinSlashMaxChargeTimer) {
+				}
+
+				if (TickCount > SpinSlashMaxChargeTimer && ((bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving)) {
 					AutoChargeSpinSlash();
 					SpinSlashMaxChargeTimer = TickCount + 1000;  // set next tick delay
 				}
-				if (bSpinSlashMode == 1)
+				if (bSpinSlashMode == 1 && ((bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving))
 				{
 					DWORD target = (isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked);
 					if (isValidEntity(target))
@@ -5025,7 +5026,7 @@ void TwiceAsFastGetTickCount()
 					else
 						DoSpinSlashSkill(38, 0); //Spin Slash
 				}
-				else if (bSpinSlashMode == 2)
+				else if (bSpinSlashMode == 2 && ((bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving))
 				{
 					if (DelayUseOnLastPointTimer)
 					{
@@ -5041,11 +5042,17 @@ void TwiceAsFastGetTickCount()
 					}
 				}
 
-				if (!IsMoving 
-					&& !isStopMovementSkill
+				if ((!isStopMovementSkill
 					&& IdleeTimeAfterTargetKneeTimer < TickCount
 					&& IdleeTimeAfterTargetsDeathTimer < TickCount
-					&& !bBehead)
+					&& !bBehead
+					&& (bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer))
+					||
+					(!isStopMovementSkill
+					&& IdleeTimeAfterTargetKneeTimer < TickCount
+					&& IdleeTimeAfterTargetsDeathTimer < TickCount
+					&& !bBehead
+					&& !IsMoving))
 				{
 					if (dwResetTargetIfNoDamageFor
 						&& TickCount >= ResetTargetIfNoDamageForStartTimer
@@ -9491,14 +9498,16 @@ int __cdecl ProcessMovement()
 
 	TickCount = GetTickCount();
 
+	if (bStopTimeOnLastPoint && StopTimeOnLastPointTimer > TickCount)
+		return 0;  //Is Not Moving
 	if (StopTimeOnLastPointTimer > TickCount)
-		return 0;
+		return 1; //Is Moving
 	if (isStopMovementSkill)
-		return 0;
+		return 0; //Is Not Moving
 	if (!isFollowingPath)
-		return 0;
+		return 0;  //Is Not Moving
 	if (movements.empty())
-		return 0;
+		return 0;  //Is Not Moving
 
 	player = *(DWORD*)CGame_Character_m_Master;
 	x = getCharCurrentXPosition(player);
@@ -9506,7 +9515,7 @@ int __cdecl ProcessMovement()
 	z = getCharCurrentZPosition(player);
 
 	if (m_iDie(player)) //if player is dead.
-		return 0;
+		return 0;  //Is Not Moving
 
 	// Ensure MovementPathCount is always within range
 	if (MovementPathCount >= movements.size())
@@ -9529,19 +9538,19 @@ int __cdecl ProcessMovement()
 #ifdef DEBUGMODE
 		Log(false, _XOR_("Movement Path = %d\n"), MovementPathCount);
 #endif
-		return 1;
+		return 1; //Is Moving
 	}
 	
 	if ((MovementPathCount + 1) >= movements.size()) {
 		DelayUseOnLastPointTimer = TickCount + dwDelayUseOnLastPoint;
 		if (dwStopTimeOnLastPoint)
 		{
-			bStopTimeOnLastPoint = 1;
 			StopTimeOnLastPointTimer = TickCount + dwStopTimeOnLastPoint;
+			bStopTimeOnLastPoint = 1;
 			// Ensure MovementPathCount is always within range
 			if ((MovementPathCount + 1) >= movements.size())
 				MovementPathCount = 0;
-			return 0;
+			return 1; //Is Moving
 		}
 		else
 		{
@@ -9550,10 +9559,10 @@ int __cdecl ProcessMovement()
 		// Ensure MovementPathCount is always within range
 		if ((MovementPathCount + 1) >= movements.size())
 			MovementPathCount = 0;
-		return 0;
+		return 1; //Is Moving
 	}
 
-	return 1;
+	return 1; //Is Moving
 }
 
 void RemoveCollisions(BOOL isCollisionsOff) {
@@ -15550,25 +15559,46 @@ void BypassXtrap()
 
 bool RenameFileInSyswow64(const char* oldPath, const char* newPath)
 {
-	if (MoveFileExA(oldPath, newPath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED))
-		return true;
+	// Optional: disable WoW64 redirection for this thread
+	PVOID oldValue = nullptr;
+	Wow64DisableWow64FsRedirection(&oldValue);
+
+	BOOL ok = MoveFileExA(
+		oldPath,
+		newPath,
+		MOVEFILE_REPLACE_EXISTING |
+		MOVEFILE_COPY_ALLOWED
+	);
 
 	DWORD err = GetLastError();
 
+	Wow64RevertWow64FsRedirection(oldValue);
+
+	if (ok)
+		return true;
+
 	char sysMsg[512] = { 0 };
+
 	FormatMessageA(
-		FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+		FORMAT_MESSAGE_FROM_SYSTEM |
+		FORMAT_MESSAGE_IGNORE_INSERTS,
 		NULL,
 		err,
-		MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+		0,
 		sysMsg,
 		sizeof(sysMsg),
 		NULL
 	);
 
 	char out[1024];
-	sprintf_s(out,
-		_XOR_("[RenameFileInSyswow64] MoveFileExA failed \n Old: %s \n New: %s\n Error: %lu\n Message: %s\n"),
+
+	sprintf_s(
+		out,
+		"[RenameFileInSyswow64] failed\n"
+		"Old: %s\n"
+		"New: %s\n"
+		"Error: %lu\n"
+		"Message: %s\n",
 		oldPath,
 		newPath,
 		err,
