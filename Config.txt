@@ -48,6 +48,9 @@ AutoChargeRange = 120
 ;Delay in milliseconds to stop on last point of movement with Auto lurer. (Set to stop for 5 seconds).
 StopTimeOnLastPoint = 5000
 
+;Attack during a lure option, (1=Attack during lure, 0=Don't attack during lure).
+AttackWhileLuring = 0
+
 ;This delay is used for Spin Slash skill, if Spin Slash Mode = 2
 DelayUseOnLastPoint = 0
 
