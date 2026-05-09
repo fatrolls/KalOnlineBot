@@ -108,6 +108,9 @@ PickUpAllItems = 1
 ; Behead monsters using packets (quickly) 1=Yes 0=No
 BeheadWithPacket = 1
 
+;Behead only the monster I am attacking not other players monsters. (0=No behead all monsters, 1=Behead only my monster).
+BeheadOnlyMyTarget = 0
+
 ; Behead in between each behead the delay (500 is half a second per behead), setting it to 0 will crash on some servers.
 BeheadDelay = 500
 
