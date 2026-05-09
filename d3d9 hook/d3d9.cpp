@@ -771,6 +771,8 @@ std::vector<std::pair<DWORD, DWORD>> beheadMonsters;
 DWORD bPickupAllItems = 1;
 DWORD bPickupAllItemsWithPacket = 1;
 DWORD bBeheadWithPacket = 1;
+BOOL bBeheadOnlyMyTarget = FALSE;
+
 bool bShowTalismanDrops = 0;
 char DropPrefix[256] = { 0 };
 
@@ -4968,8 +4970,10 @@ void TwiceAsFastGetTickCount()
 
 						if ((TickCount - beheadLastDelay) >= dwBeheadDelay) {
 							int newid = CGame_Character_FindCharacter(beheadMonsterId, 0);
-							if (SetMonsterTargetId && newid > 0)
+							if (SetMonsterTargetId && newid > 0) {
+								ClearTarget();
 								SetMonsterTargetId(newid);
+							}
 							SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), 1, 1, beheadMonsterId);
 							bBehead = false;
 							// Remove from behead list by monsterId
@@ -4984,8 +4988,10 @@ void TwiceAsFastGetTickCount()
 				} else {
 					if (!isGameBango) {
 						int newid_target = CGame_Character_FindCharacter(GetId(*(DWORD*)CGame_Character_m_Target_Clicked), 0);
-						if (SetMonsterTargetId && newid_target > 0)
+						if (SetMonsterTargetId && newid_target > 0) {
+							ClearTarget();
 							SetMonsterTargetId(newid_target);
+						}
 					}
 					Send_Skill(1, false); //Behead
 					bBehead = false;
@@ -5218,8 +5224,11 @@ int __cdecl doActionToClosestTarget()
 		CurrentKnightMultiSkillPowerfulWideningWoundRotation = 0;
 	}
 
-	if(SetMonsterTargetId)
+	if (SetMonsterTargetId) {
+		ClearTarget();
 		SetMonsterTargetId(target);
+	}
+
 	doAction(target, dwActionAfterFindingNewTarget);
 	return 1;
 }
@@ -5526,8 +5535,10 @@ int __cdecl CGame_Character_CheckKeyState_Hook(int a1)
 						CurrentKnightMultiSkillWideningWoundRotation = 0;
 						CurrentKnightMultiSkillPowerfulWideningWoundRotation = 0;
 					}
-					if (SetMonsterTargetId)
+					if (SetMonsterTargetId) {
+						ClearTarget();
 						SetMonsterTargetId(target);
+					}
 				}
 			}
 		}
@@ -6222,11 +6233,15 @@ void __cdecl sub_10012230(int a1)
 	ReadPacket((BYTE*)(a1 + 3), _XOR_("db"), &v6, &v7);
 	if (v7 == 8) //KNEELING
 	{
-		if (target)
+		//Behead this monster.
+		if (target && bBeheadOnlyMyTarget)
 		{
 			v2 = GetId(target);
 			if (v2 == v6)
 				sub_1000B970(v6, 1);
+		}
+		else if (!bBeheadOnlyMyTarget) {
+			sub_1000B970(v6, 1);
 		}
 	}
 	if (v7 == 14)
@@ -6480,7 +6495,7 @@ int __cdecl OnRecvPacketHandler(int packet)
 	packetData = (BYTE*)(packet + 3);
 	packetType = *(unsigned __int8*)(packet + 2);
 
-	//OutputDebugStringFormat("PacketType = %d\n", packetType);
+	//OutputDebugStringFormat("Size: %d PacketType = %d\n", size, packetType);
 	//Hexdump((void*)packet, size);
 
 	switch (packetType)
@@ -6571,7 +6586,7 @@ int __cdecl OnRecvPacketHandler(int packet)
 			&v23);
 		sub_10011DF0(v8, playerName, 0);
 		break;
-	case 137: //S2C_ACTION also?? check later
+	case 137: //S2C_ACTION.
 		sub_10012230(packet);
 		break;
 	case 144: //S2C_ATTACK
@@ -7246,16 +7261,20 @@ void __cdecl SpamNormalAttacks() {
 		return;
 
 	//Set Target just to be sure.
-	if (SetMonsterTargetId && target > 0)
+	if (SetMonsterTargetId && target > 0) {
+		ClearTarget();
 		SetMonsterTargetId(target);
+	}
 
 	if (dwAttackSpamProtection == 0) {
 		AttackSendPacket(*(BYTE*)AttackPacketId, _XOR_("bdd"), GetEntityType(target), GetId(target), getZServer(self));
 	}
 	else if (dwAttackSpamProtection == 1) {
 		ClearTarget();
-		if(SetMonsterTargetId && target > 0)
+		if (SetMonsterTargetId && target > 0) {
+			ClearTarget();
 			SetMonsterTargetId(target);
+		}
 		Vector3 vPick = { getCharCurrentXPosition(target), getCharCurrentZPosition(target), getCharCurrentYPosition(target) };
 		KGameSysOnLButtonDown(target, vPick, 0);
 	}
@@ -7283,8 +7302,10 @@ void __cdecl AttackWithSkill()
 		return;
 
 	//Set Target just to be sure.
-	if (SetMonsterTargetId && target > 0)
+	if (SetMonsterTargetId && target > 0) {
+		ClearTarget();
 		SetMonsterTargetId(target);
+	}
 
 	//Knight Skills
 	std::vector<int> skills = { 16, 25, 17, 3, 13 };
@@ -7827,8 +7848,10 @@ void __cdecl AttackWithSkill()
 
 			Log(false, _XOR_("Using Skill: [%d] Skill: %s [Compare0 = %f][Compare1 = %f][Compare2: %f][Compare3: %f][Compare4 = %f]\n"), skillId, KMsg_SkillName(skillId), SkillCompare0(skillPtr), SkillCompare1(skillPtr), SkillCompare2(skillPtr), compare3, compare4);
 			cooldownsForSkills[skillId] = now + (DWORD)compare4;
-			if(SetMonsterTargetId && target > 0)
+			if (SetMonsterTargetId && target > 0) {
+				ClearTarget();
 				SetMonsterTargetId(target);             // Possibly sets target
+			}
 
 			if (m_JobNo(self) == PC_KNIGHT && skillId == 5) { // Transcendental blow
 				isUsingPreSkillAnimation = true;
@@ -13955,6 +13978,7 @@ void __cdecl LoadConfig()
 		MemMove((LPVOID)ZoomAddress, &zoomDistance, 4);
 	
 	bBeheadWithPacket = ini.GetLongValue(_XOR_("Config"), _XOR_("BeheadWithPacket"), 1) != 0;
+	bBeheadOnlyMyTarget = ini.GetLongValue(_XOR_("Config"), _XOR_("BeheadOnlyMyTarget"), 0) != 0;
 	dwBeheadDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("BeheadDelay"), 500);
 	dwAutoPimpDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("AutoPimpDelay"), 2000);
 	dwAttackSpamDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("AttackSpamDelay"), 100);
@@ -14036,6 +14060,7 @@ void __cdecl LoadConfig()
 	ini.SetValue(_XOR_("Config"), _XOR_("Zoom"), std::to_string(ZoomValue).c_str());
 
 	ini.SetLongValue(_XOR_("Config"), _XOR_("BeheadWithPacket"), bBeheadWithPacket ? 1 : 0);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("BeheadOnlyMyTarget"), bBeheadOnlyMyTarget ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("BeheadDelay"), dwBeheadDelay);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AutoPimpDelay"), dwAutoPimpDelay);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AttackSpamDelay"), dwAttackSpamDelay);
