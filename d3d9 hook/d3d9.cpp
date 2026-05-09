@@ -4962,7 +4962,7 @@ void TwiceAsFastGetTickCount()
 			//Beheader
 			if (((bBehead && !bBeheadWithPacket) || bBeheadWithPacket) && TickCount > IdleeTimeAfterTargetKneeTimer) {
 				if (bBeheadWithPacket) {
-					if (!beheadMonsters.empty()) {
+					if (!beheadMonsters.empty() && !isUsingPreSkillAnimation) {
 						DWORD beheadMonsterId = beheadMonsters.front().first;
 						DWORD beheadLastDelay = beheadMonsters.front().second;
 
