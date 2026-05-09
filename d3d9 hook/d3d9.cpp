@@ -824,6 +824,7 @@ DWORD dwAfkSecondsLeft = 0;
 DWORD dwIdleeTimeAfterTargetsDeath = 0;
 DWORD dwIdleetimeAfterTargetKnee = 0;
 DWORD dwStopTimeOnLastPoint = 0;
+BOOL bAttackWhileLuring = 0;
 DWORD dwDelayUseOnLastPoint = 0;
 DWORD dword_1004E0D4 = 0;
 DWORD dword_1004E0CC = 0;
@@ -4911,6 +4912,7 @@ void TwiceAsFastGetTickCount()
 
 			if (bStopTimeOnLastPoint && TickCount > StopTimeOnLastPointTimer)
 				bStopTimeOnLastPoint = 0;
+
 			IsMoving = ProcessMovement();
 			if (!IsMoving)
 			{
@@ -5010,15 +5012,15 @@ void TwiceAsFastGetTickCount()
 			if (bAutoTarget)
 			{
 				AutoRebuff();
-				if (bAttackHack && ((bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving)) {
+				if (bAttackHack && (bAttackWhileLuring || (bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving)) {
 					AttackWithSkill();
 				}
 
-				if (TickCount > SpinSlashMaxChargeTimer && ((bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving)) {
+				if (TickCount > SpinSlashMaxChargeTimer && (bAttackWhileLuring || (bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving)) {
 					AutoChargeSpinSlash();
 					SpinSlashMaxChargeTimer = TickCount + 1000;  // set next tick delay
 				}
-				if (bSpinSlashMode == 1 && ((bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving))
+				if (bSpinSlashMode == 1 && (bAttackWhileLuring || (bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving))
 				{
 					DWORD target = (isGameBango ? GetBangoTargetPointer(*(DWORD*)CGame_Character_m_Target_Clicked) : *(DWORD*)CGame_Character_m_Target_Clicked);
 					if (isValidEntity(target))
@@ -5026,7 +5028,7 @@ void TwiceAsFastGetTickCount()
 					else
 						DoSpinSlashSkill(38, 0); //Spin Slash
 				}
-				else if (bSpinSlashMode == 2 && ((bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving))
+				else if (bSpinSlashMode == 2 && (bAttackWhileLuring || (bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer) || !IsMoving))
 				{
 					if (DelayUseOnLastPointTimer)
 					{
@@ -5046,7 +5048,7 @@ void TwiceAsFastGetTickCount()
 					&& IdleeTimeAfterTargetKneeTimer < TickCount
 					&& IdleeTimeAfterTargetsDeathTimer < TickCount
 					&& !bBehead
-					&& (bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer))
+					&& (bAttackWhileLuring || (bStopTimeOnLastPoint && TickCount < StopTimeOnLastPointTimer)))
 					||
 					(!isStopMovementSkill
 					&& IdleeTimeAfterTargetKneeTimer < TickCount
@@ -13901,6 +13903,7 @@ void __cdecl LoadConfig()
 	dwDivinePunishment = ini.GetLongValue(_XOR_("Config"), _XOR_("UseDivinePunishment"), 0);
 	dwAutoChargeRange = ini.GetLongValue(_XOR_("Config"), _XOR_("AutoChargeRange"), 120);
 	dwStopTimeOnLastPoint = ini.GetLongValue(_XOR_("Config"), _XOR_("StopTimeOnLastPoint"), 5000);
+	bAttackWhileLuring = ini.GetLongValue(_XOR_("Config"), _XOR_("AttackWhileLuring"), 0);
 	dwDelayUseOnLastPoint = ini.GetLongValue(_XOR_("Config"), _XOR_("DelayUseOnLastPoint"), 0);
 	bSpinSlashMode = ini.GetLongValue(_XOR_("Config"), _XOR_("SpinSlashMode"), 1) != 0;
 	bUseHalfSwingToCharge = ini.GetLongValue(_XOR_("Config"), _XOR_("UseHalfSwingToCharge"), 1) != 0;
@@ -14010,6 +14013,7 @@ void __cdecl LoadConfig()
 	ini.SetLongValue(_XOR_("Config"), _XOR_("UseDivinePunishment"), dwDivinePunishment);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AutoChargeRange"), dwAutoChargeRange);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("StopTimeOnLastPoint"), dwStopTimeOnLastPoint);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("AttackWhileLuring"), bAttackWhileLuring);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("DelayUseOnLastPoint"), dwDelayUseOnLastPoint);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("SpinSlashMode"), bSpinSlashMode ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("UseHalfSwingToCharge"), bUseHalfSwingToCharge ? 1 : 0);
