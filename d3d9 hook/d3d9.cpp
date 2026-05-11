@@ -726,6 +726,7 @@ float StartBotScreenCoordsZ = 0.0f;
 bool bGetMyPlayerName = true;
 DWORD dwAutoChargeRange = 0;
 DWORD ShutdownKalTimer = 0;
+DWORD BeheadDelayTimer = 0;
 DWORD bPvpBattleUI = 0;
 DWORD bEnableConsole = 0;
 DWORD bAttackOnlyFullHp = 0;
@@ -833,6 +834,9 @@ DWORD dword_1004E0CC = 0;
 DWORD dwLeftClickTime = 0;
 DWORD dwTargetSearchRangeTab = 0;
 DWORD dwBeheadDelay = 500;
+DWORD dwItemPickupDistance = 500;
+DWORD dwBeheadDistance = 500;
+DWORD dwReadyBeheadDelay = 500;
 DWORD dwAttackHackDelay = 100;
 DWORD dwAttackSpamDelay = 100;
 DWORD dwAttackSpamProtection = 0;
@@ -4439,7 +4443,6 @@ void AFKCheck(const char* message)
 
 void __fastcall AFKCheck2(int a1, int edx, char* Str, char* Source)
 {
-	DWORD TickCount; // rax
 	char* Buffer; // [esp+18h] [ebp-55Ch]
 	unsigned int v12; // [esp+1Ch] [ebp-558h] BYREF
 	char v16[512]; // [esp+30h] [ebp-544h] BYREF
@@ -4966,16 +4969,27 @@ void TwiceAsFastGetTickCount()
 				if (bBeheadWithPacket) {
 					if (!beheadMonsters.empty() && !isUsingPreSkillAnimation) {
 						DWORD beheadMonsterId = beheadMonsters.front().first;
-						DWORD beheadLastDelay = beheadMonsters.front().second;
+						DWORD readyBeheadLastDelay = beheadMonsters.front().second;
 
-						if ((TickCount - beheadLastDelay) >= dwBeheadDelay) {
-							int newid = CGame_Character_FindCharacter(beheadMonsterId, 0);
-							if (SetMonsterTargetId && newid > 0) {
-								ClearTarget();
-								SetMonsterTargetId(newid);
+						if ((TickCount - readyBeheadLastDelay) >= dwReadyBeheadDelay && (TickCount - BeheadDelayTimer) >= dwBeheadDelay) {
+							DWORD target = CGame_Character_FindCharacter(beheadMonsterId, 0);
+
+							DWORD player = *(DWORD*)CGame_Character_m_Master;
+							DWORD myX = getXServer(player);
+							DWORD myY = getYServer(player);
+							DWORD targetX = getXServer(target);
+							DWORD targetY = getYServer(target);
+							int distance = Distance(myX, targetX, myY, targetY);
+
+							if (distance < dwBeheadDistance) {
+								if (SetMonsterTargetId && target > 0) {
+									ClearTarget();
+									SetMonsterTargetId(target);
+								}
+								SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), 1, 1, beheadMonsterId);
+								bBehead = false;
 							}
-							SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), 1, 1, beheadMonsterId);
-							bBehead = false;
+
 							// Remove from behead list by monsterId
 							beheadMonsters.erase(
 								std::remove_if(beheadMonsters.begin(), beheadMonsters.end(),
@@ -4983,14 +4997,16 @@ void TwiceAsFastGetTickCount()
 										return entry.first == beheadMonsterId;
 									}),
 								beheadMonsters.end());
+
+							BeheadDelayTimer = TickCount;
 						}
 					}
 				} else {
 					if (!isGameBango) {
-						int newid_target = CGame_Character_FindCharacter(GetId(*(DWORD*)CGame_Character_m_Target_Clicked), 0);
-						if (SetMonsterTargetId && newid_target > 0) {
+						int target = CGame_Character_FindCharacter(GetId(*(DWORD*)CGame_Character_m_Target_Clicked), 0);
+						if (SetMonsterTargetId && target > 0) {
 							ClearTarget();
-							SetMonsterTargetId(newid_target);
+							SetMonsterTargetId(target);
 						}
 					}
 					Send_Skill(1, false); //Behead
@@ -6405,7 +6421,7 @@ void __cdecl ItemDrop(int a1)
 		myY = getYServer(player);
 		int distance = Distance(myX, dropX, myY, dropY);
 
-		if (distance < 500) {
+		if (distance < dwItemPickupDistance) {
 			IdleeTimeAfterTargetsDeathTimer = GetTickCount() + dwIdleeTimeAfterTargetsDeath;
 
 			if (bPickupAllItemsWithPacket /*&& distance < 32*/) {
@@ -13980,11 +13996,14 @@ void __cdecl LoadConfig()
 	bBeheadWithPacket = ini.GetLongValue(_XOR_("Config"), _XOR_("BeheadWithPacket"), 1) != 0;
 	bBeheadOnlyMyTarget = ini.GetLongValue(_XOR_("Config"), _XOR_("BeheadOnlyMyTarget"), 0) != 0;
 	dwBeheadDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("BeheadDelay"), 500);
+	dwBeheadDistance = ini.GetLongValue(_XOR_("Config"), _XOR_("BeheadDistance"), 500);
+	dwReadyBeheadDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("ReadyBeheadDelay"), 500);
 	dwAutoPimpDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("AutoPimpDelay"), 2000);
 	dwAttackSpamDelay = ini.GetLongValue(_XOR_("Config"), _XOR_("AttackSpamDelay"), 100);
 	dwAttackSpamProtection = ini.GetLongValue(_XOR_("Config"), _XOR_("AttackSpamProtection"), 0);
 	bPickupAllItemsWithPacket = ini.GetLongValue(_XOR_("Config"), _XOR_("PickUpAllItemsWithPacket"), 1) != 0;
 	bPickupAllItems = ini.GetLongValue(_XOR_("Config"), _XOR_("PickUpAllItems"), 1) != 0;
+	dwItemPickupDistance = ini.GetLongValue(_XOR_("Config"), _XOR_("ItemPickupDistance"), 500);
 	bShowTalismanDrops = ini.GetLongValue(_XOR_("Config"), _XOR_("ShowTalismanDrops"), 0) != 0;
 	strcpy(DropPrefix, ini.GetValue(_XOR_("Config"), _XOR_("DropPrefix"), ""));
 
@@ -14062,11 +14081,14 @@ void __cdecl LoadConfig()
 	ini.SetLongValue(_XOR_("Config"), _XOR_("BeheadWithPacket"), bBeheadWithPacket ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("BeheadOnlyMyTarget"), bBeheadOnlyMyTarget ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("BeheadDelay"), dwBeheadDelay);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("BeheadDistance"), dwBeheadDistance);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("ReadyBeheadDelay"), dwReadyBeheadDelay);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AutoPimpDelay"), dwAutoPimpDelay);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AttackSpamDelay"), dwAttackSpamDelay);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AttackSpamProtection"), dwAttackSpamProtection);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("PickUpAllItemsWithPacket"), bPickupAllItemsWithPacket ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("PickUpAllItems"), bPickupAllItems ? 1 : 0);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("ItemPickupDistance"), dwItemPickupDistance);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("ShowTalismanDrops"), bShowTalismanDrops ? 1 : 0);
 	ini.SetValue(_XOR_("Config"), _XOR_("DropPrefix"), DropPrefix);
 
