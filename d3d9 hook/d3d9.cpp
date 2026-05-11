@@ -12301,15 +12301,17 @@ static DWORD SuspendAllThreadsOfShield()
 static void EngineProtectionBypass()
 {
 	// Find Engine.dll base + size in current process
-	HMODULE hEngine = GetModuleHandleA(_XOR_("Engine.dll"));
+	HMODULE hBaseAddress = GetModuleHandleA(_XOR_("Engine.dll"));
+	if(!hBaseAddress) 
+		hBaseAddress = GetModuleHandleA(_XOR_("Shield.dll"));
 
 	//OutputDebugStringFormat(_XOR_("Engine.dll: %p\n"), hEngine);
 
-	if (!hEngine) {
+	if (!hBaseAddress) {
 		// Not loaded; nothing to do
 		return;
 	}
-	BYTE* modBase = reinterpret_cast<BYTE*>(hEngine);
+	BYTE* modBase = reinterpret_cast<BYTE*>(hBaseAddress);
 
 	// Read SizeOfImage from PE header (works for current process)
 	IMAGE_DOS_HEADER* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(modBase);
@@ -12620,6 +12622,26 @@ static void EngineProtectionBypass()
 			*(BYTE*)(ProtectionFlag2) = 0;
 			VirtualProtect((LPVOID)ProtectionFlag2, 1, oldProtect, &oldProtect);
 			//OutputDebugStringFormat(_XOR_("Patched Engine.dll at %p\n"), (void*)ProtectionFlag2);
+		}
+	}
+
+	//Protection Flag TiMo Hackshield
+	DWORD ProtectionFlag3 = FindPattern(
+		engineBase,
+		engineEnd,
+		_XOR_("64 A3 00 00 00 00 80 3D ?? ?? ?? ?? 01 74 22 8B 4D 08 83 F9 5D 75 ?? A1 24 68 90 00"),
+		8,  // offset to packet instruction (inst start)
+		TRUE// extract packet instruction
+	);
+	if (ProtectionFlag3)
+	{
+		//OutputDebugStringFormat(_XOR_("Old Value of Engine.dll %p %d\n"), (void*)ProtectionFlag, *(BYTE*)ProtectionFlag);
+		// This pattern is found in the thread entry point of Engine.dll threads. By patching it to skip the first few instructions, we can prevent the engine from detecting our hooks.
+		DWORD oldProtect;
+		if (VirtualProtect((LPVOID)ProtectionFlag3, 1, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+			*(BYTE*)(ProtectionFlag3) = 0;
+			VirtualProtect((LPVOID)ProtectionFlag3, 1, oldProtect, &oldProtect);
+			//OutputDebugStringFormat(_XOR_("Patched Shield.dll at %p\n"), (void*)ProtectionFlag3);
 		}
 	}
 }
