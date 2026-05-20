@@ -638,6 +638,7 @@ float __cdecl getCharCurrentXPosition(int a1);
 float __cdecl getCharCurrentYPosition(int a1);
 float __cdecl getCharCurrentZPosition(int a1);
 float __cdecl getServerZPosition(int a1);
+void GotoPosition(int x, int y, int z);
 float __cdecl SkillCompare0(int thisPtr);
 float __cdecl SkillCompare1(int thisPtr);
 float __cdecl SkillCompare2(int thisPtr);
@@ -807,6 +808,7 @@ DWORD IdleeTimeAfterTargetKneeTimer = 0;
 DWORD AttackHackTimer = 0;
 DWORD AttackSpamTimer = 0;
 DWORD UseItemsTimer = 0;
+static DWORD UseTeleportSystemTimer = GetTickCount() + 300000;
 DWORD AutoPimpTimer = 0;
 DWORD dword_1002D470;
 DWORD dword_1002D478;
@@ -843,6 +845,9 @@ DWORD dwAttackSpamProtection = 0;
 DWORD dwResetTargetIfNoDamageFor = 0;
 DWORD ResetTargetIfNoDamageForStartTimer = 0;
 DWORD dword_1004ED98[4] = { 0x41600000, 100, 0 };
+char TeleportPosition[256] = { 0 };
+DWORD dwTeleportAutoTimer = 300000;
+BOOL bTeleportSystemOn = FALSE;
 
 struct MovementStruct
 {
@@ -3386,6 +3391,19 @@ void __cdecl KCommand_ProcessCommand_Detour(const char* command)
 
 			sprintf_s(Buffer, _XOR_("[Overground] %s "), _XOR_("moved once."));
 		}
+		else if (msg.rfind(_XOR_("/tp "), 0) == 0)
+		{
+			int x, y, z;
+
+			if (sscanf(msg.c_str(), "/tp %d,%d,%d", &x, &y, &z) != 3)
+			{
+				sprintf_s(Buffer, _XOR_("[Teleport] %s "), _XOR_("Invalid coordinates. Use /tp x,y,z   [Press F9 to see coordinates.]"));
+			} else {
+				GotoPosition(x, y, z);
+				sprintf_s(Buffer, _XOR_("[Teleported to area]: %s"), _XOR_("Done"));
+			}
+		}
+
 		else if (msg == _XOR_("/autopimp") || msg == _XOR_("/ap"))
 		{
 			bAutoPimp = bAutoPimp == 0;
@@ -4958,6 +4976,20 @@ void TwiceAsFastGetTickCount()
 				if (bAutoPimp && TickCount > AutoPimpTimer) {
 					AutoPimpItem();
 					AutoPimpTimer = TickCount + 600;
+				}
+
+				if (bTeleportSystemOn && TickCount > UseTeleportSystemTimer) {
+					int x, y, z;
+					sscanf(TeleportPosition, "%d,%d,%d", &x, &y, &z);
+					if (x == 0 || y == 0 || z == 0)
+					{
+						AddInfoMessage(15073034, _XOR_("[Teleport] %s "), _XOR_("Invalid coordinates. Use x,y,z"));
+					} else {
+						GotoPosition(x, y, z);
+						AddInfoMessage(15073034, _XOR_("[Teleport to area] %s "), _XOR_("Done"));
+					}
+
+					UseTeleportSystemTimer = TickCount + dwTeleportAutoTimer;
 				}
 			} else {
 				//get my Player's character name.
@@ -8956,6 +8988,26 @@ double __cdecl DistanceBetweenEntity(int player, int target)
 	return static_cast<double>(sqrtf(dx * dx + dy * dy));
 }
 
+int __cdecl DifferenceCoord(int x1, int x2)
+{
+	return x1 - x2;
+}
+
+int __cdecl DistanceCoord(int x1, int x2)
+{
+	int dx = x1 - x2;
+	return abs(dx);
+}
+
+static double DistanceBetween3D(int x, int y, int z, int x2, int y2, int z2)
+{
+	return std::hypot(
+		DifferenceCoord(x, x2),
+		DifferenceCoord(y, y2),
+		DifferenceCoord(z, z2)
+	);
+}
+
 int __cdecl Distance(int x1, int x2, int y1, int y2)
 {
 	int dx = x1 - x2;
@@ -9358,6 +9410,43 @@ int __cdecl getYServer(int a1)
 int __cdecl getZServer(int a1)
 {
 	return (int)(getServerZPosition(a1) * 10.0);
+}
+
+void GotoPosition(int x, int y, int z)
+{
+	double curX = getXServer(*(DWORD*)CGame_Character_m_Master);
+	double curY = getYServer(*(DWORD*)CGame_Character_m_Master);
+	double curZ = getZServer(*(DWORD*)CGame_Character_m_Master);
+
+	const double step = 35.0;
+
+	while (true)
+	{
+		double dx = x - curX;
+		double dy = y - curY;
+		double dz = z - curZ;
+
+		double dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+
+		if (dist <= step || dist == 0.0)
+			break;
+
+		double moveX = (dx / dist) * step;
+		double moveY = (dy / dist) * step;
+		double moveZ = (dz / dist) * step;
+
+		curX += moveX;
+		curY += moveY;
+		curZ += moveZ;
+
+		if (SendStopMove)
+			SendStopMove(*(BYTE*)StopMovePacketId, _XOR_("bbb"),
+				(int)moveX, (int)moveY, (int)moveZ);
+	}
+
+	// final correction step (no re-reading server state)
+	if (SendStopMove)
+		SendStopMove((BYTE)((DWORD)(*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) > 0xFF ? ((*(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId) - 0x100) : *(BYTE*)MovePacketId + *(BYTE*)StopMovePacketId), _XOR_("bbb"), (int)(x - curX), (int)(y - curY), (int)(z - curZ));
 }
 
 float __cdecl SkillCompare1(int thisPtr)
@@ -12629,7 +12718,7 @@ static void EngineProtectionBypass()
 	DWORD ProtectionFlag3 = FindPattern(
 		engineBase,
 		engineEnd,
-		_XOR_("64 A3 00 00 00 00 80 3D ?? ?? ?? ?? 01 74 22 8B 4D 08 83 F9 5D 75 ?? A1 24 68 90 00"),
+		_XOR_("64 A3 00 00 00 00 80 3D ?? ?? ?? ?? 01 74 ?? 8B 4D 08 83 F9 5D 75 ?? A1 24 68 90 00"),
 		8,  // offset to packet instruction (inst start)
 		TRUE// extract packet instruction
 	);
@@ -14046,6 +14135,13 @@ void __cdecl LoadConfig()
 
 	bDropNoticeOff = ini.GetLongValue(_XOR_("Config"), _XOR_("DropNoticeOff"), 0) != 0;
 
+	//Teleport system.
+	const char* temp;
+	temp = ini.GetValue(_XOR_("Config"), _XOR_("TeleportPosition"), _XOR_("12345,12345,12345"));
+	strcpy(TeleportPosition, temp);
+	dwTeleportAutoTimer = ini.GetLongValue(_XOR_("Config"), _XOR_("TeleportAutoTimer"), 300000);
+	bTeleportSystemOn = ini.GetLongValue(_XOR_("Config"), _XOR_("TeleportSystemOn"), 0) != 0;
+
 	/*GetPrivateProfileStringA("Config", "BhButton", "0", ReturnedString, 0x100u, filePath.c_str());
 	if (ReturnedString[0] >= '0' && ReturnedString[0] <= '9')
 		dwBeheadKey = ReturnedString[0];
@@ -14129,6 +14225,11 @@ void __cdecl LoadConfig()
 	}
 
 	ini.SetLongValue(_XOR_("Config"), _XOR_("DropNoticeOff"), bDropNoticeOff ? 1 : 0);
+
+	//Teleport system.
+	ini.SetValue(_XOR_("Config"), _XOR_("TeleportPosition"), TeleportPosition);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("TeleportAutoTimer"), dwTeleportAutoTimer);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("TeleportSystemOn"), bTeleportSystemOn ? 1 : 0);
 
 	/*
 	char beheadKeyStr[2] = { '0', '\0' };
