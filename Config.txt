@@ -166,6 +166,11 @@ UseItemCooldown9 = 0
 UseItemIndex10 = 0
 UseItemCooldown10 = 0
 
+;Teleport to location command.
+TeleportPosition = 12345,12345,12345
+TeleportAutoTimer = 300000
+TeleportSystemOn = 0
+
 ;Adds to chat message when notice comes in about dropped items. (They have to be added to DropName1 to DropName5)
 DropNoticeOff = 0
 
