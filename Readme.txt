@@ -25,6 +25,7 @@ Chat Commands
 /autopimp [/ap for short] - turns on auto pimp system same as key [Delete]
 /open - type /open s100001 to open window called s100001 in e.pk or (script.pk).
 /tp - type /tp 12345,12345,12345 to teleport to X,Y,Z location. Press F9 to see coordinates on screen.
+/speed 40 - changes speed to 40.. works on some servers not all.
 ==========================
 
 Key [U][Home] = Record Movement Path
