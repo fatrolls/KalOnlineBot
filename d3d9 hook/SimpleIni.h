@@ -220,6 +220,7 @@
 #include <list>
 #include <algorithm>
 #include <stdio.h>
+#include "XorString.h"
 
 #ifdef SI_SUPPORT_IOSTREAMS
 # include <iostream>
@@ -248,11 +249,11 @@ enum SI_Error {
 #define SI_UTF8_SIGNATURE     "\xEF\xBB\xBF"
 
 #ifdef _WIN32
-# define SI_NEWLINE_A   "\r\n"
-# define SI_NEWLINE_W   L"\r\n"
+# define SI_NEWLINE_A   _XOR_("\r\n")
+# define SI_NEWLINE_W   _XORW_(L"\r\n")
 #else // !_WIN32
-# define SI_NEWLINE_A   "\n"
-# define SI_NEWLINE_W   L"\n"
+# define SI_NEWLINE_A   _XOR_("\n")
+# define SI_NEWLINE_W   _XORW_(L"\n")
 #endif // _WIN32
 
 #if defined(SI_CONVERT_ICU)
@@ -2074,9 +2075,9 @@ CSimpleIniTempl<SI_CHAR,SI_STRLESS,SI_CONVERTER>::SetLongValue(
     // convert to an ASCII string
     char szInput[64];
 #if __STDC_WANT_SECURE_LIB__ && !_WIN32_WCE
-    sprintf_s(szInput, a_bUseHex ? "0x%lx" : "%ld", a_nValue);
+    sprintf_s(szInput, a_bUseHex ? _XOR_("0x%lx") : _XOR_("%ld"), a_nValue);
 #else // !__STDC_WANT_SECURE_LIB__
-    sprintf(szInput, a_bUseHex ? "0x%lx" : "%ld", a_nValue);
+    sprintf(szInput, a_bUseHex ? _XOR_("0x%lx") : _XOR_("%ld"), a_nValue);
 #endif // __STDC_WANT_SECURE_LIB__
 
     // convert to output text
@@ -2502,15 +2503,16 @@ CSimpleIniTempl<SI_CHAR,SI_STRLESS,SI_CONVERTER>::Save(
                 if (!convert.ConvertToStore(iValue->pItem)) {
                     return SI_FAIL;
                 }
-                a_oOutput.Write(m_bSpaces ? " = " : "=");
+                a_oOutput.Write(m_bSpaces ? _XOR_(" = ") : _XOR_("="));
                 if (m_bAllowMultiLine && IsMultiLineData(iValue->pItem)) {
                     // multi-line data needs to be processed specially to ensure
                     // that we use the correct newline format for the current system
-                    a_oOutput.Write("<<<END_OF_TEXT" SI_NEWLINE_A);
+                    a_oOutput.Write(_XOR_("<<<END_OF_TEXT"));
+                    a_oOutput.Write(SI_NEWLINE_A);
                     if (!OutputMultiLineText(a_oOutput, convert, iValue->pItem)) {
                         return SI_FAIL;
                     }
-                    a_oOutput.Write("END_OF_TEXT");
+                    a_oOutput.Write(_XOR_("END_OF_TEXT"));
                 }
                 else {
                     a_oOutput.Write(convert.Data());

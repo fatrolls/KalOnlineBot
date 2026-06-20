@@ -5,6 +5,7 @@
 //#define OFFICAL_NOT
 #include <windows.h>
 #include <stdio.h>
+#include <io.h>
 #include <shlobj.h>    // For SHGetFolderPathA
 #include <sstream>
 #include <fstream>
@@ -20,6 +21,7 @@
 #include <shellapi.h> //ShellExecute's SHELLEXECUTEINFOW etc
 #include <shlwapi.h> //ShellExecute
 #include <TlHelp32.h> //Module32FirstA / Module32NextA and Module32FirstW / Module32NextW
+#include <wchar.h> //wcsstr function.
 
 #include "ntdll.h" //PEB
 #include "d3d9.h"
@@ -166,6 +168,8 @@ DWORD BaseAddressStart;
 DWORD BaseAddressEnd;
 DWORD KalBotModuleStart;
 DWORD KalBotModuleEnd;
+DWORD ShieldModuleStart;
+DWORD ShieldModuleEnd;
 
 void* DetourCreate(BYTE* src, const BYTE* dst, const int len);
 DWORD DetourCreateSimple(BYTE* src, const BYTE* dst, const int len);
@@ -292,8 +296,26 @@ static HINSTANCE(WINAPI* Real_ShellExecuteW)(HWND hwnd, LPCWSTR lpOperation, LPC
 static BOOL(WINAPI* Real_ShellExecuteExA)(SHELLEXECUTEINFOA* pInfo) = ShellExecuteExA;
 static BOOL(WINAPI* Real_ShellExecuteExW)(SHELLEXECUTEINFOW* pInfo) = ShellExecuteExW;
 
+static BOOL(WINAPI* Real_IsWindowVisible)(HWND hWnd) = IsWindowVisible;
+
+typedef int (WINAPI* Real_MessageBoxTimeout_t)(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType, WORD wLanguageId, DWORD dwMilliseconds);
+static Real_MessageBoxTimeout_t Real_MessageBoxTimeoutA = nullptr;
+
 static VOID(WINAPI* Real_GetSystemInfo)(LPSYSTEM_INFO systemInfo) = GetSystemInfo;
 static UINT(WINAPI* Real_SetTimer)(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC lpTimerFunc) = SetTimer;
+static wchar_t* (_cdecl* Real_wcsstr)(const wchar_t* haystack, const wchar_t* needle);
+static char* (_cdecl* Real_strstr)(const char* haystack, const char* needle);
+static char* (_cdecl* Real_strrchr)(const char* str, int ch);
+
+using wcsstr_t = wchar_t* (_cdecl*)(const wchar_t* haystack, const wchar_t* needle);
+using strstr_t = char* (_cdecl*)(const char* haystack, const char* needle);
+using strrchr_t = char* (_cdecl*)(const char* str, int ch);
+
+static int(__cdecl* Real_stricmp)(const char* string1,const char* string2) = stricmp;
+
+static VOID(WINAPI* Real_Sleep)(DWORD dwMilliseconds) = Sleep;
+
+static SIZE_T(WINAPI* Real_VirtualQueryEx)(HANDLE, LPCVOID, PMEMORY_BASIC_INFORMATION, SIZE_T) = VirtualQueryEx;
 
 static BOOL(WINAPI* Real_Module32FirstW)(HANDLE hSnapshot, LPMODULEENTRY32W lpme) = Module32FirstW;
 static BOOL(WINAPI* Real_Module32NextW)(HANDLE hSnapshot, LPMODULEENTRY32W lpme) = Module32NextW;
@@ -655,6 +677,11 @@ void __cdecl GetInformationAboutEntities(int type);
 
 void AFKCheckPressed();
 
+bool IsTargetFileA(LPCSTR filename);
+bool IsTargetFileW(LPCWSTR filename);
+bool IsHackFolderA(LPCSTR filename);
+bool IsHackFolderW(LPCWSTR filename);
+
 HWND KalOnlineHWND;
 DWORD KGameSys_m_pChattingControl = 0x9C961C;
 DWORD CMyD3DApplication_g_pMyD3DApp = 0x9E9AD0;
@@ -744,6 +771,7 @@ DWORD bEnableTab = 0;
 DWORD cooldownsForSkills[256] = { };
 DWORD dwGlobalSkillsDelay = 700;
 bool isStopMovementSkill = false;
+DWORD dwNoChargeFocusShot = 3300;
 BYTE KnightUpwardSlash[2] = { 3, 7 };
 BYTE KnightFlashingSlash[2] = { 5, 9 };
 BYTE KnightSkillWideningWound[3] = { 3, 7, 13 };
@@ -810,6 +838,7 @@ DWORD AttackSpamTimer = 0;
 DWORD UseItemsTimer = 0;
 static DWORD UseTeleportSystemTimer = GetTickCount() + 300000;
 DWORD AutoPimpTimer = 0;
+DWORD RebirthTimer = 0;
 DWORD dword_1002D470;
 DWORD dword_1002D478;
 DWORD AFKAnswerTimer = 0;
@@ -820,6 +849,7 @@ DWORD ManaUseEveryThree = 0;
 
 DWORD dwShutdownTime = 0;
 DWORD dwShutdownOnDeath = 0;
+BOOL bUseRebirthOnDeath = 0;
 DWORD dwActionAfterFindingNewTarget = 0;
 DWORD dwBeheadKey = 0;
 DWORD dwTargetSearchRange = 0;
@@ -882,7 +912,7 @@ static std::unordered_map<PLAYER_CLASS, std::unordered_map<int, std::vector<int>
 		{3,  { 3, 15, 5, 7, 9 }},                 // Apprentice Knight
 		{7,  { 3, 15, 5, 7, 9, 16, 25, 17, 13 }},           // Vagabond Swordsman
 		{11, { 3, 15, 5, 7, 9, 13, 15, 22, 41}},     // Commander
-		{23, { 3, 15, 5, 7, 9, 16, 25, 17, 13 }},           // God of Sword
+		{23, { 3, 15, 5, 7, 9, 16, 25, 17, 13, 38, 43 }}, // God of Sword
 		{43, { 3, 15, 5, 7, 9, 13, 15, 22, 41, 42, 93 }}  // General
 	}},
 	{ PC_MAGE, {
@@ -960,8 +990,10 @@ std::unordered_multimap<int, std::string> SkillNameTable = {
 	{17, _XOR_("Knight_BrutalAttack")},
 	{22, _XOR_("Knight_ShieldOffense")},
 	{25, _XOR_("Knight_HalfSwing")},
+	{38, _XOR_("Knight_SpinSlash")},
 	{41, _XOR_("Knight_PowerfulWideningWound")},
 	{42, _XOR_("Knight_ProvocationOfBlow")},
+	{43, _XOR_("Knight_SwordDance")},
 
 	//4th Knight Attack Skills
 	{93, _XOR_("Knight_TheWaveOfEarth")},
@@ -1123,6 +1155,23 @@ void __cdecl GetHackDirectoryPath()
 	std::ifstream in(filePath);
 	if (!in) {
 		OutputDebugStringFormat(_XOR_("Failed to open file: %s"), filePath);
+
+		HMODULE hModule = NULL;
+
+		GetModuleHandleExA(
+			GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+			(LPCSTR)&GetHackDirectoryPath,
+			&hModule
+		);
+
+		char path[MAX_PATH] = {};
+		GetModuleFileNameA(hModule, path, MAX_PATH);
+		
+		PathRemoveFileSpecA(path);
+
+		OutputDebugStringFormat(_XOR_("Path: %s"), path);
+		hackDirectory = std::string(path);
+
 		return;
 	}
 
@@ -1235,6 +1284,77 @@ void UnlinkFromPEB(HMODULE hMod) {
 		}
 		entry = entry->Flink;
 	}
+}
+
+PPEB GetCurrentPeb() {
+#ifdef _M_X64
+	return (PPEB)__readgsqword(0x60);
+#else
+	return (PPEB)__readfsdword(0x30);
+#endif
+}
+
+BOOL RenameDllInPeb(HMODULE hMod, LPCWSTR newName) {
+	if (!hMod || !newName || !*newName) return FALSE;
+
+	PPEB peb = GetCurrentPeb();
+	if (!peb) return FALSE;
+
+	PPEB_LDR_DATA ldr = peb->Ldr;
+	if (!ldr) return FALSE;
+
+	PLIST_ENTRY head = &ldr->InLoadOrderModuleList;
+	PLIST_ENTRY entry = head->Flink;
+
+	// ---- Walk the load order list ----
+	while (entry != head) {
+		PLDR_DATA_TABLE_ENTRY module = CONTAINING_RECORD(entry, LDR_DATA_TABLE_ENTRY, InLoadOrderLinks);
+		if (module->DllBase == hMod) {
+			// ---- Allocate new UNICODE_STRING for the new name ----
+			USHORT newLen = (USHORT)(wcslen(newName) * sizeof(WCHAR));
+			USHORT newMaxLen = newLen + sizeof(WCHAR); // + null terminator
+
+			// Allocate from process heap (RtlAllocateHeap is stable across versions)
+			PVOID newBuffer = RtlAllocateHeap(GetProcessHeap(), HEAP_ZERO_MEMORY, newMaxLen);
+			if (!newBuffer) return FALSE;
+
+			// Copy the new name
+			wcscpy_s((WCHAR*)newBuffer, newMaxLen / sizeof(WCHAR), newName);
+
+			// ---- Replace FullDllName ----
+			// Free old buffer if it was allocated? (optional – but might cause issues if the old name was static)
+			// We'll just leak the old buffer (it's usually part of the module's PE, not heap).
+			module->FullDllName.Buffer = (PWSTR)newBuffer;
+			module->FullDllName.Length = newLen;
+			module->FullDllName.MaximumLength = newMaxLen;
+
+			// ---- Replace BaseDllName (filename only) ----
+			// You might want to extract the filename from newName, or just reuse the same buffer.
+			// For simplicity, we set BaseDllName to the same full path (or you can set to just the file part).
+			// Let's set it to the file part only (after last backslash)
+			const WCHAR* pFileName = wcsrchr(newName, L'\\');
+			if (pFileName) pFileName++; else pFileName = newName;
+
+			USHORT baseLen = (USHORT)(wcslen(pFileName) * sizeof(WCHAR));
+			USHORT baseMax = baseLen + sizeof(WCHAR);
+			PVOID baseBuffer = RtlAllocateHeap(GetProcessHeap(), HEAP_ZERO_MEMORY, baseMax);
+			if (!baseBuffer) {
+				// If allocation fails, we still have the FullDllName set, but we can fallback.
+				// We'll just set BaseDllName to the same as FullDllName.
+				module->BaseDllName = module->FullDllName;
+			}
+			else {
+				wcscpy_s((WCHAR*)baseBuffer, baseMax / sizeof(WCHAR), pFileName);
+				module->BaseDllName.Buffer = (PWSTR)baseBuffer;
+				module->BaseDllName.Length = baseLen;
+				module->BaseDllName.MaximumLength = baseMax;
+			}
+
+			return TRUE;
+		}
+		entry = entry->Flink;
+	}
+	return FALSE; // module not found
 }
 
 DWORD getVolumeHash()
@@ -1572,7 +1692,7 @@ void print_PE_section_info(HANDLE hModule) // hModule is the handle to a loaded 
 	}
 }
 
-void PressKey(HWND hwnd, WORD keycode) {
+void PressKey(HWND hwnd, int keycode) {
 	DWORD gameThreadId = GetWindowThreadProcessId(hwnd, NULL);
 	DWORD foregroundThreadId = GetWindowThreadProcessId(GetForegroundWindow(), NULL);
 	DWORD currentThreadId = GetCurrentThreadId();
@@ -1598,11 +1718,11 @@ void PressKey(HWND hwnd, WORD keycode) {
 
 	SendMessageA(hwnd, WM_MOUSEWHEEL, 0, 0x1F401F4);
 	Sleep(10);
-	SendMessageA(hwnd, WM_KEYDOWN, keycode, 0);
+	SendMessageA(hwnd, WM_KEYDOWN, keycode, MapVirtualKeyW((unsigned int)keycode, 0u) << 16);
 	Sleep(10);
 	SendMessageA(hwnd, WM_CHAR, keycode, 0);
 	Sleep(10);
-	SendMessageA(hwnd, WM_KEYUP, keycode, 0);
+	SendMessageA(hwnd, WM_KEYUP, keycode, MapVirtualKeyW((unsigned int)keycode, 0u) << 16);
 
 	SwitchToThisWindow(hwnd, TRUE);
 	AttachThreadInput(currentThreadId, foregroundThreadId, FALSE);
@@ -1713,91 +1833,91 @@ int KeyConverter(char *key) {
 		i++;
 	}
 
-	if (strcmp(key, "left") == 0)
+	if (strcmp(key, _XOR_("left")) == 0)
 		return VK_LEFT;
-	if (strcmp(key, "right") == 0)
+	if (strcmp(key, _XOR_("right")) == 0)
 		return VK_RIGHT;
-	if (strcmp(key, "up") == 0)
+	if (strcmp(key, _XOR_("up")) == 0)
 		return VK_UP;
-	if (strcmp(key, "down") == 0)
+	if (strcmp(key, _XOR_("down")) == 0)
 		return VK_DOWN;
-	if (strcmp(key, "enter") == 0)
+	if (strcmp(key, _XOR_("enter")) == 0)
 		return VK_RETURN;
-	if (strcmp(key, "spacebar") == 0)
+	if (strcmp(key, _XOR_("spacebar")) == 0)
 		return VK_SPACE;
-	if (strcmp(key, "tab") == 0)
+	if (strcmp(key, _XOR_("tab")) == 0)
 		return VK_TAB;
-	if (strcmp(key, "0") == 0)
+	if (strcmp(key, _XOR_("0")) == 0)
 		return VK_0;
-	if (strcmp(key, "1") == 0)
+	if (strcmp(key, _XOR_("1")) == 0)
 		return VK_1;
-	if (strcmp(key, "2") == 0)
+	if (strcmp(key, _XOR_("2")) == 0)
 		return VK_2;
-	if (strcmp(key, "3") == 0)
+	if (strcmp(key, _XOR_("3")) == 0)
 		return VK_3;
-	if (strcmp(key, "4") == 0)
+	if (strcmp(key, _XOR_("4")) == 0)
 		return VK_4;
-	if (strcmp(key, "5") == 0)
+	if (strcmp(key, _XOR_("5")) == 0)
 		return VK_5;
-	if (strcmp(key, "6") == 0)
+	if (strcmp(key, _XOR_("6")) == 0)
 		return VK_6;
-	if (strcmp(key, "7") == 0)
+	if (strcmp(key, _XOR_("7")) == 0)
 		return VK_7;
-	if (strcmp(key, "8") == 0)
+	if (strcmp(key, _XOR_("8")) == 0)
 		return VK_8;
-	if (strcmp(key, "9") == 0)
+	if (strcmp(key, _XOR_("9")) == 0)
 		return VK_9;
-	if (strcmp(key, "a") == 0)
+	if (strcmp(key, _XOR_("a")) == 0)
 		return VK_A;
-	if (strcmp(key, "b") == 0)
+	if (strcmp(key, _XOR_("b")) == 0)
 		return VK_B;
-	if (strcmp(key, "c") == 0)
+	if (strcmp(key, _XOR_("c")) == 0)
 		return VK_C;
-	if (strcmp(key, "d") == 0)
+	if (strcmp(key, _XOR_("d")) == 0)
 		return VK_D;
-	if (strcmp(key, "e") == 0)
+	if (strcmp(key, _XOR_("e")) == 0)
 		return VK_E;
-	if (strcmp(key, "f") == 0)
+	if (strcmp(key, _XOR_("f")) == 0)
 		return VK_F;
-	if (strcmp(key, "g") == 0)
+	if (strcmp(key, _XOR_("g")) == 0)
 		return VK_G;
-	if (strcmp(key, "h") == 0)
+	if (strcmp(key, _XOR_("h")) == 0)
 		return VK_H;
-	if (strcmp(key, "i") == 0)
+	if (strcmp(key, _XOR_("i")) == 0)
 		return VK_I;
-	if (strcmp(key, "j") == 0)
+	if (strcmp(key, _XOR_("j")) == 0)
 		return VK_J;
-	if (strcmp(key, "k") == 0)
+	if (strcmp(key, _XOR_("k")) == 0)
 		return VK_K;
-	if (strcmp(key, "l") == 0)
+	if (strcmp(key, _XOR_("l")) == 0)
 		return VK_L;
-	if (strcmp(key, "m") == 0)
+	if (strcmp(key, _XOR_("m")) == 0)
 		return VK_M;
-	if (strcmp(key, "n") == 0)
+	if (strcmp(key, _XOR_("n")) == 0)
 		return VK_N;
-	if (strcmp(key, "o") == 0)
+	if (strcmp(key, _XOR_("o")) == 0)
 		return VK_O;
-	if (strcmp(key, "p") == 0)
+	if (strcmp(key, _XOR_("p")) == 0)
 		return VK_P;
-	if (strcmp(key, "q") == 0)
+	if (strcmp(key, _XOR_("q")) == 0)
 		return VK_Q;
-	if (strcmp(key, "r") == 0)
+	if (strcmp(key, _XOR_("r")) == 0)
 		return VK_R;
-	if (strcmp(key, "s") == 0)
+	if (strcmp(key, _XOR_("s")) == 0)
 		return VK_S;
-	if (strcmp(key, "t") == 0)
+	if (strcmp(key, _XOR_("t")) == 0)
 		return VK_T;
-	if (strcmp(key, "u") == 0)
+	if (strcmp(key, _XOR_("u")) == 0)
 		return VK_U;
-	if (strcmp(key, "v") == 0)
+	if (strcmp(key, _XOR_("v")) == 0)
 		return VK_V;
-	if (strcmp(key, "w") == 0)
+	if (strcmp(key, _XOR_("w")) == 0)
 		return VK_W;
-	if (strcmp(key, "x") == 0)
+	if (strcmp(key, _XOR_("x")) == 0)
 		return VK_X;
-	if (strcmp(key, "y") == 0)
+	if (strcmp(key, _XOR_("y")) == 0)
 		return VK_Y;
-	if (strcmp(key, "z") == 0)
+	if (strcmp(key, _XOR_("z")) == 0)
 		return VK_Z;
 
 }
@@ -1814,10 +1934,10 @@ HWND FindProcessWindow()
 
 		if (dwTemp != GetCurrentProcessId()) continue;
 		if (!GetClassName(hWnd, szBuffer, sizeof(szBuffer) / sizeof(char))) continue;
-		if (strstr(szBuffer, _XOR_("KalOnline")) || strstr(szBuffer, _XOR_("D3D Window")))
+		if (Real_strstr(szBuffer, _XOR_("KalOnline")) || Real_strstr(szBuffer, _XOR_("D3D Window")))
 			return hWnd;
 		if (!GetClassName(hWnd, szBuffer2, _countof(szBuffer2))) continue;
-		if (strstr(szBuffer2, _XOR_("KalOnline")) || strstr(szBuffer2, _XOR_("D3D Window")))
+		if (Real_strstr(szBuffer2, _XOR_("KalOnline")) || Real_strstr(szBuffer2, _XOR_("D3D Window")))
 			return hWnd;
 
 	}
@@ -3395,7 +3515,7 @@ void __cdecl KCommand_ProcessCommand_Detour(const char* command)
 		{
 			int x, y, z;
 
-			if (sscanf(msg.c_str(), "/tp %d,%d,%d", &x, &y, &z) != 3)
+			if (sscanf(msg.c_str(), _XOR_("/tp %d,%d,%d"), &x, &y, &z) != 3)
 			{
 				sprintf_s(Buffer, _XOR_("[Teleport] %s "), _XOR_("Invalid coordinates. Use /tp x,y,z   [Press F9 to see coordinates.]"));
 			} else {
@@ -3415,6 +3535,20 @@ void __cdecl KCommand_ProcessCommand_Detour(const char* command)
 			}
 			else {
 				sprintf_s(Buffer, _XOR_("[Auto Pimp] %s"), _XOR_("Off"));
+			}
+		}
+		else if (msg.rfind(_XOR_("/speed "), 0) == 0)
+		{
+			int newSpeed;
+
+			if (sscanf(msg.c_str(), _XOR_("/speed %d"), &newSpeed) != 1)
+			{
+				sprintf_s(Buffer, _XOR_("[Speed changer] %s "), _XOR_("Invalid speed value. Use example /speed 40"));
+			}
+			else {
+				DWORD master = *(DWORD*)CGame_Character_m_Master;
+				SetSpeed(master, newSpeed);
+				sprintf_s(Buffer, _XOR_("[Changed speed to]: %d"), newSpeed);
 			}
 		}
 		else if (msg.rfind(_XOR_("/open "), 0) == 0) // starts with "open "
@@ -4379,12 +4513,12 @@ void AFKCheck(const char* message)
 
 			if (strnlen(Destination, sizeof(Destination)) > 1)
 			{
-				Str = (char*)strstr(Destination, _XOR_("[AFK Check]"));
+				Str = (char*)Real_strstr(Destination, _XOR_("[AFK Check]"));
 				if (Str)
 				{
-					v2 = strstr(Str, _XOR_("Press "));
+					v2 = Real_strstr(Str, _XOR_("Press "));
 
-					if (strstr(Str, _XOR_("Answer "))
+					if (Real_strstr(Str, _XOR_("Answer "))
 						&& sscanf_s(Str, _XOR_("[AFK Check] Answer [%d %c %d] within [%d] second(s) to continue..."), &v4, &v12, sizeof(v12), &v5, &seconds) >= 4)
 					{
 						*(DWORD*)v10 = 0;
@@ -4475,7 +4609,7 @@ void __fastcall AFKCheck2(int a1, int edx, char* Str, char* Source)
 		strcpy_s(Destination, sizeof(Destination), ltrim(Source).c_str());
 	CHyperView_SetText(a1, Str, Source);
 
-	if (strstr(Str, _XOR_("name"))) {
+	if (Real_strstr(Str, _XOR_("name"))) {
 		if (KWindowCollector_Find && KHyperView_FindElement && CHyperView_SetText)
 		{
 			int windowPointer = KWindowCollector_Find(_XOR_("antiafk"));
@@ -4494,7 +4628,7 @@ void __fastcall AFKCheck2(int a1, int edx, char* Str, char* Source)
 		}
 	}
 
-	if (strstr(Str, _XOR_("title")))
+	if (Real_strstr(Str, _XOR_("title")))
 	{
 		if (Destination)
 		{
@@ -4503,7 +4637,7 @@ void __fastcall AFKCheck2(int a1, int edx, char* Str, char* Source)
 				if (!bDropNoticeOff && dropNames.size() > 0)
 				{
 					for (const auto& drop : dropNames) {
-						Buffer = strstr(Destination, drop.c_str());
+						Buffer = Real_strstr(Destination, drop.c_str());
 						if (Buffer)
 						{
 							memset(v18, 0, sizeof(v18));
@@ -4514,7 +4648,7 @@ void __fastcall AFKCheck2(int a1, int edx, char* Str, char* Source)
 						}
 					}
 				}
-				if (strstr(Destination, _XOR_("[AFK Check]")))
+				if (Real_strstr(Destination, _XOR_("[AFK Check]")))
 				{
 					int count = sscanf_s(
 						Destination,
@@ -4978,9 +5112,27 @@ void TwiceAsFastGetTickCount()
 					AutoPimpTimer = TickCount + 600;
 				}
 
+				if (bUseRebirthOnDeath && TickCount > RebirthTimer && GetPlayerMinHP() == 0) {
+					DWORD databaseItemId = GetDBItemIdByItemId(482); //High-Grade Scroll of Rebirth
+					if(databaseItemId == 0)
+						databaseItemId = GetDBItemIdByItemId(483); //Scroll of Rebirth
+					if (databaseItemId == 0)
+						databaseItemId = GetDBItemIdByItemId(499); //NULL [High-Grade Scroll of Rebirth]
+					if (databaseItemId == 0)
+						databaseItemId = GetDBItemIdByItemId(500); //NULL [Scroll of Rebirth]
+
+					if (databaseItemId != 0 && C2S_USE_ITEM_PACKETTYPE) {
+#ifdef DEBUGMODE
+						Log(false, _XOR_("Use item Packet Type: [%X]\n"), C2S_USE_ITEM_PACKETTYPE);
+#endif
+						UseItemPacket(C2S_USE_ITEM_PACKETTYPE, _XOR_("d"), databaseItemId);
+					}
+					RebirthTimer = TickCount + 5000;
+				}
+
 				if (bTeleportSystemOn && TickCount > UseTeleportSystemTimer) {
 					int x, y, z;
-					sscanf(TeleportPosition, "%d,%d,%d", &x, &y, &z);
+					sscanf(TeleportPosition, _XOR_("%d,%d,%d"), &x, &y, &z);
 					if (x == 0 || y == 0 || z == 0)
 					{
 						AddInfoMessage(15073034, _XOR_("[Teleport] %s "), _XOR_("Invalid coordinates. Use x,y,z"));
@@ -5432,7 +5584,7 @@ int __cdecl FindClosestTargetInArea(int entityType, bool repeat)
 								{
 									if (!bIgnoreMonstersBehindObjects || KGameSys_ChkObjectCrash_Point(target))
 									{
-										if (bIsWoodenBoxBot && strcmp((const char*)targetName, "Wooden Box") == 0) {
+										if (bIsWoodenBoxBot && strcmp((const char*)targetName, _XOR_("Wooden Box")) == 0) {
 											distance = DistanceBetweenEntity(player, target);
 											++monsterIndex;
 
@@ -5505,7 +5657,7 @@ int __cdecl FindClosestTargetInArea(int entityType, bool repeat)
 								{
 									if (!bIgnoreMonstersBehindObjects || KGameSys_ChkObjectCrash_Point(target))
 									{
-										if (bIsWoodenBoxBot && strcmp((const char*)targetName, "Wooden Box") == 0) {
+										if (bIsWoodenBoxBot && strcmp((const char*)targetName, _XOR_("Wooden Box")) == 0) {
 											distance = DistanceBetweenEntity(player, target);
 											++monsterIndex;
 
@@ -6575,7 +6727,7 @@ int __cdecl OnRecvPacketHandler(int packet)
 		else
 		{
 			v61_ = 0;
-			if (strstr(Str_, "<") || (v32_ = v34_ & 0x80000, v33_ = 0, (v34_ & 0x80000) != 0))
+			if (Real_strstr(Str_, "<") || (v32_ = v34_ & 0x80000, v33_ = 0, (v34_ & 0x80000) != 0))
 				v61_ = 1;
 			/*
 			if (byte_10011809)
@@ -6725,7 +6877,7 @@ int __cdecl OnRecvPacketHandlerBango(int packet)
 		else
 		{
 			v61_ = 0;
-			if (strstr(Str_, "<") || (v32_ = v34_ & 0x80000, v33_ = 0, (v34_ & 0x80000) != 0))
+			if (Real_strstr(Str_, "<") || (v32_ = v34_ & 0x80000, v33_ = 0, (v34_ & 0x80000) != 0))
 				v61_ = 1;
 			/*
 			if (byte_10011809)
@@ -6886,7 +7038,7 @@ void __cdecl GetInformationAboutEntities(int type)
 						Color = 0xF74F0;
 					if ((m_n64MState(EntityObject) & 0x80000) != 0)
 						Color = 0xF74F0;
-					if (strstr(Name, "<"))
+					if (Real_strstr(Name, "<"))
 						Color = 0xF74F0;
 					Distance = DistanceBetweenEntity(MyPlayerObject, EntityObject);
 					AddInfoMessage(
@@ -6942,7 +7094,7 @@ void __cdecl GetInformationAboutEntities(int type)
 						Color = 0xF74F0;
 					if ((m_n64MState(EntityObject) & 0x80000) != 0)
 						Color = 0xF74F0;
-					if (strstr(Name, "<"))
+					if (Real_strstr(Name, "<"))
 						Color = 0xF74F0;
 					Distance = DistanceBetweenEntity(MyPlayerObject, EntityObject);
 					AddInfoMessage(
@@ -7318,11 +7470,6 @@ void __cdecl SpamNormalAttacks() {
 		AttackSendPacket(*(BYTE*)AttackPacketId, _XOR_("bdd"), GetEntityType(target), GetId(target), getZServer(self));
 	}
 	else if (dwAttackSpamProtection == 1) {
-		ClearTarget();
-		if (SetMonsterTargetId && target > 0) {
-			ClearTarget();
-			SetMonsterTargetId(target);
-		}
 		Vector3 vPick = { getCharCurrentXPosition(target), getCharCurrentZPosition(target), getCharCurrentYPosition(target) };
 		KGameSysOnLButtonDown(target, vPick, 0);
 	}
@@ -7346,14 +7493,9 @@ void __cdecl AttackWithSkill()
 		target = CGame_Character_FindCharacter(GetId(target), 0);
 	else
 		target = 0;
+		
 	if (!target)
 		return;
-
-	//Set Target just to be sure.
-	if (SetMonsterTargetId && target > 0) {
-		ClearTarget();
-		SetMonsterTargetId(target);
-	}
 
 	//Knight Skills
 	std::vector<int> skills = { 16, 25, 17, 3, 13 };
@@ -7729,7 +7871,7 @@ void __cdecl AttackWithSkill()
 			repeatSkill = true;
 		if (m_JobNo(self) == PC_KNIGHT && skillId == 13 && CurrentKnightMultiSkillWideningWoundRotation < 3)
 			repeatSkill = true;
-		if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && CurrentKnightMultiSkillPowerfulWideningWoundRotation < 3 && strcmp((const char*)KMsg_SkillName(skillId), "Surround Slash") != 0)
+		if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && CurrentKnightMultiSkillPowerfulWideningWoundRotation < 3 && strcmp((const char*)KMsg_SkillName(skillId), _XOR_("Surround Slash")) != 0)
 			repeatSkill = true;
 		if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && bPowerfulWideningWoundLastHitOnly)
 			repeatSkill = false;
@@ -7789,7 +7931,7 @@ void __cdecl AttackWithSkill()
 				++CurrentKnightMultiSkillWideningWoundRotation;
 			}
 
-			if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && strcmp((const char*)KMsg_SkillName(skillId), "Surround Slash") != 0) { // Special logic Powerful Widening Wound.
+			if (m_JobNo(self) == PC_KNIGHT && skillId == 41 && strcmp((const char*)KMsg_SkillName(skillId), _XOR_("Surround Slash")) != 0) { // Special logic Powerful Widening Wound.
 				if (CurrentKnightMultiSkillPowerfulWideningWoundRotation >= 3)
 					CurrentKnightMultiSkillPowerfulWideningWoundRotation = 0; //++CurrentKnightMultiSkillPowerfulWideningWoundRotation % _countof(KnightSkillPowerfulWideningWound);
 				
@@ -7896,6 +8038,7 @@ void __cdecl AttackWithSkill()
 
 			Log(false, _XOR_("Using Skill: [%d] Skill: %s [Compare0 = %f][Compare1 = %f][Compare2: %f][Compare3: %f][Compare4 = %f]\n"), skillId, KMsg_SkillName(skillId), SkillCompare0(skillPtr), SkillCompare1(skillPtr), SkillCompare2(skillPtr), compare3, compare4);
 			cooldownsForSkills[skillId] = now + (DWORD)compare4;
+			
 			if (SetMonsterTargetId && target > 0) {
 				ClearTarget();
 				SetMonsterTargetId(target);             // Possibly sets target
@@ -7917,6 +8060,8 @@ void __cdecl AttackWithSkill()
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
 					isUsingPreSkillAnimation = false;
 				}).detach();
+			} else if (m_JobNo(self) == PC_KNIGHT && skillId == 38) { // Spin Slash
+				SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("b"), skillId);
 			} else if (m_JobNo(self) == PC_MAGE && skillId == 2) {
 				isUsingPreSkillAnimation = true;
 				PreSkillSendPacket(*(BYTE*)PreSkillPacketId, _XOR_("bd"), skillId, GetId(target));
@@ -8289,7 +8434,7 @@ void __cdecl AttackWithSkill()
 				ClearTarget();
 				PreSkillFocusShotSendPacket(*(BYTE*)PreSkillFocusShotPacketId, _XOR_("bd"), skillId, GetMyPlayerId());
 				std::thread([=]() {
-					std::this_thread::sleep_for(std::chrono::milliseconds((DWORD)compare3));
+					std::this_thread::sleep_for(std::chrono::milliseconds((dwNoChargeFocusShot == compare3 ? (DWORD)compare3 : dwNoChargeFocusShot)));
 					SkillSendPacket(*(BYTE*)SkillPacketId, _XOR_("bbd"), skillId, GetEntityType(target), GetId(target));
 					isUsingPreSkillAnimation = false;
 					isStopMovementSkill = false;
@@ -9856,8 +10001,7 @@ void __stdcall sub_100056D0(int a1, int a2) {
 
 }
 
-void DoHooks()
-{
+void DetectGameType() {
 	DWORD TheHyperNetworkMainFunctionAddress = FindPattern(
 		(DWORD)BaseAddressStart,
 		BaseAddressEnd,
@@ -9917,7 +10061,10 @@ void DoHooks()
 			}
 		}
 	}
+}
 
+void DoHooks()
+{
 	if (isGameTheHyperNetwork || isGameOldEngine || isGameTiMo || isGameCurel) {
 		InventoryItemsArray = FindPattern(
 			BaseAddressStart,
@@ -11651,6 +11798,68 @@ void DoHooks()
 #endif
 	}
 
+	DetourTransactionBegin();
+	HANDLE CurrentThread = GetCurrentThread();
+	DetourUpdateThread(CurrentThread);
+
+	if (isGameTheHyperNetwork) {
+		OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
+		OverwriteJump(0xE8, (LPVOID)0x7CB47E, (int)MainKeyHotKeysHook, 5);
+		if (CHyperView_SetText)
+			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
+	}
+	else if (isGameCurel) {
+		//OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
+		OverwriteJump(0xE8, (LPVOID)0x795CFE, (int)MainKeyHotKeysHook, 5); //fixed
+		if (CHyperView_SetText)
+			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
+	}
+	else if (isGameOldEngine) {
+		//OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
+		OverwriteJump(0xE8, (LPVOID)0x72157E, (int)MainKeyHotKeysHook, 5); //fixed
+		if (CHyperView_SetText)
+			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
+	}
+	else if (isGameTiMo) {
+		OverwriteMemory((LPVOID)0x89A7DC, (int)AFKCheckHook); //fixed
+		OverwriteJump(0xE8, (LPVOID)0x7E926E, (int)MainKeyHotKeysHook, 5); //fixed
+		if (CHyperView_SetText)
+			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
+	}
+
+	if (isGameBango) {
+		//Find later
+		//OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
+
+		DWORD MainKeyHotKeys = FindPattern(
+			BaseAddressStart,
+			BaseAddressEnd,
+			_XOR_("55 8B EC 81 EC D0 07 00 00 A1 ?? ?? ?? ?? 33 C5 89 45 FC 89 8D ?? ?? ?? ?? C7 85 ?? ?? ?? ?? 00 00 00 00 8B 45 0C 89 85 ?? ?? ?? ?? 83 BD ?? ?? ?? ?? 1C 77 39 83 BD"),
+			1833,  // offset to packet instruction (inst start)
+			FALSE // extract packet instruction
+		);
+
+#ifdef DEBUGMODE
+		Log(false, _XOR_("MainKeyHotKeys: [%X]\n"), MainKeyHotKeys);
+#endif
+		if (MainKeyHotKeys)
+			OverwriteJump(0xE8, (LPVOID)MainKeyHotKeys, (int)MainKeyHotKeysHook, 5);
+		if (CHyperView_SetText)
+			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
+		if (KCommand_ProcessCommand)
+			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
+	}
+
+	DetourTransactionCommit();
+
 	OutputDebugString(_XOR_("PROXYDLL: Hooks Done.\r\n"));
 }
 
@@ -11666,7 +11875,7 @@ uintptr_t GetRemoteModuleBase(DWORD dwProcessId, const char* exportName) {
 	uintptr_t maxAddr = (uintptr_t)0x7FFFFFFF; // scan up to 2GB for 32-bit
 
 	while (addr < maxAddr) {
-		if (VirtualQueryEx(hProcess, (LPCVOID)addr, &mbi, sizeof(mbi)) == 0)
+		if (Real_VirtualQueryEx(hProcess, (LPCVOID)addr, &mbi, sizeof(mbi)) == 0)
 			break;
 
 		if ((mbi.State & MEM_COMMIT) &&
@@ -11832,7 +12041,7 @@ void CreateUserProcessAndIATTableInject(const char* filePath, const char* comman
 	UNICODE_STRING NtImagePath, CommandLine, ImagePath;
 
 	std::wstring wFilePath = CharToWString(filePath);
-	std::wstring ntPath = L"\\??\\" + wFilePath; // NT path
+	std::wstring ntPath = _XORW_(L"\\??\\") + wFilePath; // NT path
 	std::wstring cmdLine = CharToWString(commandLine); // FixCommandLine(CharToWString(commandLine)); // full command line
 
 	// Initialize UNICODE_STRING structures
@@ -12294,21 +12503,22 @@ static DWORD SuspendAllThreadsOfShield()
 	// Load NtQueryInformationThread dynamically from ntdll.dll
 	HMODULE hNtdll = GetModuleHandleA(_XOR_("ntdll.dll"));
 	
+#ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("ntdll.dll base: %p\n"), hNtdll);
-
+#endif
 	if (!hNtdll) return 0;
 	NtQueryInformationThread_t NtQueryInformationThread =
 		(NtQueryInformationThread_t)GetProcAddress(hNtdll, _XOR_("NtQueryInformationThread"));
-
+#ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("NtQueryInformationThread: %p\n"), NtQueryInformationThread);
-
+#endif
 	if (!NtQueryInformationThread) return 0;
 
 	// Find Shield.dll base + size in current process
 	HMODULE hShield = GetModuleHandleA(_XOR_("Shield.dll"));
-
+#ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("Shield.dll: %p\n"), hShield);
-
+#endif
 	if (!hShield) {
 		// Not loaded; nothing to do
 		return 0;
@@ -12322,6 +12532,9 @@ static DWORD SuspendAllThreadsOfShield()
 	if (!nt || nt->Signature != IMAGE_NT_SIGNATURE) return 0;
 	uintptr_t shieldBase = reinterpret_cast<uintptr_t>(modBase);
 	uintptr_t shieldEnd = shieldBase + static_cast<uintptr_t>(nt->OptionalHeader.SizeOfImage);
+
+	ShieldModuleStart = shieldBase;
+	ShieldModuleEnd = shieldEnd;
 
 	// Snapshot all threads in the system
 	HANDLE hSnap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
@@ -12945,7 +13158,7 @@ BOOL WINAPI My_CreateProcessA(
 #endif
 
 	// Check if the exe matches the one you want to block
-	if (lpApplicationName && strstr(lpApplicationName, _XOR_("cmd.exe"))) {
+	if (lpApplicationName && Real_strstr(lpApplicationName, _XOR_("cmd.exe"))) {
 #ifdef DEBUGMODE
 		OutputDebugStringA(_XOR_("Blocked CreateProcessA for cmd.exe"));
 		OutputDebugStringFormat(_XOR_("CommandLine: %s"), lpCommandLine);
@@ -13031,7 +13244,7 @@ BOOL WINAPI My_CreateProcessW(
 #endif
 
 	// Check if the exe matches the one you want to block
-	if (lpApplicationName && wcsstr(lpApplicationName, L"cmd.exe")) {
+	if (lpApplicationName && Real_wcsstr(lpApplicationName, _XORW_(L"cmd.exe"))) {
 #ifdef DEBUGMODE
 		OutputDebugStringA(_XOR_("Blocked CreateProcessW for cmd.exe"));
 		OutputDebugStringFormat(_XOR_("CommandLine: %s"), WStringToChar(lpCommandLine).c_str());
@@ -13181,7 +13394,7 @@ BOOL WINAPI My_Module32Next(HANDLE hSnapshot, LPMODULEENTRY32 lpme)
 		char* filename = PathFindFileNameA(path);
 
 		// Example: hide a module named "target.dll"
-		if (stricmp(lpme->szModule, filename) == 0)
+		if (Real_stricmp(lpme->szModule, filename) == 0)
 		{
 			//OutputDebugStringA("Module32Next");
 			// Example: log all other module names
@@ -13217,18 +13430,196 @@ UINT WINAPI My_SetTimer(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC lp
 	return Real_SetTimer(hWnd, nIDEvent, uElapse, lpTimerFunc);
 }
 
+int WINAPI My_MessageBoxTimeoutA(
+	HWND hWnd,
+	LPCSTR lpText,
+	LPCSTR lpCaption,
+	UINT uType,
+	WORD wLanguageId,
+	DWORD dwMilliseconds)
+{
+	char buffer[1024];
+
+	sprintf_s(buffer,
+		_XOR_("MessageBoxTimeoutA\nCaption: %s\nText: %s\nTimeout: %lu\n"),
+		lpCaption ? lpCaption : "",
+		lpText ? lpText : "",
+		dwMilliseconds);
+
+	OutputDebugStringA(buffer);
+
+	dwMilliseconds = INT_MAX;
+
+	// Block specific messages
+	/*
+	if (lpText && Real_strstr(lpText, "GameGuard"))
+		return IDOK;
+	*/
+
+	return Real_MessageBoxTimeoutA(
+		hWnd,
+		lpText,
+		lpCaption,
+		uType,
+		wLanguageId,
+		dwMilliseconds);
+}
+
+BOOL WINAPI My_IsWindowVisible(HWND hWnd)
+{
+	BOOL result = Real_IsWindowVisible(hWnd);
+
+	char className[256] = { 0 };
+	GetClassNameA(hWnd, className, 256);
+
+	char title[256] = { 0 };
+	GetWindowTextA(hWnd, title, 256);
+#ifdef DEBUGMODE
+	OutputDebugStringFormat(_XOR_("IsWindowVisible called %s %s"), className, title);
+#endif
+	// Example: force a window to appear hidden
+	if (strcmp(title, _XOR_("CantTouchThisLul")) == 0)
+		return TRUE;
+	else
+		return FALSE;
+
+
+	//return result;
+}
+
+
+wchar_t* __cdecl My_wcsstr(const wchar_t* haystack, const wchar_t* needle)
+{
+	if (haystack && needle)
+	{
+#ifdef DEBUGMODE
+		OutputDebugStringFormat(_XOR_("wcsstr: Haystack: %s Needle: %s"), WStringToChar(haystack).c_str(), WStringToChar(needle).c_str());
+#endif
+		if (Real_wcsstr(needle, _XORW_(L"Config.txt"))) {
+#ifdef DEBUGMODE
+			OutputDebugStringA(_XOR_("[Hook] wcsstr blocked Config.txt lookup"));
+#endif
+			return nullptr;
+		}
+	}
+
+	return Real_wcsstr(haystack, needle);
+}
+
+char* __cdecl My_strstr(
+	const char* haystack,
+	const char* needle
+)
+{
+	char* result = Real_strstr(haystack, needle);
+	if (needle)
+	{
+		if (strcmp(needle, _XOR_("Config.txt")) == 0) {
+#ifdef DEBUGMODE
+			OutputDebugStringA(_XOR_("[Hook] strstr blocked Config.txt lookup"));
+#endif
+			return nullptr;
+		}
+
+#ifdef DEBUGMODE
+		char buffer[512];
+		sprintf_s(buffer,
+			"strstr(\"%s\", \"%s\")\n",
+			haystack ? haystack : "(null)",
+			needle);
+
+		OutputDebugStringA(buffer);
+#endif
+	}
+
+	return Real_strstr(haystack, needle);
+}
+
+char* __cdecl My_strrchr(const char* str, int ch)
+{
+	char* result = Real_strrchr(str, ch);
+
+	if (result)
+	{
+		return NULL;
+	}
+
+	return result;
+}
+
+int __cdecl My_stricmp(const char* string1, const char* string2)
+{
+	if (string1 && string2)
+	{
+		if (Real_stricmp(string1, _XOR_("engine.exe")) == 0 || Real_stricmp(string2, _XOR_("engine.exe")) == 0 ||
+			IsTargetFileA(string1) || IsTargetFileA(string2)) {
+			return 1;
+		}
+
+	}
+
+	return Real_stricmp(string1, string2);
+}
+
+VOID WINAPI My_Sleep(DWORD dwMilliseconds)
+{
+	// Example: reduce long sleeps
+	if (dwMilliseconds == 10000) {
+		// Log or modify delay
+		void* caller = _ReturnAddress();
+		char buf[256];
+		sprintf_s(buf,
+			_XOR_("Sleep(%lu) called from %p\n"),
+			dwMilliseconds,
+			caller);
+		OutputDebugStringA(buf);
+		dwMilliseconds = INT_MAX;
+	}
+
+	Real_Sleep(dwMilliseconds);
+}
+
+SIZE_T WINAPI My_VirtualQueryEx(HANDLE hProcess, LPCVOID lpAddress, PMEMORY_BASIC_INFORMATION lpBuffer, SIZE_T dwLength)
+{
+	SIZE_T result = Real_VirtualQueryEx(hProcess, lpAddress, lpBuffer, dwLength);
+
+	if (result == sizeof(MEMORY_BASIC_INFORMATION) && lpBuffer)
+	{
+		if (lpBuffer->Type == MEM_IMAGE)
+		{
+#ifdef DEBUGMODE
+			OutputDebugStringA("Found MEM_IMAGE @ VirtualQueryEx");
+#endif
+			// 1. Log it
+			// std::cout << "MEM_IMAGE at: " << lpBuffer->BaseAddress << std::endl;
+
+			// 2. Hide it (pretend it's not image memory)
+			 lpBuffer->Type = MEM_PRIVATE;
+
+			// 3. Or skip by faking zero result (dangerous for callers)
+			return 1;
+		}
+	}
+
+	return result;
+}
+
 uintptr_t GetThreadStartAddress(HANDLE hThread)
 {
 	// Load NtQueryInformationThread dynamically from ntdll.dll
 	HMODULE hNtdll = GetModuleHandleA(_XOR_("ntdll.dll"));
 
+#ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("ntdll.dll base: %p\n"), hNtdll);
+#endif
 
 	if (!hNtdll) return 0;
 	NtQueryInformationThread_t NtQueryInformationThread =
 		(NtQueryInformationThread_t)GetProcAddress(hNtdll, _XOR_("NtQueryInformationThread"));
 
+#ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("NtQueryInformationThread: %p\n"), NtQueryInformationThread);
+#endif
 
 	if (!NtQueryInformationThread) return 0;
 
@@ -13348,9 +13739,6 @@ BOOL WINAPI My_ReadProcessMemory(
 		nSize,
 		lpNumberOfBytesRead
 	);
-
-	if (!result || !lpBuffer)
-		return result;
 
 	// Example: hide a module / region
 	uintptr_t addr = (uintptr_t)lpBaseAddress;
@@ -13880,11 +14268,14 @@ DWORD WINAPI My_GetFileAttributesW(LPCWSTR lpFileName)
 
 void DoMainHooks()
 {
+	OutputDebugString(_XOR_("PROXYDLL: DoMainHooks start.\r\n"));
 	HANDLE CurrentThread; // eax
 
 	HMODULE hNtdll = GetModuleHandleA(_XOR_("ntdll.dll"));
 	HMODULE hPsapi = GetModuleHandleA(_XOR_("psapi.dll"));
 	HMODULE hKernel32 = GetModuleHandleA(_XOR_("kernel32.dll"));
+	HMODULE hvcruntime140 = GetModuleHandleA(_XOR_("vcruntime140.dll"));
+	HMODULE hUser32 = GetModuleHandleA(_XOR_("user32.dll"));
 
 	FARPROC ntCreateProcessAddr;
 	FARPROC getModuleFileNameExWAddr;
@@ -13894,8 +14285,8 @@ void DoMainHooks()
 	if (hNtdll) {
 		Real_NtCreateProcess = (NtCreateProcess_t)GetProcAddress(hNtdll, _XOR_("NtCreateProcess"));
 		OutputDebugStringFormat(_XOR_("NtCreateProcess address: %p\n"), (void*)Real_NtCreateProcess);
-
 		Real_NtTerminateProcess =(NtTerminateProcess_t)GetProcAddress(hNtdll, _XOR_("NtTerminateProcess"));
+
 	}
 	if (hPsapi) {
 		Real_EnumProcessModules = (EnumProcessModules_t)GetProcAddress(hPsapi, _XOR_("EnumProcessModules"));
@@ -13911,9 +14302,33 @@ void DoMainHooks()
 		OutputDebugStringFormat(_XOR_("K32GetModuleInformation address: %p\n"), (void*)Real_K32GetModuleInformation);
 	}
 
+	if (hvcruntime140) {
+		Real_wcsstr = (wcsstr_t)GetProcAddress(hvcruntime140, _XOR_("wcsstr"));
+		Real_strstr = (strstr_t)GetProcAddress(hvcruntime140, _XOR_("strstr"));
+		Real_strrchr = (strrchr_t)GetProcAddress(hvcruntime140, _XOR_("strrchr"));
+	}
+
+	if(hUser32) {
+		Real_MessageBoxTimeoutA = (Real_MessageBoxTimeout_t)GetProcAddress(hUser32, _XOR_("MessageBoxTimeoutA"));
+	}
+
+
 	DetourTransactionBegin();
 	CurrentThread = GetCurrentThread();
 	DetourUpdateThread(CurrentThread);
+
+	if (Real_wcsstr)
+		DetourAttach(&(PVOID&)Real_wcsstr, My_wcsstr);
+
+	if (Real_strstr)
+		DetourAttach(&(PVOID&)Real_strstr, My_strstr);
+
+	if(Real_strrchr)
+		DetourAttach(&(PVOID&)Real_strrchr, My_strrchr);
+
+	DetourAttach(&(PVOID&)Real_stricmp, My_stricmp);
+
+	//DetourAttach(&(PVOID&)Real_Sleep, My_Sleep);
 
 	if (Real_NtCreateProcess)
 		DetourAttach(&(PVOID&)Real_NtCreateProcess, My_NtCreateProcess);
@@ -13929,10 +14344,15 @@ void DoMainHooks()
 		DetourAttach(&(PVOID&)Real_K32EnumProcessModules, My_K32EnumProcessModules);
 	if (Real_K32GetModuleInformation)
 		DetourAttach(&(PVOID&)Real_K32GetModuleInformation, My_K32GetModuleInformation);
+	
+	if(Real_MessageBoxTimeoutA)
+		DetourAttach(&(PVOID&)Real_MessageBoxTimeoutA, My_MessageBoxTimeoutA);
 
+	DetourAttach(&(PVOID&)Real_IsWindowVisible, My_IsWindowVisible);
 	DetourAttach(&(PVOID&)Real_SetTimer, My_SetTimer);
 	DetourAttach(&(PVOID&)Real_GetSystemInfo, My_GetSystemInfo);
 	DetourAttach(&(PVOID&)Real_VirtualQuery, My_VirtualQuery);
+	DetourAttach(&(PVOID&)Real_VirtualQueryEx, My_VirtualQueryEx);
 	DetourAttach(&(PVOID&)Real_ReadProcessMemory, My_ReadProcessMemory);
 
 	DetourAttach(&(PVOID&)Real_GetModuleFileNameA, My_GetModuleFileNameA);
@@ -13941,7 +14361,6 @@ void DoMainHooks()
 	DetourAttach(&(PVOID&)Real_K32GetModuleFileNameExW, My_K32GetModuleFileNameExW);
 	DetourAttach(&(PVOID&)Real_K32GetModuleBaseNameA, My_K32GetModuleBaseNameA);
 	DetourAttach(&(PVOID&)Real_K32GetModuleBaseNameW, My_K32GetModuleBaseNameW);
-
 
 	DetourAttach(&(PVOID&)Real_CreateProcessA, My_CreateProcessA);
 	DetourAttach(&(PVOID&)Real_CreateProcessW, My_CreateProcessW);
@@ -13964,61 +14383,8 @@ void DoMainHooks()
 	DetourAttach(&(PVOID&)Real_GetFileAttributesA, My_GetFileAttributesA);
 	DetourAttach(&(PVOID&)Real_GetFileAttributesW, My_GetFileAttributesW);
 
-	if (isGameTheHyperNetwork) {
-		OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
-		OverwriteJump(0xE8, (LPVOID)0x7CB47E, (int)MainKeyHotKeysHook, 5);
-		if(CHyperView_SetText)
-			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
-		if(KCommand_ProcessCommand)
-			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
-	} else if (isGameCurel) {
-		//OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
-		OverwriteJump(0xE8, (LPVOID)0x795CFE, (int)MainKeyHotKeysHook, 5); //fixed
-		if (CHyperView_SetText)
-			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
-		if (KCommand_ProcessCommand)
-			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
-	} else if (isGameOldEngine) {
-		//OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
-		OverwriteJump(0xE8, (LPVOID)0x72157E, (int)MainKeyHotKeysHook, 5); //fixed
-		if (CHyperView_SetText)
-			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
-		if (KCommand_ProcessCommand)
-			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
-	} else if (isGameTiMo) {
-		OverwriteMemory((LPVOID)0x89A7DC, (int)AFKCheckHook); //fixed
-		OverwriteJump(0xE8, (LPVOID)0x7E926E, (int)MainKeyHotKeysHook, 5); //fixed
-		if (CHyperView_SetText)
-			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
-		if (KCommand_ProcessCommand)
-			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
-	}
-
-	if (isGameBango) {
-		//Find later
-		//OverwriteMemory((LPVOID)0x879E14, (int)AFKCheckHook);
-
-		DWORD MainKeyHotKeys = FindPattern(
-			BaseAddressStart,
-			BaseAddressEnd,
-			_XOR_("55 8B EC 81 EC D0 07 00 00 A1 ?? ?? ?? ?? 33 C5 89 45 FC 89 8D ?? ?? ?? ?? C7 85 ?? ?? ?? ?? 00 00 00 00 8B 45 0C 89 85 ?? ?? ?? ?? 83 BD ?? ?? ?? ?? 1C 77 39 83 BD"),
-			1833,  // offset to packet instruction (inst start)
-			FALSE // extract packet instruction
-		);
-
-#ifdef DEBUGMODE
-		Log(false, _XOR_("MainKeyHotKeys: [%X]\n"), MainKeyHotKeys);
-#endif
-		if (MainKeyHotKeys)
-			OverwriteJump(0xE8, (LPVOID)MainKeyHotKeys, (int)MainKeyHotKeysHook, 5);
-		if (CHyperView_SetText)
-			DetourAttach(&(PVOID&)CHyperView_SetText, AFKCheck2);
-		if (KCommand_ProcessCommand)
-			DetourAttach(&(PVOID&)KCommand_ProcessCommand, KCommand_ProcessCommand_Detour);
-	}
-
 	DetourTransactionCommit();
-	OutputDebugString(_XOR_("PROXYDLL: DoMainHooks called.\r\n"));
+	OutputDebugString(_XOR_("PROXYDLL: DoMainHooks end.\r\n"));
 }
 
 void __cdecl LoadConfig()
@@ -14049,8 +14415,10 @@ void __cdecl LoadConfig()
 	dwShutdownTime = ini.GetLongValue(_XOR_("Config"), _XOR_("ShutdownTime"), 18000);
 	bEnableTab = ini.GetLongValue(_XOR_("Config"), _XOR_("EnableTab"), 1) != 0;
 	dwShutdownOnDeath = ini.GetLongValue(_XOR_("Config"), _XOR_("ShutdownOnDeath"), 0);
+	bUseRebirthOnDeath = ini.GetLongValue(_XOR_("Config"), _XOR_("UseRebirthOnDeath"), 0);
 	dwSpinSlashMaxCharge = ini.GetLongValue(_XOR_("Config"), _XOR_("SpinSlashMaxCharge"), 5);
 	dwDivinePunishment = ini.GetLongValue(_XOR_("Config"), _XOR_("UseDivinePunishment"), 0);
+	dwNoChargeFocusShot = ini.GetLongValue(_XOR_("Config"), _XOR_("ChargeFocusShotTime"), 3300);
 	dwAutoChargeRange = ini.GetLongValue(_XOR_("Config"), _XOR_("AutoChargeRange"), 120);
 	dwStopTimeOnLastPoint = ini.GetLongValue(_XOR_("Config"), _XOR_("StopTimeOnLastPoint"), 5000);
 	bAttackWhileLuring = ini.GetLongValue(_XOR_("Config"), _XOR_("AttackWhileLuring"), 0);
@@ -14150,12 +14518,12 @@ void __cdecl LoadConfig()
 	*/
 
 	std::string action = ini.GetValue(_XOR_("Config"), _XOR_("ActionAfterFindingNewTarget"), _XOR_("leftclick"));
-	if (_stricmp(action.c_str(), _XOR_("nothing")) == 0)         dwActionAfterFindingNewTarget = 0;
-	else if (_stricmp(action.c_str(), _XOR_("leftclick")) == 0)       dwActionAfterFindingNewTarget = 1;
-	else if (_stricmp(action.c_str(), _XOR_("leftclickShift")) == 0)  dwActionAfterFindingNewTarget = 3;
-	else if (_stricmp(action.c_str(), _XOR_("rightclick")) == 0)      dwActionAfterFindingNewTarget = 2;
-	else if (_stricmp(action.c_str(), _XOR_("rightclickShift")) == 0) dwActionAfterFindingNewTarget = 4;
-	else if (_stricmp(action.c_str(), _XOR_("resetAnimation")) == 0)  dwActionAfterFindingNewTarget = 5;
+	if (Real_stricmp(action.c_str(), _XOR_("nothing")) == 0)         dwActionAfterFindingNewTarget = 0;
+	else if (Real_stricmp(action.c_str(), _XOR_("leftclick")) == 0)       dwActionAfterFindingNewTarget = 1;
+	else if (Real_stricmp(action.c_str(), _XOR_("leftclickShift")) == 0)  dwActionAfterFindingNewTarget = 3;
+	else if (Real_stricmp(action.c_str(), _XOR_("rightclick")) == 0)      dwActionAfterFindingNewTarget = 2;
+	else if (Real_stricmp(action.c_str(), _XOR_("rightclickShift")) == 0) dwActionAfterFindingNewTarget = 4;
+	else if (Real_stricmp(action.c_str(), _XOR_("resetAnimation")) == 0)  dwActionAfterFindingNewTarget = 5;
 	else                                                       dwActionAfterFindingNewTarget = 1;
 
 	//Saving part
@@ -14170,8 +14538,10 @@ void __cdecl LoadConfig()
 	ini.SetLongValue(_XOR_("Config"), _XOR_("ShutdownTime"), dwShutdownTime);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("EnableTab"), bEnableTab ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("ShutdownOnDeath"), dwShutdownOnDeath);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("UseRebirthOnDeath"), bUseRebirthOnDeath ? 1 : 0);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("SpinSlashMaxCharge"), dwSpinSlashMaxCharge);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("UseDivinePunishment"), dwDivinePunishment);
+	ini.SetLongValue(_XOR_("Config"), _XOR_("ChargeFocusShotTime"), dwNoChargeFocusShot);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AutoChargeRange"), dwAutoChargeRange);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("StopTimeOnLastPoint"), dwStopTimeOnLastPoint);
 	ini.SetLongValue(_XOR_("Config"), _XOR_("AttackWhileLuring"), bAttackWhileLuring);
@@ -14528,13 +14898,10 @@ DWORD WINAPI MainThread(LPVOID lpThreadParameter)
 	DWORD C2S_USE_ITEM_PACKETTYPE_FOUND = 0;
 	DWORD UseItemPacketFound = 0;
 
-	DoHooks();
 	AllocateConsoleWindow();
 
 	if (!isInitialized)
 	{
-		DoMainHooks();
-
 		if (isGameTheHyperNetwork) {
 			AttackSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x6C55BB));
 			PreSkillSendPacket = reinterpret_cast<SendPacket_t>(ConvertAsmToFunctionAddress((DWORD*)0x430EC4));
@@ -15631,16 +15998,16 @@ void BypassXtrap()
 {
 	unsigned char* v0;
 
-	IAT_TO_IMPORT["CreateWindowExA"] = FALSE;
-	IAT_TO_IMPORT["SendMessageA"] = FALSE;
-	IAT_TO_IMPORT["recv"] = FALSE;
-	IAT_TO_IMPORT["send"] = FALSE;
-	IAT_TO_IMPORT["exit"] = FALSE;
-	IAT_TO_IMPORT["ExitProcess"] = FALSE;
-	IAT_TO_IMPORT["LoadLibraryW"] = FALSE;
-	IAT_TO_IMPORT["LoadLibraryA"] = FALSE;
-	IAT_TO_IMPORT["GetLastError"] = FALSE;
-	IAT_TO_IMPORT["BT_InstallSehFilter"] = FALSE;
+	IAT_TO_IMPORT[_XOR_("CreateWindowExA")] = FALSE;
+	IAT_TO_IMPORT[_XOR_("SendMessageA")] = FALSE;
+	IAT_TO_IMPORT[_XOR_("recv")] = FALSE;
+	IAT_TO_IMPORT[_XOR_("send")] = FALSE;
+	IAT_TO_IMPORT[_XOR_("exit")] = FALSE;
+	IAT_TO_IMPORT[_XOR_("ExitProcess")] = FALSE;
+	IAT_TO_IMPORT[_XOR_("LoadLibraryW")] = FALSE;
+	IAT_TO_IMPORT[_XOR_("LoadLibraryA")] = FALSE;
+	IAT_TO_IMPORT[_XOR_("GetLastError")] = FALSE;
+	IAT_TO_IMPORT[_XOR_("BT_InstallSehFilter")] = FALSE;
 
 	/*
 		XTrap Loader
@@ -15768,11 +16135,7 @@ bool RenameFileInSyswow64(const char* oldPath, const char* newPath)
 
 	sprintf_s(
 		out,
-		"[RenameFileInSyswow64] failed\n"
-		"Old: %s\n"
-		"New: %s\n"
-		"Error: %lu\n"
-		"Message: %s\n",
+		_XOR_("[RenameFileInSyswow64] failed \n Old: %s \n New: %s\n Error: %lu\n Message: %s\n"),
 		oldPath,
 		newPath,
 		err,
@@ -15784,10 +16147,161 @@ bool RenameFileInSyswow64(const char* oldPath, const char* newPath)
 	return false;
 }
 
+BOOL RemoveInjectedImport(DWORD dwProcessId, LPCSTR szDllNameToRemove)
+{
+	if (dwProcessId == 0 || szDllNameToRemove == NULL)
+		return FALSE;
+
+	HANDLE hProcess = OpenProcess(PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION | PROCESS_QUERY_INFORMATION, FALSE, dwProcessId);
+	if (NULL == hProcess)
+		return FALSE;
+
+	// --- Get process PEB and base address (same as before) ---
+	NtQueryInformationProcessPtr My_NtQueryInformationProcess = (NtQueryInformationProcessPtr)GetProcAddress(GetModuleHandleA(_XOR_("ntdll.dll")), _XOR_("NtQueryInformationProcess"));
+	if (!My_NtQueryInformationProcess) {
+		CloseHandle(hProcess);
+		return FALSE;
+	}
+
+	PEB _PEBStruct = {};
+	SIZE_T dwRetSize = 0;
+	PROCESS_BASIC_INFORMATION BasicInfo = {};
+	if (My_NtQueryInformationProcess(hProcess, ProcessBasicInformation, &BasicInfo, sizeof(BasicInfo), &dwRetSize) < 0) {
+		CloseHandle(hProcess);
+		return FALSE;
+	}
+
+	if (!ReadProcessMemory(hProcess, BasicInfo.PebBaseAddress, &_PEBStruct, sizeof(PEB), &dwRetSize) || dwRetSize != sizeof(PEB)) {
+		CloseHandle(hProcess);
+		return FALSE;
+	}
+
+	LPVOID lpBaseAddress = (LPVOID)_PEBStruct.ImageBaseAddress;
+
+	// --- Read PE headers ---
+	BYTE lpBuffer[4096];
+	if (!ReadProcessMemory(hProcess, lpBaseAddress, lpBuffer, 4096, &dwRetSize) || dwRetSize != 4096)
+	{
+		CloseHandle(hProcess);
+		return FALSE;
+	}
+
+	PIMAGE_DOS_HEADER DosHeader = (PIMAGE_DOS_HEADER)lpBuffer;
+	PIMAGE_NT_HEADERS pNTHeader = (PIMAGE_NT_HEADERS)((ULONG_PTR)DosHeader + DosHeader->e_lfanew);
+	PIMAGE_DATA_DIRECTORY pDataDir = &pNTHeader->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+
+	DWORD dwDirSize = pDataDir->Size;
+	if (dwDirSize == 0) {
+		CloseHandle(hProcess);
+		return FALSE;
+	}
+
+	LPVOID pImportDescVA = (LPVOID)((LONG_PTR)lpBaseAddress + pDataDir->VirtualAddress);
+
+	// --- Read the current import descriptors ---
+	BYTE* lpDescriptors = new BYTE[dwDirSize];
+	if (!ReadProcessMemory(hProcess, pImportDescVA, lpDescriptors, dwDirSize, &dwRetSize) || dwRetSize != dwDirSize) {
+		delete[] lpDescriptors;
+		CloseHandle(hProcess);
+		return FALSE;
+	}
+
+	int descCount = dwDirSize / sizeof(IMAGE_IMPORT_DESCRIPTOR);
+	PIMAGE_IMPORT_DESCRIPTOR pDesc = (PIMAGE_IMPORT_DESCRIPTOR)lpDescriptors;
+	int removeIndex = -1;
+
+	// --- Find the descriptor with the matching DLL name ---
+	for (int i = 0; i < descCount; i++, pDesc++)
+	{
+		if (pDesc->FirstThunk == 0)  // end of table
+			break;
+
+		char szName[256] = {};
+		LPVOID pNameAddr = (LPVOID)((LONG_PTR)lpBaseAddress + pDesc->Name);
+		if (ReadProcessMemory(hProcess, pNameAddr, szName, sizeof(szName) - 1, &dwRetSize))
+		{
+			if (Real_stricmp(szName, szDllNameToRemove) == 0)
+			{
+#ifdef DEBUGMODE
+				OutputDebugStringFormat(_XOR_("Found import descriptor for %s at index %d\n"), szName, i);
+#endif
+				removeIndex = i;
+				break;
+			}
+		}
+	}
+
+	if (removeIndex == -1) {
+		delete[] lpDescriptors;
+		CloseHandle(hProcess);
+		return FALSE;   // not found
+	}
+
+	// --- Remove the descriptor by shifting the rest left ---
+	DWORD dwNewSize = dwDirSize - sizeof(IMAGE_IMPORT_DESCRIPTOR);
+	BYTE* lpNewDescriptors = new BYTE[dwNewSize];
+
+	// Copy descriptors before the removal point
+	memcpy(lpNewDescriptors, lpDescriptors, removeIndex * sizeof(IMAGE_IMPORT_DESCRIPTOR));
+
+	// Copy descriptors after the removal point (including the null terminator)
+	memcpy(lpNewDescriptors + removeIndex * sizeof(IMAGE_IMPORT_DESCRIPTOR),
+		lpDescriptors + (removeIndex + 1) * sizeof(IMAGE_IMPORT_DESCRIPTOR),
+		dwNewSize - removeIndex * sizeof(IMAGE_IMPORT_DESCRIPTOR));
+
+	// --- Write the new (shorter) descriptor table back to the original location ---
+	DWORD dwOldProtect = 0;
+	VirtualProtectEx(hProcess, pImportDescVA, dwDirSize, PAGE_READWRITE, &dwOldProtect);
+	WriteProcessMemory(hProcess, pImportDescVA, lpNewDescriptors, dwNewSize, &dwRetSize);
+	VirtualProtectEx(hProcess, pImportDescVA, dwDirSize, dwOldProtect, &dwOldProtect);
+
+	// --- Update the data directory size ---
+	IMAGE_DATA_DIRECTORY newDataDir = *pDataDir;
+	newDataDir.Size = dwNewSize;
+
+	DWORD dwOffset = (BYTE*)pNTHeader - lpBuffer +
+		offsetof(IMAGE_NT_HEADERS, OptionalHeader) +
+		offsetof(IMAGE_OPTIONAL_HEADER32, DataDirectory) +
+		sizeof(IMAGE_DATA_DIRECTORY) * IMAGE_DIRECTORY_ENTRY_IMPORT;
+
+	LPVOID pDirAddr = (LPVOID)((LONG_PTR)lpBaseAddress + dwOffset);
+	VirtualProtectEx(hProcess, pDirAddr, sizeof(IMAGE_DATA_DIRECTORY), PAGE_READWRITE, &dwOldProtect);
+	WriteProcessMemory(hProcess, pDirAddr, &newDataDir, sizeof(IMAGE_DATA_DIRECTORY), &dwRetSize);
+	VirtualProtectEx(hProcess, pDirAddr, sizeof(IMAGE_DATA_DIRECTORY), dwOldProtect, &dwOldProtect);
+
+	// (Optional) Free the allocated thunk/DLL name memory in the target process.
+	// You would need to know the exact address that was allocated by VirtualAllocEx
+	// in the original injection code. If you saved that address (lpNewImport), you can call:
+	// VirtualFreeEx(hProcess, lpNewImport, 0, MEM_RELEASE);
+
+	delete[] lpDescriptors;
+	delete[] lpNewDescriptors;
+	CloseHandle(hProcess);
+
+	return TRUE;
+}
+
 void InitInstance(HANDLE hModule) 
 {
 	OutputDebugString(_XOR_("PROXYDLL: InitInstance called.\r\n"));
-	UnlinkFromPEB((HMODULE)hModule);
+
+	GetHackDirectoryPath();
+
+	// 1. Get full path
+	CHAR szFullPath[MAX_PATH];
+	GetModuleFileNameA((HMODULE)hModule, szFullPath, MAX_PATH);
+
+	RenameDllInPeb((HMODULE)hModule, _XORW_(L"engine.exe"));
+	//UnlinkFromPEB((HMODULE)hModule);
+
+	// 2. Extract filename only
+	CHAR* pFileName = strrchr(szFullPath, _XORC_('\\'));
+	if (pFileName) pFileName++;
+	else pFileName = szFullPath;
+
+	// 3. Call the removal function (must be compiled into the DLL)
+	RemoveInjectedImport(GetCurrentProcessId(), pFileName);
+
 	LoadOriginalDll();
 
 	// Storing Instance handle into global var
@@ -15833,7 +16347,7 @@ void LoadOriginalDll(void)
 	d3d9dll.PSGPSampleTexture = GetProcAddress(gl_hOriginalDll, _XOR_("PSGPSampleTexture"));
 
 	//This is winmm.dll bypass.
-	winmm.dll = LoadLibraryA("kalonline.dll");
+	winmm.dll = LoadLibraryA(_XOR_("kalonline.dll"));
 	if (winmm.dll != nullptr)
 	{
 		UnlinkFromPEB(winmm.dll);
@@ -16035,19 +16549,21 @@ void LoadOriginalDll(void)
 		RenameFileInSyswow64(_XOR_("C:\\windows\\syswow64\\kalonline.dll"), _XOR_("C:\\windows\\syswow64\\winmm.dll"));
 
 		// Delete .bak
-		DeleteFileA((std::string(_XOR_("C:\\windows\\syswow64\\winmm.dll")) + ".bak").c_str());
+		DeleteFileA((std::string(_XOR_("C:\\windows\\syswow64\\winmm.dll")) + _XOR_(".bak")).c_str());
 
 		// Delete .bak2 ... .bak20
 		for (int i = 2; i <= 20; ++i) {
-			std::string path = std::string(_XOR_("C:\\windows\\syswow64\\winmm.dll")) + ".bak" + std::to_string(i);
+			std::string path = std::string(_XOR_("C:\\windows\\syswow64\\winmm.dll")) + _XOR_(".bak") + std::to_string(i);
 			DeleteFileA(path.c_str());
 		}
 	}
 
 	OutputDebugString(_XOR_("PROXYDLL: Started!\r\n"));
-	GetHackDirectoryPath();
 	GetBaseAddresses();
 	BypassXtrap();
+	DetectGameType();
+	DoMainHooks();
+	DoHooks();
 	std::thread([=]() {
 		MainThread(NULL);
 	}).detach();

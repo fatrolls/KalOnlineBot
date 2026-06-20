@@ -55,13 +55,13 @@ namespace sion
     class AsyncAwaitTimeout : public Error
     {
     public:
-        AsyncAwaitTimeout(std::string msg = "await timeout") : Error(msg) {}
+        AsyncAwaitTimeout(std::string msg = _XOR_("await timeout")) : Error(msg) {}
     };
 
     class PeerConnectionClose : public Error
     {
     public:
-        PeerConnectionClose(std::string msg = "对方关闭了连接") : Error(msg) {}
+        PeerConnectionClose(std::string msg = _XOR_("对方关闭了连接")) : Error(msg) {}
     };
 
     class String : public std::string
@@ -77,7 +77,7 @@ namespace sion
 
         String(double arg) : std::string(std::to_string(arg)) {}
 
-        String(bool arg) { (*this) = arg ? "true" : "false"; }
+        String(bool arg) { (*this) = arg ? _XOR_("true") : _XOR_("false"); }
 
         String(char arg)
         {
@@ -129,7 +129,7 @@ namespace sion
         }
         // 清除前后的字符
         // target 需要清除的字符默认空格
-        String Trim(String empty_set = " \n\r") const
+        String Trim(String empty_set = _XOR_(" \n\r")) const
         {
             int len = static_cast<int>(length());
             int left = 0;
@@ -180,7 +180,7 @@ namespace sion
         {
             for (auto& x : *this)
             {
-                if ((x >= 'a' && x <= 'z') || (x >= 'A' && x <= 'Z'))
+                if ((x >= _XORC_('a') && x <= _XORC_('z')) || (x >= _XORC_('A') && x <= _XORC_('Z')))
                 {
                     return true;
                 }
@@ -284,7 +284,7 @@ namespace sion
         return buf;
     }
 
-    struct addrinfo* resolveHostnameRaw(const std::string& hostname, const std::string& dns_server = "8.8.8.8", const std::string& port = "443") {
+    struct addrinfo* resolveHostnameRaw(const std::string& hostname, const std::string& dns_server = _XOR_("8.8.8.8"), const std::string& port = _XOR_("443")) {
         WSADATA wsaData;
         if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
             Log(false, _XOR_("Failed WSAStartup error: %d"), GetLastError());
@@ -426,26 +426,26 @@ namespace sion
         {
         case WSASYSNOTREADY:
             WSACleanup();
-            Throw("底层网络子系统尚未准备好进行网络通信");
+            Throw(_XOR_("底层网络子系统尚未准备好进行网络通信"));
             break;
         case WSAVERNOTSUPPORTED:
             WSACleanup();
-            Throw("此特定 Windows 套接字实现不提供请求的 Windows 套接字支持版本");
+            Throw(_XOR_("此特定 Windows 套接字实现不提供请求的 Windows 套接字支持版本"));
             break;
         case WSAEINPROGRESS:
             WSACleanup();
-            Throw("正在进行阻塞的 Windows Sockets 1.1 操作");
+            Throw(_XOR_("正在进行阻塞的 Windows Sockets 1.1 操作"));
             break;
         case WSAEPROCLIM:
             WSACleanup();
-            Throw("已达到 Windows 套接字实现支持的任务数限制");
+            Throw(_XOR_("已达到 Windows 套接字实现支持的任务数限制"));
             break;
         }
 
         if (LOBYTE(inet_WsaData.wVersion) != 2 || HIBYTE(inet_WsaData.wVersion) != 0)
         { // 高位字节指明副版本、低位字节指明主版本
             WSACleanup();
-            Throw("wsa初始化错误");
+            Throw(_XOR_("wsa初始化错误"));
         }
 #endif
         auto tcp_socket = socket(AF_INET, SOCK_STREAM, 0); // ipv4,tcp,tcp或udp该参数可为0
@@ -462,8 +462,8 @@ namespace sion
         return tcp_socket;
     }
 
-    const String crlf = "\r\n";
-    const String crlf_crlf = "\r\n\r\n";
+    const String crlf = _XOR_("\r\n");
+    const String crlf_crlf = _XOR_("\r\n\r\n");
     static void PushStr2Vec(const String& str, std::vector<char>& vec) { vec.insert(vec.end(), str.begin(), str.end()); }
 
     namespace Payload
@@ -481,19 +481,19 @@ namespace sion
             String boundary_;
 
         public:
-            FormData() { boundary_ = "----SionBoundary" + std::to_string(std::uintptr_t(this)); }
+            FormData() { boundary_ = _XOR_("----SionBoundary") + std::to_string(std::uintptr_t(this)); }
             ~FormData() {}
             void Append(String name, Binary value)
             {
                 std::vector<char> res;
-                String filename = value.file_name.size() ? "; filename=\"" + value.file_name + "\"" : "";
+                String filename = value.file_name.size() ? _XOR_("; filename=\"") + value.file_name + _XOR_("\"") : "";
                 String str = "--" + boundary_ + crlf;
-                str += "Content-Disposition: form-data; name=\"" + name + "\"";
+                str += _XOR_("Content-Disposition: form-data; name=\"") + name + "\"";
                 str += filename;
                 str += crlf;
                 if (value.type != "")
                 {
-                    str += "Content-type: " + value.type;
+                    str += _XOR_("Content-type: ") + value.type;
                     str += crlf;
                 }
                 str += crlf;
@@ -506,7 +506,7 @@ namespace sion
             {
                 std::vector<char> res;
                 String str = "--" + boundary_ + crlf;
-                str += "Content-Disposition: form-data; name=\"" + name + "\"" + crlf;
+                str += _XOR_("Content-Disposition: form-data; name=\"") + name + "\"" + crlf;
                 str += crlf;
                 str += value;
                 str += crlf;
@@ -526,7 +526,7 @@ namespace sion
                 return false;
             }
             const std::vector<std::pair<String, std::vector<char>>>& Data() const { return data_; }
-            String GetContentType() { return "multipart/form-data; boundary=" + boundary_; }
+            String GetContentType() { return _XOR_("multipart/form-data; boundary=") + boundary_; }
             std::vector<char> Serialize()
             {
                 std::vector<char> res;
@@ -534,11 +534,11 @@ namespace sion
                 {
                     res.insert(res.end(), i.second.begin(), i.second.end());
                 }
-                res.push_back('-');
-                res.push_back('-');
+                res.push_back(_XORC_('-'));
+                res.push_back(_XORC_('-'));
                 PushStr2Vec(boundary_, res);
-                res.push_back('-');
-                res.push_back('-');
+                res.push_back(_XORC_('-'));
+                res.push_back(_XORC_('-'));
                 return res;
             }
         };
@@ -667,7 +667,7 @@ namespace sion
             }
             // 第一行
             auto first_line = data[0].Split(" ", 2);
-            check(first_line.size() == 3, "解析错误\n" + buf_str);
+            check(first_line.size() == 3, _XOR_("解析错误\n") + buf_str);
             protocol_version_ = first_line[0].Trim();
             code_ = first_line[1].Trim();
             status_ = first_line[2].Trim();
@@ -681,9 +681,9 @@ namespace sion
                     response_header_.Add(pair[0].Trim().ToLowerCase(), pair[1].Trim());
                 }
             }
-            String content_len = response_header_.Get("content-length");
+            String content_len = response_header_.Get(_XOR_("content-length"));
             content_length_ = content_len != "" ? stoi(content_len) : content_length_;
-            is_chunked_ = response_header_.Get("Transfer-Encoding") == "chunked";
+            is_chunked_ = response_header_.Get(_XOR_("Transfer-Encoding")) == _XOR_("chunked");
             body_.insert(body_.end(), source_.begin() + resp_body_start_pos_, source_.end());
         }
 
@@ -700,7 +700,7 @@ namespace sion
             auto get_next_crlf = [&](int leap) {
                 for (int i = crlf_pos + leap; i < static_cast<int>(sc.size() - 1); i++)
                 {
-                    if (sc[i] == '\r' && sc[i + 1] == '\n')
+                    if (sc[i] == _XORC_('\r') && sc[i + 1] == _XORC_('\n'))
                     {
                         crlf_pos = i;
                         return i;
@@ -744,7 +744,7 @@ namespace sion
         String url_;
         String host_;
         std::vector<char> request_body_;
-        String protocol_version_ = "HTTP/1.1";
+        String protocol_version_ = _XOR_("HTTP/1.1");
         Header request_header_;
         HttpProxy proxy_;
         bool enable_proxy_ = false;
@@ -759,16 +759,16 @@ namespace sion
             switch (method)
             {
             case Method::Get:
-                method_ = "GET";
+                method_ = _XOR_("GET");
                 break;
             case Method::Post:
-                method_ = "POST";
+                method_ = _XOR_("POST");
                 break;
             case Method::Put:
-                method_ = "PUT";
+                method_ = _XOR_("PUT");
                 break;
             case Method::Delete:
-                method_ = "DELETE";
+                method_ = _XOR_("DELETE");
                 break;
             }
             return *this;
@@ -799,8 +799,8 @@ namespace sion
             request_body_.insert(request_body_.begin(), body.data.begin(), body.data.end());
             if (body.type != "")
             {
-                request_header_.RemoveAll("Content-Type");
-                request_header_.Add("Content-Type", body.type);
+                request_header_.RemoveAll(_XOR_("Content-Type"));
+                request_header_.Add(_XOR_("Content-Type"), body.type);
             }
             return *this;
         }
@@ -808,8 +808,8 @@ namespace sion
         Request& SetBody(Payload::FormData body)
         {
             request_body_ = body.Serialize();
-            request_header_.RemoveAll("Content-Type");
-            request_header_.Add("Content-Type", body.GetContentType());
+            request_header_.RemoveAll(_XOR_("Content-Type"));
+            request_header_.Add(_XOR_("Content-Type"), body.GetContentType());
             return *this;
         }
 
@@ -873,7 +873,7 @@ namespace sion
             BCryptCloseAlgorithmProvider(hProvider, 0);
 #else
             // Linux/Unix: read from /dev/urandom
-            FILE* f = fopen("/dev/urandom", "rb");
+            FILE* f = fopen(_XOR_("/dev/urandom"), _XOR_("rb"));
             if (!f || fread(seed, 1, sizeof(seed), f) != sizeof(seed)) {
                 if (f) fclose(f);
                 return false;
@@ -897,24 +897,24 @@ namespace sion
             SeedDRBG();
             auto method = TLS_method();
             if (!method) {
-                Log(false, "method IS FAIL");
+                Log(false, _XOR_("method IS FAIL"));
                 PrintSSLErrors();
             }
 
             auto ssl_ctx = SSL_CTX_new(method);
             if (!ssl_ctx) {
-                Log(false, "ssl_ctx IS FAIL");
+                Log(false, _XOR_("ssl_ctx IS FAIL"));
                 PrintSSLErrors();
             }
 
             auto ssl = SSL_new(ssl_ctx);
             if (!ssl) {  // Changed from !ssl_ctx to !ssl
-                Log(false, "ssl IS FAIL");
+                Log(false, _XOR_("ssl IS FAIL"));
                 PrintSSLErrors();
                 SSL_CTX_free(ssl_ctx);
             }
 
-            check(ssl != nullptr && ssl_ctx != nullptr, "openssl初始化异常");
+            check(ssl != nullptr && ssl_ctx != nullptr, _XOR_("openssl初始化异常"));
 
             // Configure SSL context for better compatibility
             SSL_CTX_set_min_proto_version(ssl_ctx, TLS1_2_VERSION);
@@ -934,7 +934,7 @@ namespace sion
     public:
         Response Send(String url)
         {
-            check<std::invalid_argument>(method_.length(), "请求方法未定义");
+            check<std::invalid_argument>(method_.length(), _XOR_("请求方法未定义"));
             std::smatch m;
 #ifdef SION_DISABLE_SSL
             bool enable_ssl = false;
@@ -943,29 +943,29 @@ namespace sion
 #endif
             if (enable_ssl || enable_proxy_)
             {
-                std::regex url_parse(R"(^(http|https)://([\w.-]*):?(\d*)(/?.*)$)");
+                std::regex url_parse(_XOR_(R"(^(http|https)://([\w.-]*):?(\d*)(/?.*)$)"));
                 regex_match(url, m, url_parse);
-                check<std::invalid_argument>(m.size() == 5, "url格式不对或者是用了除http(s)外的协议");
+                check<std::invalid_argument>(m.size() == 5, _XOR_("url格式不对或者是用了除http(s)外的协议"));
                 protocol_ = m[1];
-                port_ = m[3].length() == 0 ? (protocol_ == "http" ? 80 : 443) : stoi(m[3]);
+                port_ = m[3].length() == 0 ? (protocol_ == _XOR_("http") ? 80 : 443) : stoi(m[3]);
             }
             else
             {
-                std::regex url_parse(R"(^(http)://([\w.-]*):?(\d*)(/?.*)$)");
+                std::regex url_parse(_XOR_(R"(^(http)://([\w.-]*):?(\d*)(/?.*)$)"));
                 regex_match(url, m, url_parse);
-                check<std::invalid_argument>(m.size() == 5, "url格式不对或者是用了除http外的协议");
+                check<std::invalid_argument>(m.size() == 5, _XOR_("url格式不对或者是用了除http外的协议"));
                 protocol_ = m[1];
                 port_ = m[3].length() == 0 ? 80 : stoi(m[3]);
             }
             host_ = m[2];
-            path_ = m[4].length() == 0 ? "/" : m[4].str();
+            path_ = m[4].length() == 0 ? _XOR_("/") : m[4].str();
 
             Socket socket = GetSocket();
             try
             {
                 Connection(socket, host_);
                 BuildRequestString();
-                if (protocol_ == "http" || enable_proxy_)
+                if (protocol_ == _XOR_("http") || enable_proxy_)
                 {
                     Log(false, _XOR_("Send Before\n"));
                     send(socket, source_.data(), static_cast<int>(source_.size()), 0);
@@ -986,14 +986,14 @@ namespace sion
 #endif
                 Throw(e.what());
             }
-            throw Error("unreachable code");
+            throw Error(_XOR_("unreachable code"));
         }
 
     private:
         void BuildRequestString()
         {
-            request_header_.Add("Host", host_);
-            request_header_.Add("Content-Length", std::to_string(request_body_.size()));
+            request_header_.Add(_XOR_("Host"), host_);
+            request_header_.Add(_XOR_("Content-Length"), std::to_string(request_body_.size()));
             auto request_target = enable_proxy_ ? url_ : path_;
             String source_str = method_ + " " + request_target + " " + protocol_version_ + crlf;
             for (auto& x : request_header_.Data())
@@ -1010,7 +1010,7 @@ namespace sion
             in_addr sa{};
             ip_ = host.HasLetter() ? GetIpByHost(host) : host;
             auto target_ip = enable_proxy_ ? (proxy_.host.HasLetter() ? GetIpByHost(proxy_.host) : proxy_.host) : ip_;
-            check<std::invalid_argument>((inet_pton(AF_INET, target_ip.c_str(), &sa) != -1), "地址转换错误");
+            check<std::invalid_argument>((inet_pton(AF_INET, target_ip.c_str(), &sa) != -1), _XOR_("地址转换错误"));
             sockaddr_in saddr{};
             saddr.sin_family = AF_INET;
             saddr.sin_port = htons(enable_proxy_ ? proxy_.port : port_);
@@ -1029,18 +1029,18 @@ namespace sion
                 NULL    // lpGQOS
             ) != 0) {
                 Log(false, _XOR_("After connect()"));
-                String err = "连接失败:\n";
-                err += "Host:" + host_ + "\n";
-                err += "Ip:" + ip_ + "\n";
+                String err = _XOR_("连接失败:\n");
+                err += _XOR_("Host:") + host_ + _XOR_("\n");
+                err += _XOR_("Ip:") + ip_ + _XOR_("\n");
                 if (enable_proxy_)
                 {
-                    err += "Proxy IP:" + target_ip + "\n";
-                    err += "Proxy Host:" + proxy_.host + "\n";
+                    err += _XOR_("Proxy IP:") + target_ip + _XOR_("\n");
+                    err += _XOR_("Proxy Host:") + proxy_.host + _XOR_("\n");
                 }
 #ifdef _WIN32
-                err += "错误码：" + std::to_string(WSAGetLastError());
+                err += _XOR_("错误码：") + std::to_string(WSAGetLastError());
 #else
-                err += String("error str:") + strerror(errno);
+                err += String(_XOR_("error str:")) + strerror(errno);
 #endif
                 Throw(err);
             }
@@ -1057,7 +1057,7 @@ namespace sion
             auto Read = [&]() {
                 buf.fill(0);
                 int status = 0;
-                if (protocol_ == "http" || enable_proxy_)
+                if (protocol_ == _XOR_("http") || enable_proxy_)
                 {
                     Log(false, _XOR_("Before READ\n"));
                     status = recv(socket, buf.data(), buf_size - 1, 0);
@@ -1070,7 +1070,7 @@ namespace sion
                 }
 #endif
                 check<PeerConnectionClose>(status != 0);
-                check(status > 0, "网络异常,Socket错误码：" + std::to_string(status));
+                check(status > 0, _XOR_("网络异常,Socket错误码：") + std::to_string(status));
                 return status;
                 };
             Response resp;
@@ -1111,11 +1111,11 @@ namespace sion
                     for (auto& i = chunked_start_offset; i >= 2; i--)
                     {
                         auto r = body[i];
-                        if (r != '0')
+                        if (r != _XORC_('0'))
                         {
                             break;
                         }
-                        if (body[i - 1] == '\n' && body[i - 2] == '\r')
+                        if (body[i - 1] == _XORC_('\n') && body[i - 2] == _XORC_('\r'))
                         {
                             return true;
                         }
@@ -1228,7 +1228,7 @@ namespace sion
                     return r;
                 }
             }
-            throw Error("unreachable code");
+            throw Error(_XOR_("unreachable code"));
         }
 
         AsyncResponse Await(int id, int timeout_ms = 0)
@@ -1266,7 +1266,7 @@ namespace sion
 
         void Start()
         {
-            check<std::logic_error>(!running_, "一个线程池实例只能start一次");
+            check<std::logic_error>(!running_, _XOR_("一个线程池实例只能start一次"));
             for (int i = 0; i < thread_num_; i++)
             {
                 threads_[i] = std::thread([&, i] { AsyncLoop(i); });
@@ -1376,7 +1376,7 @@ namespace sion
                     }
                     catch (const std::exception& e)
                     {
-                        std::cerr << e.what() << '\n';
+                        std::cerr << e.what() << _XORC_('\n');
                     }
                 }
             }

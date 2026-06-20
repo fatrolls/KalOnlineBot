@@ -37,14 +37,14 @@ void Log(bool bLog, const char* fmt, ...)
         char path[512];
 
         if (hackDirectory.empty())
-            sprintf_s(path, "C:\\%s.log", UniqueRandomString(12).c_str());
+            sprintf_s(path, _XOR_("C:\\%s.log"), UniqueRandomString(12).c_str());
         else
-            sprintf_s(path, "%s\\%s.log", hackDirectory.c_str(), UniqueRandomString(12).c_str());
+            sprintf_s(path, _XOR_("%s\\%s.log"), hackDirectory.c_str(), UniqueRandomString(12).c_str());
 
         FILE* f;
-        if (fopen_s(&f, path, "a+") == 0)
+        if (fopen_s(&f, path, _XOR_("a+")) == 0)
         {
-            fprintf(f, "%s", buffer);
+            fprintf(f, _XOR_("%s"), buffer);
             fflush(f);
             fclose(f);
         }
@@ -63,15 +63,15 @@ void Hexdump(void* ptr, int buflen)
 
     for (int i = 0; i < buflen; i += 16)
     {
-        sprintf_s(temp, "%06x: ", i);
+        sprintf_s(temp, _XOR_("%06x: "), i);
         packet += temp;
 
         // Hex section
         for (int j = 0; j < 16; j++) {
             if (i + j < buflen)
-                sprintf_s(temp, "%02x ", buf[i + j]);
+                sprintf_s(temp, _XOR_("%02x "), buf[i + j]);
             else
-                sprintf_s(temp, "   ");
+                sprintf_s(temp, _XOR_("   "));
 
             packet += temp;
         }
@@ -90,6 +90,45 @@ void Hexdump(void* ptr, int buflen)
     }
 
     Log(true, "%s", packet.c_str());
+}
+
+void HexdumpPrint(void* ptr, int buflen)
+{
+    unsigned char* buf = (unsigned char*)ptr;
+    std::string packet;
+    packet.reserve(buflen * 4); // pre-allocate (rough estimate)
+
+    char temp[64];
+
+    for (int i = 0; i < buflen; i += 16)
+    {
+        sprintf_s(temp, _XOR_("%06x: "), i);
+        packet += temp;
+
+        // Hex section
+        for (int j = 0; j < 16; j++) {
+            if (i + j < buflen)
+                sprintf_s(temp, _XOR_("%02x "), buf[i + j]);
+            else
+                sprintf_s(temp, _XOR_("   "));
+
+            packet += temp;
+        }
+
+        packet += " ";
+
+        // ASCII section
+        for (int j = 0; j < 16; j++) {
+            if (i + j < buflen) {
+                char c = isprint(buf[i + j]) ? buf[i + j] : '.';
+                packet += c;
+            }
+        }
+
+        packet += _XOR_("\n");
+    }
+
+	OutputDebugStringA(packet.c_str());
 }
 
 void OutputDebugStringFormat(const char* fmt, ...)

@@ -9,5 +9,6 @@
 
 void Log(bool bLog, const char *fmt, ...);
 void Hexdump(void *ptr, int buflen);
+void HexdumpPrint(void* ptr, int buflen);
 void OutputDebugStringFormat(const char* fmt, ...);
 #endif

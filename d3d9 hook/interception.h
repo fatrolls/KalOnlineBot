@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <winioctl.h>
 #include <algorithm>
+#include "XorString.h"
 
 #define IOCTL_SET_PRECEDENCE    CTL_CODE(FILE_DEVICE_UNKNOWN, 0x801, METHOD_BUFFERED, FILE_ANY_ACCESS)
 #define IOCTL_GET_PRECEDENCE    CTL_CODE(FILE_DEVICE_UNKNOWN, 0x802, METHOD_BUFFERED, FILE_ANY_ACCESS)
@@ -203,7 +204,7 @@ ScanResult VkToScanCode(UINT vk)
 const char* KeyToString(WORD vk)
 {
     // Letters A-Z
-    if (vk >= 'a' && vk <= 'z')
+    if (vk >= _XORC_('a') && vk <= _XORC_('z'))
     {
         static char c[2] = { 0,0 };
         c[0] = static_cast<char>(vk);
@@ -211,7 +212,7 @@ const char* KeyToString(WORD vk)
     }
 
     // Letters A-Z
-    if (vk >= 'A' && vk <= 'Z')
+    if (vk >= _XORC_('A') && vk <= _XORC_('Z'))
     {
         static char c[2] = { 0,0 };
         c[0] = static_cast<char>(vk);
@@ -219,7 +220,7 @@ const char* KeyToString(WORD vk)
     }
 
     // Digits 0-9
-    if (vk >= '0' && vk <= '9')
+    if (vk >= _XORC_('0') && vk <= _XORC_('9'))
     {
         static char c[2] = { 0,0 };
         c[0] = static_cast<char>(vk);
@@ -229,37 +230,37 @@ const char* KeyToString(WORD vk)
     // Special VK keys
     switch (vk)
     {
-    case VK_LEFT:      return "Left";
-    case VK_RIGHT:     return "Right";
-    case VK_UP:        return "Up";
-    case VK_DOWN:      return "Down";
-    case VK_RETURN:    return "Enter";
-    case VK_SPACE:     return "Space";
-    case VK_TAB:       return "Tab";
-    case VK_ESCAPE:    return "Esc";
-    case VK_BACK:      return "Backspace";
-    case VK_SHIFT:     return "Shift";
-    case VK_CONTROL:   return "Ctrl";
-    case VK_MENU:      return "Alt";
-    case VK_CAPITAL:   return "CapsLock";
-    case VK_PRIOR:     return "PageUp";
-    case VK_NEXT:      return "PageDown";
-    case VK_END:       return "End";
-    case VK_HOME:      return "Home";
-    case VK_INSERT:    return "Insert";
-    case VK_DELETE:    return "Delete";
-    case VK_F1:        return "F1";
-    case VK_F2:        return "F2";
-    case VK_F3:        return "F3";
-    case VK_F4:        return "F4";
-    case VK_F5:        return "F5";
-    case VK_F6:        return "F6";
-    case VK_F7:        return "F7";
-    case VK_F8:        return "F8";
-    case VK_F9:        return "F9";
-    case VK_F10:       return "F10";
-    case VK_F11:       return "F11";
-    case VK_F12:       return "F12";
+    case VK_LEFT:      return _XOR_("Left");
+    case VK_RIGHT:     return _XOR_("Right");
+    case VK_UP:        return _XOR_("Up");
+    case VK_DOWN:      return _XOR_("Down");
+    case VK_RETURN:    return _XOR_("Enter");
+    case VK_SPACE:     return _XOR_("Space");
+    case VK_TAB:       return _XOR_("Tab");
+    case VK_ESCAPE:    return _XOR_("Esc");
+    case VK_BACK:      return _XOR_("Backspace");
+    case VK_SHIFT:     return _XOR_("Shift");
+    case VK_CONTROL:   return _XOR_("Ctrl");
+    case VK_MENU:      return _XOR_("Alt");
+    case VK_CAPITAL:   return _XOR_("CapsLock");
+    case VK_PRIOR:     return _XOR_("PageUp");
+    case VK_NEXT:      return _XOR_("PageDown");
+    case VK_END:       return _XOR_("End");
+    case VK_HOME:      return _XOR_("Home");
+    case VK_INSERT:    return _XOR_("Insert");
+    case VK_DELETE:    return _XOR_("Delete");
+    case VK_F1:        return _XOR_("F1");
+    case VK_F2:        return _XOR_("F2");
+    case VK_F3:        return _XOR_("F3");
+    case VK_F4:        return _XOR_("F4");
+    case VK_F5:        return _XOR_("F5");
+    case VK_F6:        return _XOR_("F6");
+    case VK_F7:        return _XOR_("F7");
+    case VK_F8:        return _XOR_("F8");
+    case VK_F9:        return _XOR_("F9");
+    case VK_F10:       return _XOR_("F10");
+    case VK_F11:       return _XOR_("F11");
+    case VK_F12:       return _XOR_("F12");
     default:          break;
     }
 
@@ -272,7 +273,7 @@ const char* KeyToString(WORD vk)
         return c;
     }
 
-    return "UNKNOWN";
+    return _XOR_("UNKNOWN");
 }
 
 ScanResult KeyScanConverter(const char* key)
@@ -295,26 +296,26 @@ ScanResult KeyScanConverter(const char* key)
         return VkToScanCode(static_cast<UINT>(k[0]));
 
     // ===== Named Keys =====
-    if (k == "left")       return VkToScanCode(VK_LEFT);
-    if (k == "right")      return VkToScanCode(VK_RIGHT);
-    if (k == "up")         return VkToScanCode(VK_UP);
-    if (k == "down")       return VkToScanCode(VK_DOWN);
-    if (k == "enter")      return VkToScanCode(VK_RETURN);
-    if (k == "space" || k == "spacebar")
+    if (k == _XOR_("left"))       return VkToScanCode(VK_LEFT);
+    if (k == _XOR_("right"))      return VkToScanCode(VK_RIGHT);
+    if (k == _XOR_("up") )        return VkToScanCode(VK_UP);
+    if (k == _XOR_("down"))       return VkToScanCode(VK_DOWN);
+    if (k == _XOR_("enter"))      return VkToScanCode(VK_RETURN);
+    if (k == _XOR_("space") || k == _XOR_("spacebar"))
         return VkToScanCode(VK_SPACE);
-    if (k == "tab")        return VkToScanCode(VK_TAB);
-    if (k == "escape" || k == "esc")
+    if (k == _XOR_("tab"))        return VkToScanCode(VK_TAB);
+    if (k == _XOR_("escape") || k == _XOR_("esc"))
         return VkToScanCode(VK_ESCAPE);
-    if (k == "shift")      return VkToScanCode(VK_SHIFT);
-    if (k == "ctrl" || k == "control")
+    if (k == _XOR_("shift"))      return VkToScanCode(VK_SHIFT);
+    if (k == _XOR_("ctrl") || k == _XOR_("control"))
         return VkToScanCode(VK_CONTROL);
-    if (k == "alt")        return VkToScanCode(VK_MENU);
-    if (k == "delete")     return VkToScanCode(VK_DELETE);
-    if (k == "insert")     return VkToScanCode(VK_INSERT);
-    if (k == "home")       return VkToScanCode(VK_HOME);
-    if (k == "end")        return VkToScanCode(VK_END);
-    if (k == "pageup")     return VkToScanCode(VK_PRIOR);
-    if (k == "pagedown")   return VkToScanCode(VK_NEXT);
+    if (k == _XOR_("alt"))        return VkToScanCode(VK_MENU);
+    if (k == _XOR_("delete"))     return VkToScanCode(VK_DELETE);
+    if (k == _XOR_("insert"))     return VkToScanCode(VK_INSERT);
+    if (k == _XOR_("home"))       return VkToScanCode(VK_HOME);
+    if (k == _XOR_("end"))        return VkToScanCode(VK_END);
+    if (k == _XOR_("pageup"))     return VkToScanCode(VK_PRIOR);
+    if (k == _XOR_("pagedown"))   return VkToScanCode(VK_NEXT);
 
     // ===== Function Keys F1–F12 =====
     if (k[0] == 'f' && k.length() <= 3)
@@ -330,7 +331,7 @@ ScanResult KeyScanConverter(const char* key)
 InterceptionContext interception_create_context(void)
 {
     InterceptionDeviceArray device_array = 0;
-    char device_name[] = "\\\\.\\interception00";
+    char* device_name = _XOR_("\\\\.\\interception00");
     DWORD bytes_returned;
     InterceptionDevice i;
 
@@ -341,7 +342,7 @@ InterceptionContext interception_create_context(void)
     {
         HANDLE zero_padded_handle[2] = { 0 };
 
-        sprintf(&device_name[sizeof(device_name) - 3], "%02d", i);
+        sprintf(&device_name[sizeof(device_name) - 3], _XOR_("%02d"), i);
 
         device_array[i].handle = CreateFileA(device_name, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
 
