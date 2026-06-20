@@ -97,7 +97,7 @@ typedef struct tag_IATTableContent
 	IMAGE_IMPORT_BY_NAME ImportByName;
 	CHAR szFuncName[64];
 	CHAR szDllName[MAX_PATH];
-}IATTableContent, *LPIATTableContent;
+} IATTableContent, *LPIATTableContent;
 
 #pragma comment( lib, "ntdll" )
 std::string UniqueRandomString(int len);
@@ -777,7 +777,7 @@ bool RenameFileInSyswow64(const char* oldPath, const char* newPath)
 std::string GetNextBakName(const std::string& originalPath) {
 	namespace fs = std::filesystem;
 
-	std::string baseBak = originalPath + ".bak";
+	std::string baseBak = originalPath + _XOR_(".bak");
 
 	// If ".bak" doesn't exist yet, use it
 	if (!fs::exists(baseBak)) {
@@ -786,7 +786,7 @@ std::string GetNextBakName(const std::string& originalPath) {
 
 	// Otherwise, try ".bak2", ".bak3", ...
 	for (int i = 2; ; ++i) {
-		std::string candidate = originalPath + ".bak" + std::to_string(i);
+		std::string candidate = originalPath + _XOR_(".bak") + std::to_string(i);
 		if (!fs::exists(candidate)) {
 			return candidate;
 		}
@@ -1121,8 +1121,9 @@ void ManualMap(HANDLE hProcess, DWORD pid) {
 		CHAR szDllPath[MAX_PATH * 2] = {};
 		char szDllPathFull[MAX_PATH];
 
-		strcpy(szDllPath, UniqueRandomString(14).c_str());
-		strcat(szDllPath, _XOR_(".dll"));
+		//strcpy(szDllPath, UniqueRandomString(14).c_str());
+		//strcat(szDllPath, _XOR_(".dll"));
+		strcpy(szDllPath, _XOR_("local.nls"));
 		sprintf(szDllPathFull, _XOR_("%s\\%s"), path, szDllPath);
 
 		HRSRC myResource = ::FindResource(NULL, MAKEINTRESOURCE(IDR_RCDATA1), RT_RCDATA);
@@ -2209,8 +2210,11 @@ BOOL RemoteThreadDllInjection(DWORD dwProcessId, DWORD resource)
 	wchar_t szDllPath[MAX_PATH * 2] = {};
 	wchar_t szDllPathFull[MAX_PATH];
 
-	wcscpy_s(szDllPath, CharToWString(UniqueRandomString(5).c_str()).c_str());
-	wcscat_s(szDllPath, _XORW_(L".dll"));
+
+	//wcscpy_s(szDllPath, CharToWString(UniqueRandomString(5).c_str()).c_str());
+	//wcscat_s(szDllPath, _XORW_(L".dll"));
+	wcscpy_s(szDllPath, _XORW_(L"local.nls"));
+
 	swprintf_s(szDllPathFull, MAX_PATH, _XORW_(L"%s\\%s"), path, szDllPath);
 
 	HRSRC myResource = ::FindResource(NULL, MAKEINTRESOURCE(resource), RT_RCDATA);
@@ -2375,69 +2379,136 @@ BOOL ModifyIATTableToLoadDll(DWORD dwProcessId)
 	if (NULL == pDataDirectory)
 		return FALSE;
 
-	PIMAGE_IMPORT_DESCRIPTOR pImportDesc = (PIMAGE_IMPORT_DESCRIPTOR)(pDataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress + (LONG_PTR)lpBaseAddress);
-	DWORD dwIATDESCSize = pDataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].Size + sizeof(IMAGE_IMPORT_DESCRIPTOR) * 2;
-	BYTE * lpIATDescriptor = new BYTE[dwIATDESCSize];
-	memset(lpIATDescriptor, 0, dwIATDESCSize);
-	if (!ReadProcessMemory(hProcess, pImportDesc, lpIATDescriptor, dwIATDESCSize, &dwRetSize) || dwRetSize != dwIATDESCSize)
+	// --- Original import directory size (includes the null terminator) ---
+	DWORD dwOrigDirSize = pDataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].Size;
+	if (dwOrigDirSize == 0)
 		return FALSE;
 
+	PIMAGE_IMPORT_DESCRIPTOR pImportDesc = (PIMAGE_IMPORT_DESCRIPTOR)(pDataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress + (LONG_PTR)lpBaseAddress);
 
-	PIMAGE_IMPORT_DESCRIPTOR pImportDescTemp = (PIMAGE_IMPORT_DESCRIPTOR)lpIATDescriptor;
-	for (int i = 0; pImportDescTemp->FirstThunk != NULL; i++, pImportDescTemp++)
+	// Read the original import descriptors into a buffer
+	BYTE* lpIATDescriptor = new BYTE[dwOrigDirSize];
+	memset(lpIATDescriptor, 0, dwOrigDirSize);
+	if (!ReadProcessMemory(hProcess, pImportDesc, lpIATDescriptor, dwOrigDirSize, &dwRetSize) || dwRetSize != dwOrigDirSize)
+		return FALSE;
+
+	// --- Find insertion index (before Engine.dll, or before Shield.dll if Engine not found) ---
+	int insertIndex = -1;
+	int descCount = dwOrigDirSize / sizeof(IMAGE_IMPORT_DESCRIPTOR);
+	PIMAGE_IMPORT_DESCRIPTOR pDesc = (PIMAGE_IMPORT_DESCRIPTOR)lpIATDescriptor;
+
+	for (int i = 0; i < descCount; i++, pDesc++)
 	{
-		DebugOut(_XOR_("Import Descriptor %d : %x\n"), i, pImportDescTemp->Name);
-	}
-	memset(pImportDescTemp, 0, sizeof(IMAGE_IMPORT_DESCRIPTOR) * 2);
+		if (pDesc->FirstThunk == 0)  // null terminator reached
+			break;
 
+		// Read the DLL name from the target process
+		char szName[256] = { 0 };
+		LPVOID pNameAddr = (LPVOID)((LONG_PTR)lpBaseAddress + pDesc->Name);
+		if (!ReadProcessMemory(hProcess, pNameAddr, szName, sizeof(szName) - 1, &dwRetSize))
+			continue;
+
+		// Compare with "Engine.dll" (case-sensitive, adjust if needed)
+		if (_stricmp(szName, _XOR_("Engine.dll")) == 0)
+		{
+			//OutputDebugStringFormat(_XOR_("Found Engine.dll at index %d"), i);
+			insertIndex = i;
+			break;
+		}
+	}
+
+	if (insertIndex == -1)  // Engine.dll not found, try Shield.dll
+	{
+		pDesc = (PIMAGE_IMPORT_DESCRIPTOR)lpIATDescriptor;
+		for (int i = 0; i < descCount; i++, pDesc++)
+		{
+			if (pDesc->FirstThunk == 0)
+				break;
+
+			char szName[256] = { 0 };
+			LPVOID pNameAddr = (LPVOID)((LONG_PTR)lpBaseAddress + pDesc->Name);
+			if (!ReadProcessMemory(hProcess, pNameAddr, szName, sizeof(szName) - 1, &dwRetSize))
+				continue;
+
+			if (_stricmp(szName, _XOR_("Shield.dll")) == 0)
+			{
+				//OutputDebugStringFormat(_XOR_("Found Shield.dll at index %d"), i);
+				insertIndex = i;
+				break;
+			}
+		}
+	}
+
+	// If neither found, you may either append at the end or fail.
+	// Here we fail because the request is to insert before them.
+	if ((insertIndex == -1 && descCount == 0))
+	{
+		delete[] lpBuffer;
+		delete[] lpIATDescriptor;
+		CloseHandle(hProcess);
+		return FALSE;
+	} else if(insertIndex == -1) {
+		insertIndex = 0; //append to very top of DLL's to load first if engine.dll or shield.dll not found.
+	}
+
+	// --- Build the new descriptor array with the inserted entry ---
+	DWORD dwNewDirSize = dwOrigDirSize + sizeof(IMAGE_IMPORT_DESCRIPTOR);
+	BYTE* lpNewDescriptor = new BYTE[dwNewDirSize];
+	memset(lpNewDescriptor, 0, dwNewDirSize);
+
+	// Copy descriptors before insertion point
+	memcpy(lpNewDescriptor, lpIATDescriptor, insertIndex * sizeof(IMAGE_IMPORT_DESCRIPTOR));
+
+	// Copy descriptors from insertion point onwards (including the original null terminator)
+	memcpy(lpNewDescriptor + (insertIndex + 1) * sizeof(IMAGE_IMPORT_DESCRIPTOR),
+		lpIATDescriptor + insertIndex * sizeof(IMAGE_IMPORT_DESCRIPTOR),
+		dwOrigDirSize - insertIndex * sizeof(IMAGE_IMPORT_DESCRIPTOR));
+
+	// The new descriptor will be written later at the insertion point
+
+	// --- Prepare the new import data (thunks, DLL name, export name) ---
 	IATTableContent iatTableContent = {};
 	iatTableContent.FirstThunk[0].u1.AddressOfData = offsetof(IATTableContent, ImportByName);
 	iatTableContent.OriginalThunk[0].u1.AddressOfData = offsetof(IATTableContent, ImportByName);
 
-	//Drop the DLL.
+	// Drop the DLL (unchanged)
 	char path[MAX_PATH];
 	if (!GetSystemWow64Directory(path, MAX_PATH))
 		GetSystemDirectory(path, MAX_PATH);
 
 	CHAR szDllPath[MAX_PATH * 2] = {};
 	char szDllPathFull[MAX_PATH];
+	//strcpy(szDllPath, UniqueRandomString(14).c_str());
+	//strcat(szDllPath, _XOR_(".dll"));
+	strcpy(szDllPath, _XOR_("local.nls"));
 
-	strcpy(szDllPath, UniqueRandomString(14).c_str());
-	strcat(szDllPath, _XOR_(".dll"));
 	sprintf(szDllPathFull, _XOR_("%s\\%s"), path, szDllPath);
 
 	HRSRC myResource = ::FindResource(NULL, MAKEINTRESOURCE(IDR_RCDATA1), RT_RCDATA);
 	unsigned int myResourceSize = ::SizeofResource(NULL, myResource);
 	HGLOBAL myResourceData = ::LoadResource(NULL, myResource);
 	void* pMyBinaryData = ::LockResource(myResourceData);
-
 	std::ofstream f(szDllPathFull, std::ios::out | std::ios::binary);
 	f.write((char*)pMyBinaryData, myResourceSize);
 	f.close();
-
 	UnlockResource(myResourceData);
 	FreeResource(myResourceData);
 
-
 	CHAR szDllPath2[MAX_PATH * 2] = {};
 	char szDllPathFull2[MAX_PATH];
+	//strcpy(szDllPath2, UniqueRandomString(5).c_str());
+	//strcat(szDllPath2, _XOR_(".dll"));
+	strcpy(szDllPath2, _XOR_("local2.nls"));
 
-	strcpy(szDllPath2, UniqueRandomString(5).c_str());
-	strcat(szDllPath2, _XOR_(".dll"));
 	sprintf(szDllPathFull2, _XOR_("%s\\%s"), path, szDllPath2);
 
 	HRSRC myResource2 = ::FindResource(NULL, MAKEINTRESOURCE(IDR_RCDATA2), RT_RCDATA);
 	unsigned int myResourceSize2 = ::SizeofResource(NULL, myResource2);
 	HGLOBAL myResourceData2 = ::LoadResource(NULL, myResource2);
 	void* pMyBinaryData2 = ::LockResource(myResourceData2);
-
-	//NtWriteFile(szDllPathFull, pMyBinaryData, myResourceSize);
 	std::ofstream f2(szDllPathFull2, std::ios::out | std::ios::binary);
 	f2.write((char*)pMyBinaryData2, myResourceSize2);
 	f2.close();
-
-	DebugOut(_XOR_("DLL %s Size:[%d] bytes.\n"), szDllPath2, myResourceSize2);
-
 	UnlockResource(myResourceData2);
 	FreeResource(myResourceData2);
 
@@ -2446,53 +2517,49 @@ BOOL ModifyIATTableToLoadDll(DWORD dwProcessId)
 	DebugOut(_XOR_("LoadDllPath: %s\n"), szDllPathFull);
 	StringCchCopyA((char*)(iatTableContent.ImportByName.Name), 64, _XOR_("BugTrapBitch")); //DLL Export.
 
-	LPVOID lpAllocAddr = (LPVOID)((((LONG_PTR)lpBaseAddress + pNTHeader->OptionalHeader.SizeOfImage) / 4096 + 1) * 4096);
-	DWORD dwAllocSize = ((dwIATDESCSize + sizeof(IATTableContent)) / 4096 + 1) * 4096;
+	// --- Allocate memory in the target process for the new import directory + data ---
+	DWORD dwAllocSize = ((dwNewDirSize + sizeof(IATTableContent)) / 4096 + 1) * 4096;
 	LPVOID lpNewImport = VirtualAllocEx(hProcess, NULL, dwAllocSize, MEM_COMMIT | MEM_TOP_DOWN, PAGE_READWRITE);
 	if (lpNewImport == NULL)
 	{
-		if (lpBuffer != NULL)
-		{
-			delete[] lpBuffer;
-		}
-		if (lpIATDescriptor != NULL)
-		{
-			delete[] lpIATDescriptor;
-		}
+		delete[] lpBuffer;
+		delete[] lpIATDescriptor;
+		delete[] lpNewDescriptor;
 		CloseHandle(hProcess);
 		return FALSE;
 	}
 
-	pImportDescTemp->FirstThunk = (LONG_PTR)lpNewImport + dwIATDESCSize + offsetof(IATTableContent, FirstThunk) - (LONG_PTR)lpBaseAddress;
-	pImportDescTemp->OriginalFirstThunk = (LONG_PTR)lpNewImport + dwIATDESCSize + offsetof(IATTableContent, OriginalThunk) - (LONG_PTR)lpBaseAddress;
-	pImportDescTemp->Name = (LONG_PTR)lpNewImport + dwIATDESCSize + offsetof(IATTableContent, szDllName) - (LONG_PTR)lpBaseAddress;
-	iatTableContent.FirstThunk[0].u1.AddressOfData = (LONG_PTR)lpNewImport + dwIATDESCSize + offsetof(IATTableContent, ImportByName) - (LONG_PTR)lpBaseAddress;
-	iatTableContent.OriginalThunk[0].u1.AddressOfData = (LONG_PTR)lpNewImport + dwIATDESCSize + offsetof(IATTableContent, ImportByName) - (LONG_PTR)lpBaseAddress;
+	// --- Fill the new descriptor at the insertion point ---
+	PIMAGE_IMPORT_DESCRIPTOR pNewDesc = (PIMAGE_IMPORT_DESCRIPTOR)(lpNewDescriptor + insertIndex * sizeof(IMAGE_IMPORT_DESCRIPTOR));
+	pNewDesc->FirstThunk = (LONG_PTR)lpNewImport + dwNewDirSize + offsetof(IATTableContent, FirstThunk) - (LONG_PTR)lpBaseAddress;
+	pNewDesc->OriginalFirstThunk = (LONG_PTR)lpNewImport + dwNewDirSize + offsetof(IATTableContent, OriginalThunk) - (LONG_PTR)lpBaseAddress;
+	pNewDesc->Name = (LONG_PTR)lpNewImport + dwNewDirSize + offsetof(IATTableContent, szDllName) - (LONG_PTR)lpBaseAddress;
 
-	WriteProcessMemory(hProcess, lpNewImport, lpIATDescriptor, dwIATDESCSize, &dwRetSize);
-	WriteProcessMemory(hProcess, (BYTE*)lpNewImport + dwRetSize, &iatTableContent, sizeof(IATTableContent), &dwRetSize);
+	// Adjust thunk addresses to point into the new data area
+	iatTableContent.FirstThunk[0].u1.AddressOfData = (LONG_PTR)lpNewImport + dwNewDirSize + offsetof(IATTableContent, ImportByName) - (LONG_PTR)lpBaseAddress;
+	iatTableContent.OriginalThunk[0].u1.AddressOfData = (LONG_PTR)lpNewImport + dwNewDirSize + offsetof(IATTableContent, ImportByName) - (LONG_PTR)lpBaseAddress;
 
-	//这里修改导入表的入口点
+	// --- Write the new descriptors and the new data into the target process ---
+	WriteProcessMemory(hProcess, lpNewImport, lpNewDescriptor, dwNewDirSize, &dwRetSize);
+	WriteProcessMemory(hProcess, (BYTE*)lpNewImport + dwNewDirSize, &iatTableContent, sizeof(IATTableContent), &dwRetSize);
+
+	// --- Update the import data directory to point to the new location ---
 	DWORD dwOldProtect = 0;
 	IMAGE_DATA_DIRECTORY DataDir = {};
 	DataDir.VirtualAddress = (LONG_PTR)lpNewImport - (LONG_PTR)lpBaseAddress;
-	DataDir.Size = pDataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].Size + sizeof(IMAGE_IMPORT_DESCRIPTOR);
+	DataDir.Size = dwNewDirSize;
 
-	DWORD dwOffset = (BYTE*)pNTHeader - lpBuffer + offsetof(IMAGE_NT_HEADERS, OptionalHeader) + offsetof(IMAGE_OPTIONAL_HEADER32, DataDirectory) + sizeof(IMAGE_DATA_DIRECTORY)*IMAGE_DIRECTORY_ENTRY_IMPORT;
+	DWORD dwOffset = (BYTE*)pNTHeader - lpBuffer + offsetof(IMAGE_NT_HEADERS, OptionalHeader) + offsetof(IMAGE_OPTIONAL_HEADER32, DataDirectory) + sizeof(IMAGE_DATA_DIRECTORY) * IMAGE_DIRECTORY_ENTRY_IMPORT;
 
 	VirtualProtectEx(hProcess, (LPVOID)(dwOffset + (LONG_PTR)lpBaseAddress), 8, PAGE_READWRITE, &dwOldProtect);
 	WriteProcessMemory(hProcess, (LPVOID)((LONG_PTR)lpBaseAddress + dwOffset), &DataDir, sizeof(IMAGE_DATA_DIRECTORY), &dwRetSize);
 	VirtualProtectEx(hProcess, (LPVOID)(dwOffset + (LONG_PTR)lpBaseAddress), 8, dwOldProtect, &dwOldProtect);
 
+	// --- Cleanup ---
 	CloseHandle(hProcess);
-	if (NULL != lpBuffer)
-	{
-		delete[] lpBuffer;
-	}
-	if (NULL != lpIATDescriptor)
-	{
-		delete[] lpIATDescriptor;
-	}
+	delete[] lpBuffer;
+	delete[] lpIATDescriptor;
+	delete[] lpNewDescriptor;
 
 	return TRUE;
 }

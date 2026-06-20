@@ -240,44 +240,39 @@ public:
 
 // ==================== _XOR_ / _XORW_ ====================
 
-#define _XOR_(str) ([]() { \
-    constexpr size_t _len = sizeof(str) / sizeof(char); \
-    if constexpr (_len == 1) { \
-        return const_cast<char*>(str); \
-    } else { \
-        typedef typename std::remove_reference<decltype((str)[0])>::type _char1; \
-        typedef typename std::remove_cv<_char1>::type CharT; \
-        static constexpr EncryptedStringT<CharT, sizeof(str) / sizeof((str)[0])> encrypted{str}; \
-        static DecryptedBuffer<CharT, sizeof(str) / sizeof((str)[0])> buffer{encrypted}; \
-        return buffer.get(); \
-    } \
+#define _XOR_(str) ([]() -> char* { \
+    constexpr size_t N = sizeof(str) / sizeof((str)[0]); \
+    using CharT = std::remove_cv_t<std::remove_reference_t<decltype((str)[0])>>; \
+    static constexpr EncryptedStringT<CharT, N> encrypted{ str }; \
+    \
+    thread_local static CharT buffer[N]; \
+    encrypted.decrypt(buffer); \
+    return buffer; \
 }())
 
-#define _XORW_(str) ([]() { \
-    constexpr size_t _len = sizeof(str) / sizeof((str)[0]); \
-    if constexpr (_len == 1) { \
-        return const_cast<wchar_t*>(str); \
-    } else { \
-        typedef typename std::remove_reference<decltype((str)[0])>::type _char1; \
-        typedef typename std::remove_cv<_char1>::type T; \
-        static constexpr EncryptedStringT<T, _len> encrypted{ str }; \
-        static DecryptedBuffer<T, _len> buffer{ encrypted }; \
-        return buffer.get(); \
-    } \
+
+#define _XORW_(str) ([]() -> wchar_t* { \
+    constexpr size_t N = sizeof(str) / sizeof((str)[0]); \
+    using CharT = std::remove_cv_t<std::remove_reference_t<decltype((str)[0])>>; \
+    static constexpr EncryptedStringT<CharT, N> encrypted{ str }; \
+    \
+    thread_local static CharT buffer[N]; \
+    encrypted.decrypt(buffer); \
+    return buffer; \
 }())
 
 #define _XORC_(ch) ([]() -> char { \
     static constexpr EncryptedChar<char> encrypted(ch); \
-    static char decrypted; \
-    static bool init = (encrypted.decrypt(&decrypted), true); \
-    return decrypted; \
+    char out; \
+    encrypted.decrypt(&out); \
+    return out; \
 }())
 
-#define _XORCW_(ch) ([]() -> wchar_t { \
+#define _XORWC_(ch) ([]() -> wchar_t { \
     static constexpr EncryptedChar<wchar_t> encrypted(ch); \
-    static wchar_t decrypted; \
-    static bool init = (encrypted.decrypt(&decrypted), true); \
-    return decrypted; \
+    wchar_t out; \
+    encrypted.decrypt(&out); \
+    return out; \
 }())
 
 #endif
