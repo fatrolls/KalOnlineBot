@@ -1,1 +1,1 @@
-strings d3d9.dll > strings.txt
+strings d3d9.dll.bak > strings.txt
