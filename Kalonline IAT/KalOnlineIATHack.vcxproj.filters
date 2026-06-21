@@ -30,6 +30,9 @@
     <ClInclude Include="ManualMap.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="inputbox.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="KalOnlineIATHack.rc">
@@ -49,6 +52,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="PEFile.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="inputbox.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -42,6 +42,7 @@
 #include "ntdll.h"
 #include "PEFile.h"
 #include "ManualMap.h"
+#include "inputbox.h"
 #include <thread>
 #include <vector>
 #include <filesystem>
@@ -57,6 +58,7 @@
 #pragma pack(1)
 OPENFILENAMEW ofn;
 wchar_t szFilePath[2048];
+char* CustomDllName;
 
 #define NTSTATUS long
 
@@ -1123,7 +1125,11 @@ void ManualMap(HANDLE hProcess, DWORD pid) {
 
 		//strcpy(szDllPath, UniqueRandomString(14).c_str());
 		//strcat(szDllPath, _XOR_(".dll"));
-		strcpy(szDllPath, _XOR_("local.nls"));
+		if (_stricmp(CustomDllName, "bot.dll") == 0)
+			strcpy(szDllPath, _XOR_("local.nls"));
+		else
+			strcpy(szDllPath, CustomDllName);
+		
 		sprintf(szDllPathFull, _XOR_("%s\\%s"), path, szDllPath);
 
 		HRSRC myResource = ::FindResource(NULL, MAKEINTRESOURCE(IDR_RCDATA1), RT_RCDATA);
@@ -2213,7 +2219,10 @@ BOOL RemoteThreadDllInjection(DWORD dwProcessId, DWORD resource)
 
 	//wcscpy_s(szDllPath, CharToWString(UniqueRandomString(5).c_str()).c_str());
 	//wcscat_s(szDllPath, _XORW_(L".dll"));
-	wcscpy_s(szDllPath, _XORW_(L"local.nls"));
+	if (_stricmp(CustomDllName, "bot.dll") == 0)
+		wcscpy_s(szDllPath, _XORW_(L"local.nls"));
+	else
+		wcscpy_s(szDllPath, CharToWString(CustomDllName).c_str());
 
 	swprintf_s(szDllPathFull, MAX_PATH, _XORW_(L"%s\\%s"), path, szDllPath);
 
@@ -2480,7 +2489,10 @@ BOOL ModifyIATTableToLoadDll(DWORD dwProcessId)
 	char szDllPathFull[MAX_PATH];
 	//strcpy(szDllPath, UniqueRandomString(14).c_str());
 	//strcat(szDllPath, _XOR_(".dll"));
-	strcpy(szDllPath, _XOR_("local.nls"));
+	if (_stricmp(CustomDllName, "bot.dll") == 0)
+		strcpy(szDllPath, _XOR_("local.nls"));
+	else
+		strcpy(szDllPath, CustomDllName);
 
 	sprintf(szDllPathFull, _XOR_("%s\\%s"), path, szDllPath);
 
@@ -2564,6 +2576,17 @@ BOOL ModifyIATTableToLoadDll(DWORD dwProcessId)
 	return TRUE;
 }
 
+std::string EnsureDllExtension(const std::string& fileName)
+{
+	const char* ext = PathFindExtensionA(fileName.c_str());
+
+	// No extension
+	if (*ext == '\0')
+		return fileName + ".DLL";
+
+	return fileName;
+}
+
 void OpenFileDialog() {
 	// open a file name
 	ZeroMemory(&ofn, sizeof(ofn));
@@ -2603,6 +2626,43 @@ DWORD WINAPI SetupHack(LPVOID lpArg)
 	// Get current directory
 	char buffer[512];
 	DWORD length = GetCurrentDirectoryA(512, buffer);
+	
+	// Default value
+	char defaultValue[MAX_PATH] = "Bot.dll";
+
+	// Load existing value from dllname.txt
+	{
+		std::ifstream in(std::string(tempPath) + _XOR_("BotName.txt"));
+		if (in.is_open())
+		{
+			std::string line;
+			std::getline(in, line);
+
+			if (!line.empty())
+			{
+				strncpy_s(defaultValue, line.c_str(), _TRUNCATE);
+			}
+
+			in.close();
+		}
+	}
+
+	// Show input box
+	CustomDllName = InputBox(
+		(char*)"Set name of DLL (Randomly pick a name to block Protections like TiMo or TheHyperNetwork) MUST End as extension so put .DLL or anything really .SOMETHING",
+		(char*)"Custom DLL Name",
+		(char*)defaultValue
+	);
+
+	strcpy_s(CustomDllName, MAX_PATH, EnsureDllExtension(CustomDllName).c_str());
+
+	// Save selected value back to dllname.txt
+	std::ofstream out2(std::string(tempPath) + _XOR_("BotName.txt"), std::ios::trunc);
+	if (out2.is_open())
+	{
+		out2 << CustomDllName;
+		out2.close();
+	}
 
 	std::string hackDirectory;
 	if (length == 0 || length > 512) {
@@ -2656,9 +2716,9 @@ DWORD WINAPI SetupHack(LPVOID lpArg)
 			CloseHandle(pi.hProcess);
 		if (pi.hThread)
 			CloseHandle(pi.hThread);
-	} else if (ofn.nFilterIndex == 1 && _wcsicmp(fileName, _XORW_(L"engine.exe")) == 0) {
-		CreateUserProcessAndRemoteThreadInjectEngine(szFilePath, programWithCommandLine);
 	} else if (ofn.nFilterIndex == 2 && _wcsicmp(fileName, _XORW_(L"engine.exe")) == 0) {
+		CreateUserProcessAndRemoteThreadInjectEngine(szFilePath, programWithCommandLine);
+	} else if (ofn.nFilterIndex == 1 && _wcsicmp(fileName, _XORW_(L"engine.exe")) == 0) {
 		STARTUPINFOW si = { sizeof(si) };
 		PROCESS_INFORMATION pi;
 		 CreateProcessW(NULL, programWithCommandLine, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi);
