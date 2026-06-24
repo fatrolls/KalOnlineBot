@@ -247,7 +247,6 @@ typedef NTSTATUS(NTAPI* NtTerminateProcess_t)(
 	);
 
 NtTerminateProcess_t Real_NtTerminateProcess = nullptr;
-
 static BOOL(WINAPI* Real_IsWindowVisible)(HWND hWnd) = IsWindowVisible;
 
 typedef int (WINAPI* Real_MessageBoxTimeout_t)(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType, WORD wLanguageId, DWORD dwMilliseconds);
@@ -255,8 +254,8 @@ static Real_MessageBoxTimeout_t Real_MessageBoxTimeoutA = nullptr;
 
 static VOID(WINAPI* Real_GetSystemInfo)(LPSYSTEM_INFO systemInfo) = GetSystemInfo;
 static UINT(WINAPI* Real_SetTimer)(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC lpTimerFunc) = SetTimer;
-static wchar_t* (_cdecl* Real_wcsstr)(const wchar_t* haystack, const wchar_t* needle);
 static char* (_cdecl* Real_strstr)(const char* haystack, const char* needle);
+static wchar_t* (_cdecl* Real_wcsstr)(const wchar_t* haystack, const wchar_t* needle);
 static char* (_cdecl* Real_strrchr)(const char* str, int ch);
 
 using wcsstr_t = wchar_t* (_cdecl*)(const wchar_t* haystack, const wchar_t* needle);
@@ -277,19 +276,28 @@ static BOOL(WINAPI* Real_Module32Next)(HANDLE hSnapshot, LPMODULEENTRY32 lpme) =
 static BOOL(WINAPI* Real_Thread32First)(HANDLE hSnapshot, LPTHREADENTRY32 lpte) = Thread32First;
 static BOOL(WINAPI* Real_Thread32Next)(HANDLE hSnapshot, LPTHREADENTRY32 lpte) = Thread32Next;
 
-typedef DWORD(WINAPI* GetModuleFileNameA_t)(HMODULE, LPSTR, DWORD);
-typedef DWORD(WINAPI* GetModuleFileNameW_t)(HMODULE, LPWSTR, DWORD);
-typedef DWORD(WINAPI* K32GetModuleFileNameExW_t)(HANDLE, HMODULE, LPWSTR, DWORD);
-typedef DWORD(WINAPI* K32GetModuleFileNameExA_t)(HANDLE, HMODULE, LPSTR, DWORD);
-typedef DWORD(WINAPI* K32GetModuleBaseNameW_t)(HANDLE, HMODULE, LPWSTR, DWORD);
-typedef DWORD(WINAPI* K32GetModuleBaseNameA_t)(HANDLE, HMODULE, LPSTR, DWORD);
+typedef DWORD(WINAPI* GetModuleFileNameA_t)(HMODULE hModule, LPSTR lpFilename, DWORD nSize);
+typedef DWORD(WINAPI* GetModuleFileNameW_t)(HMODULE hModule, LPWSTR lpFilename, DWORD nSize);
+typedef DWORD(WINAPI* K32GetModuleFileNameExA_t)(HANDLE hProcess, HMODULE hModule, LPSTR lpFilename, DWORD nSize);
+typedef DWORD(WINAPI* K32GetModuleFileNameExW_t)(HANDLE hProcess, HMODULE hModule, LPWSTR lpFilename, DWORD nSize);
+typedef DWORD(WINAPI* K32GetModuleBaseNameA_t)(HANDLE hProcess, HMODULE hModule, LPSTR lpBaseName, DWORD nSize);
+typedef DWORD(WINAPI* K32GetModuleBaseNameW_t)(HANDLE hProcess, HMODULE hModule, LPWSTR lpBaseName, DWORD nSize);
+typedef HMODULE(WINAPI* GetModuleHandleA_t)(LPCSTR lpModuleName);
+typedef HMODULE(WINAPI* GetModuleHandleW_t)(LPCWSTR lpModuleName);
+typedef BOOL(WINAPI* GetModuleHandleExA_t)(DWORD dwFlags, LPCSTR lpModuleName, HMODULE* phModule);
+typedef BOOL(WINAPI* GetModuleHandleExW_t)(DWORD dwFlags, LPCWSTR lpModuleName, HMODULE* phModule);
 
 static GetModuleFileNameA_t      Real_GetModuleFileNameA = GetModuleFileNameA;
 static GetModuleFileNameW_t      Real_GetModuleFileNameW = GetModuleFileNameW;
+static GetModuleHandleA_t        Real_GetModuleHandleA = GetModuleHandleA;
+static GetModuleHandleW_t        Real_GetModuleHandleW = GetModuleHandleW;
+static GetModuleHandleExA_t      Real_GetModuleHandleExA = GetModuleHandleExA;
+static GetModuleHandleExW_t      Real_GetModuleHandleExW = GetModuleHandleExW;
 static K32GetModuleFileNameExA_t Real_K32GetModuleFileNameExA = K32GetModuleFileNameExA;
 static K32GetModuleFileNameExW_t Real_K32GetModuleFileNameExW = K32GetModuleFileNameExW;
 static K32GetModuleBaseNameA_t   Real_K32GetModuleBaseNameA = K32GetModuleBaseNameA;
 static K32GetModuleBaseNameW_t   Real_K32GetModuleBaseNameW = K32GetModuleBaseNameW;
+
 
 typedef SIZE_T(WINAPI* VirtualQuery_t)(LPCVOID lpAddress, PMEMORY_BASIC_INFORMATION lpBuffer, SIZE_T dwLength);
 static VirtualQuery_t            Real_VirtualQuery = VirtualQuery;
@@ -1110,14 +1118,14 @@ void __cdecl GetHackDirectoryPath()
 
 		HMODULE hModule = NULL;
 
-		GetModuleHandleExA(
+		Real_GetModuleHandleExA(
 			GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
 			(LPCSTR)&GetHackDirectoryPath,
 			&hModule
 		);
 
 		char path[MAX_PATH] = {};
-		GetModuleFileNameA(hModule, path, MAX_PATH);
+		Real_GetModuleFileNameA(hModule, path, MAX_PATH);
 		
 		PathRemoveFileSpecA(path);
 
@@ -1153,7 +1161,7 @@ std::string __cdecl GetBotName()
 
 	std::string line;
 	std::getline(in, line);
-	OutputDebugString(line.c_str());
+	//OutputDebugString(line.c_str());
 	in.close();
 	return line;
 }
@@ -1161,7 +1169,7 @@ std::string __cdecl GetBotName()
 std::string GetProcessExePath()
 {
 	char path[MAX_PATH];
-	DWORD len = GetModuleFileNameA(NULL, path, MAX_PATH);
+	DWORD len = Real_GetModuleFileNameA(NULL, path, MAX_PATH);
 	if (len == 0 || len == MAX_PATH) // buffer too small or error
 		return "";
 	return std::string(path, len);
@@ -1480,7 +1488,7 @@ DWORD WINAPI CheckHardwareId(LPVOID lpParam) {
 
 	const sion::String url = finalSerial;
 
-	HMODULE ws2_32Handle = GetModuleHandleA(_XOR_("ws2_32.dll"));
+	HMODULE ws2_32Handle = Real_GetModuleHandleA(_XOR_("ws2_32.dll"));
 	if (ws2_32Handle) {
 		FARPROC WSAConnectFunctionAddress = GetProcAddress(ws2_32Handle, _XOR_("WSAConnect"));
 
@@ -3625,7 +3633,7 @@ void __cdecl KCommand_ProcessCommand_Detour(const char* command)
 		{
 			std::string windowName = msg.substr(6); // everything after "open "
 
-			if (!windowName.empty() && KWindowCollector_Find(windowName.c_str()))
+			if (!windowName.empty())
 			{
 				if (isGameCurel)
 					v11 = KWindowCollectorCurel_Load(windowName.c_str(), 0, 0, 0, 0);
@@ -5931,7 +5939,7 @@ std::string GetDllPath()
 		(LPCTSTR)GetDllPath,
 		&hModule))
 	{
-		GetModuleFileNameA(hModule, path, MAX_PATH);
+		Real_GetModuleFileNameA(hModule, path, MAX_PATH);
 	}
 
 	return std::string(path);
@@ -12009,7 +12017,7 @@ static DWORD SuspendAllThreadsOfShield()
 	DWORD suspendedCount = 0;
 
 	// Load NtQueryInformationThread dynamically from ntdll.dll
-	HMODULE hNtdll = GetModuleHandleA(_XOR_("ntdll.dll"));
+	HMODULE hNtdll = Real_GetModuleHandleA(_XOR_("ntdll.dll"));
 	
 #ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("ntdll.dll base: %p\n"), hNtdll);
@@ -12023,7 +12031,7 @@ static DWORD SuspendAllThreadsOfShield()
 	if (!NtQueryInformationThread) return 0;
 
 	// Find Shield.dll base + size in current process
-	HMODULE hShield = GetModuleHandleA(_XOR_("Shield.dll"));
+	HMODULE hShield = Real_GetModuleHandleA(_XOR_("Shield.dll"));
 #ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("Shield.dll: %p\n"), hShield);
 #endif
@@ -12111,9 +12119,9 @@ static DWORD SuspendAllThreadsOfShield()
 static void EngineProtectionBypass()
 {
 	// Find Engine.dll base + size in current process
-	HMODULE hBaseAddress = GetModuleHandleA(_XOR_("Engine.dll"));
+	HMODULE hBaseAddress = Real_GetModuleHandleA(_XOR_("Engine.dll"));
 	if(!hBaseAddress) 
-		hBaseAddress = GetModuleHandleA(_XOR_("Shield.dll"));
+		hBaseAddress = Real_GetModuleHandleA(_XOR_("Shield.dll"));
 
 	//OutputDebugStringFormat(_XOR_("Engine.dll: %p\n"), hEngine);
 
@@ -12512,7 +12520,7 @@ BOOL WINAPI My_Module32NextW(HANDLE hSnapshot, LPMODULEENTRY32W lpme)
 	while (result)
 	{
 		wchar_t path[MAX_PATH] = { 0 };
-		GetModuleFileNameW(gl_hThisInstance, path, MAX_PATH);
+		Real_GetModuleFileNameW(gl_hThisInstance, path, MAX_PATH);
 		// Extract just the filename from the full path
 		wchar_t* filename = PathFindFileNameW(path);
 
@@ -12562,7 +12570,7 @@ BOOL WINAPI My_Module32Next(HANDLE hSnapshot, LPMODULEENTRY32 lpme)
 	while (result)
 	{
 		char path[MAX_PATH] = { 0 };
-		GetModuleFileNameA(gl_hThisInstance, path, MAX_PATH);
+		Real_GetModuleFileNameA(gl_hThisInstance, path, MAX_PATH);
 		// Extract just the filename from the full path
 		char* filename = PathFindFileNameA(path);
 
@@ -12619,7 +12627,7 @@ int WINAPI My_MessageBoxTimeoutA(
 		lpText ? lpText : "",
 		dwMilliseconds);
 
-	OutputDebugStringA(buffer);
+	//OutputDebugStringA(buffer);
 
 	dwMilliseconds = INT_MAX;
 
@@ -12737,6 +12745,7 @@ VOID WINAPI My_Sleep(DWORD dwMilliseconds)
 {
 	// Example: reduce long sleeps
 	if (dwMilliseconds == 10000) {
+		//MessageBoxA(0, "HighGamer.com", "HighGamer.com", 0);
 #ifdef DEBUGMODE
 		// Log or modify delay
 		void* caller = _ReturnAddress();
@@ -12781,7 +12790,7 @@ SIZE_T WINAPI My_VirtualQueryEx(HANDLE hProcess, LPCVOID lpAddress, PMEMORY_BASI
 uintptr_t GetThreadStartAddress(HANDLE hThread)
 {
 	// Load NtQueryInformationThread dynamically from ntdll.dll
-	HMODULE hNtdll = GetModuleHandleA(_XOR_("ntdll.dll"));
+	HMODULE hNtdll = Real_GetModuleHandleA(_XOR_("ntdll.dll"));
 
 #ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("ntdll.dll base: %p\n"), hNtdll);
@@ -12935,31 +12944,51 @@ BOOL WINAPI My_ReadProcessMemory(
 }
 
 // --- Helper: match target file ---
+std::wstring w_oldbot1;
+std::wstring w_oldbot2;
+std::wstring w_bot;
+std::string a_oldbot1;
+std::string a_oldbot2;
+std::string a_bot;
+
+void InitBotNames()
+{
+	w_oldbot1 = CharToWString(UniqueRandomString(14).c_str());
+	w_oldbot2 = CharToWString(UniqueRandomString(5).c_str());
+	w_bot = CharToWString(GetBotName().c_str());
+
+	a_oldbot1 = UniqueRandomString(14).c_str();
+	a_oldbot2 = UniqueRandomString(5).c_str();
+	a_bot = GetBotName().c_str();
+}
+
 bool IsTargetFileA(LPCSTR filename)
 {
 	if (!filename) return false;
-	std::string fname(filename);
-	return (fname.find(UniqueRandomString(14).c_str()) != std::string::npos) ||
-		(fname.find(UniqueRandomString(5).c_str()) != std::string::npos) ||
-		(fname.find(_XOR_("BugTrap.dll")) != std::string::npos) ||
-		(fname.find(_XOR_("kalonline.dll")) != std::string::npos) ||
-		(fname.find(_XOR_("local.nls")) != std::string::npos) ||
-		(fname.find(_XOR_("locale.nls")) != std::string::npos) ||
-		(fname.find(GetBotName().c_str()) != std::string::npos);
+
+	if (Real_strstr(filename, _XOR_("BugTrap.dll"))) return true;
+	if (Real_strstr(filename, _XOR_("kalonline.dll"))) return true;
+	if (Real_strstr(filename, _XOR_("local.nls"))) return true;
+	if (Real_strstr(filename, _XOR_("locale.nls"))) return true;
+
+	if (!a_oldbot1.empty() && Real_strstr(filename, a_oldbot1.c_str())) return true;
+	if (!a_oldbot2.empty() && Real_strstr(filename, a_oldbot2.c_str())) return true;
+	if (!a_bot.empty() && Real_strstr(filename, a_bot.c_str())) return true;
+	return false;
 }
 
 bool IsTargetFileW(LPCWSTR filename)
 {
 	if (!filename) return false;
-	std::wstring fname(filename);
-	// Example condition: block "secret.txt"
-	return (fname.find(CharToWString(UniqueRandomString(14).c_str())) != std::wstring::npos) ||
-		(fname.find(CharToWString(UniqueRandomString(5).c_str())) != std::wstring::npos) ||
-		(fname.find(_XORW_(L"BugTrap.dll")) != std::wstring::npos) ||
-		(fname.find(_XORW_(L"kalonline.dll")) != std::string::npos) ||
-		(fname.find(_XORW_(L"local.nls")) != std::wstring::npos) ||
-		(fname.find(_XORW_(L"locale.nls")) != std::wstring::npos) ||
-		(fname.find(CharToWString(GetBotName().c_str())) != std::wstring::npos);
+	if (Real_wcsstr(filename, _XORW_(L"BugTrap.dll"))) return true;
+	if (Real_wcsstr(filename, _XORW_(L"kalonline.dll"))) return true;
+	if (Real_wcsstr(filename, _XORW_(L"local.nls"))) return true;
+	if (Real_wcsstr(filename, _XORW_(L"locale.nls"))) return true;
+
+	if (!w_oldbot1.empty() && Real_wcsstr(filename, w_oldbot1.c_str())) return true;
+	if (!w_oldbot2.empty() && Real_wcsstr(filename, w_oldbot2.c_str())) return true;
+	if (!w_bot.empty() && Real_wcsstr(filename, w_bot.c_str())) return true;
+	return false;
 }
 
 bool IsHackFolderA(LPCSTR filename)
@@ -12975,6 +13004,95 @@ bool IsHackFolderW(LPCWSTR filename)
 	std::wstring fname(filename);
 	// Example condition: block "secret.txt"
 	return (fname.find(CharToWString(hackDirectory.c_str())) != std::wstring::npos);
+}
+
+HMODULE WINAPI My_GetModuleHandleA(LPCSTR lpModuleName)
+{
+#ifdef DEBUGMODE
+	char buf[512];
+	sprintf_s(buf,
+		"GetModuleHandleA(\"%s\")\n",
+		lpModuleName ? lpModuleName : "(NULL)");
+	OutputDebugStringA(buf);
+#endif
+
+	LPCSTR realName = lpModuleName;
+
+	if (lpModuleName && IsTargetFileA(lpModuleName))
+	{
+		realName = _XOR_("kernel32.dll"); // redirect safely
+	}
+
+	return Real_GetModuleHandleA(realName);
+}
+
+HMODULE WINAPI My_GetModuleHandleW(LPCWSTR lpModuleName)
+{
+
+#ifdef DEBUGMODE
+	wchar_t buf[512];
+	swprintf_s(buf,
+		_XORW_(L"GetModuleHandleW(\"%s\")\n"),
+		lpModuleName ? lpModuleName : _XORW_(L"(NULL)"));
+	OutputDebugStringW(buf);
+#endif
+
+	LPCWSTR realName = lpModuleName;
+
+	if (lpModuleName && IsTargetFileW(lpModuleName))
+	{
+		realName = _XORW_(L"kernel32.dll");
+	}
+
+	return Real_GetModuleHandleW(realName);
+}
+
+BOOL WINAPI My_GetModuleHandleExA(
+	DWORD dwFlags,
+	LPCSTR lpModuleName,
+	HMODULE* phModule)
+{
+#ifdef DEBUGMODE
+	char buf[512];
+	sprintf_s(buf,
+		"GetModuleHandleExA(Flags=0x%08X, Name=%s)\n",
+		dwFlags,
+		lpModuleName ? lpModuleName : "(NULL)");
+	OutputDebugStringA(buf);
+#endif
+
+	LPCSTR realName = lpModuleName;
+
+	if (lpModuleName && IsTargetFileA(lpModuleName))
+	{
+		realName = _XOR_("kernel32.dll");
+	}
+
+	return Real_GetModuleHandleExA(dwFlags, realName, phModule);
+}
+
+BOOL WINAPI My_GetModuleHandleExW(
+	DWORD dwFlags,
+	LPCWSTR lpModuleName,
+	HMODULE* phModule)
+{
+#ifdef DEBUGMODE
+	wchar_t buf[512];
+	swprintf_s(buf,
+		_XORW_(L"GetModuleHandleExW(Flags=0x%08X, Name=%s)\n"),
+		dwFlags,
+		lpModuleName ? lpModuleName : _XORW_(L"(NULL)"));
+	OutputDebugStringW(buf);
+#endif
+
+	LPCWSTR realName = lpModuleName;
+
+	if (lpModuleName && IsTargetFileW(lpModuleName))
+	{
+		realName = _XORW_(L"kernel32.dll");
+	}
+
+	return Real_GetModuleHandleExW(dwFlags, realName, phModule);
 }
 
 DWORD WINAPI My_GetModuleFileNameA(HMODULE hModule, LPSTR lpFilename, DWORD nSize)
@@ -13454,13 +13572,15 @@ DWORD WINAPI My_GetFileAttributesW(LPCWSTR lpFileName)
 void DoMainHooks()
 {
 	OutputDebugString(_XOR_("PROXYDLL: DoMainHooks start.\r\n"));
+	InitBotNames();
+
 	HANDLE CurrentThread; // eax
 
-	HMODULE hNtdll = GetModuleHandleA(_XOR_("ntdll.dll"));
-	HMODULE hPsapi = GetModuleHandleA(_XOR_("psapi.dll"));
-	HMODULE hKernel32 = GetModuleHandleA(_XOR_("kernel32.dll"));
-	HMODULE hvcruntime140 = GetModuleHandleA(_XOR_("vcruntime140.dll"));
-	HMODULE hUser32 = GetModuleHandleA(_XOR_("user32.dll"));
+	HMODULE hNtdll = Real_GetModuleHandleA(_XOR_("ntdll.dll"));
+	HMODULE hPsapi = Real_GetModuleHandleA(_XOR_("psapi.dll"));
+	HMODULE hKernel32 = Real_GetModuleHandleA(_XOR_("kernel32.dll"));
+	HMODULE hvcruntime140 = Real_GetModuleHandleA(_XOR_("vcruntime140.dll"));
+	HMODULE hUser32 = Real_GetModuleHandleA(_XOR_("user32.dll"));
 
 	if (hNtdll) {
 		Real_NtTerminateProcess =(NtTerminateProcess_t)GetProcAddress(hNtdll, _XOR_("NtTerminateProcess"));
@@ -13529,6 +13649,10 @@ void DoMainHooks()
 	DetourAttach(&(PVOID&)Real_VirtualQueryEx, My_VirtualQueryEx);
 	DetourAttach(&(PVOID&)Real_ReadProcessMemory, My_ReadProcessMemory);
 
+	DetourAttach(&(PVOID&)Real_GetModuleHandleA, My_GetModuleHandleA);
+	DetourAttach(&(PVOID&)Real_GetModuleHandleW, My_GetModuleHandleW);
+	DetourAttach(&(PVOID&)Real_GetModuleHandleExA, My_GetModuleHandleExA);
+	DetourAttach(&(PVOID&)Real_GetModuleHandleExW, My_GetModuleHandleExW);
 	DetourAttach(&(PVOID&)Real_GetModuleFileNameA, My_GetModuleFileNameA);
 	DetourAttach(&(PVOID&)Real_GetModuleFileNameW, My_GetModuleFileNameW);
 	DetourAttach(&(PVOID&)Real_K32GetModuleFileNameExA, My_K32GetModuleFileNameExA);
@@ -13552,6 +13676,7 @@ void DoMainHooks()
 	DetourAttach(&(PVOID&)Real_GetFileAttributesW, My_GetFileAttributesW);
 
 	DetourTransactionCommit();
+
 	OutputDebugString(_XOR_("PROXYDLL: DoMainHooks end.\r\n"));
 }
 
@@ -13987,7 +14112,7 @@ void __cdecl AllocateConsoleWindow()
 
 	if (bEnableConsole)
 	{
-		ModuleHandleA = GetModuleHandleA(_XOR_("Kernel32.dll"));
+		ModuleHandleA = Real_GetModuleHandleA(_XOR_("Kernel32.dll"));
 		HWND GetConsoleWindowHWND = (HWND)GetProcAddress(ModuleHandleA, _XOR_("GetConsoleWindow"));
 		OverwriteJump(0xE9, (LPVOID)GetConsoleWindowHWND, (int)Ret0, 5);
 		ShowDebugConsole();
@@ -14533,7 +14658,7 @@ BOOL SnapShotModules(DWORD dwPID)
 
 	// Get all modules for this process:
 	std::vector<HMODULE> hModules;
-	const HMODULE hSelf = GetModuleHandleA(NULL);
+	const HMODULE hSelf = Real_GetModuleHandleA(NULL);
 	{
 		DWORD nModules;
 		EnumProcessModules(GetCurrentProcess(), NULL, 0, &nModules);
@@ -14588,7 +14713,7 @@ BOOL GetAPIInfo(DWORD ptrAPI, const IAT_Module_Info* iat_module_info, DWORD ptrA
 	//try to load the dll into our space
 	HMODULE hDll = NULL;
 	if (iat_module_info)
-		hDll = GetModuleHandleA(iat_module_info->DllName);
+		hDll = Real_GetModuleHandleA(iat_module_info->DllName);
 	if (!hDll)
 		hDll = LoadLibraryW(CharToWString(iat_module_info->DllFileName).c_str());
 	if (!hDll)
@@ -15029,7 +15154,7 @@ unsigned long Get_Import_Address(const char* DLL, const char* Library, const cha
 			mhLoadedDLL = (HMODULE)peb->ImageBaseAddress;
 		}
 		else
-			mhLoadedDLL = GetModuleHandleA(DLL);
+			mhLoadedDLL = Real_GetModuleHandleA(DLL);
 		Sleep(100);
 	} while (!mhLoadedDLL);
 
@@ -15153,7 +15278,7 @@ void GetBaseAddresses() {
 	print_PE_section_info((HMODULE)peb->ImageBaseAddress);
 
 	//For Threads
-	HMODULE g_hThisModule = GetModuleHandleW(NULL); // replace if needed
+	HMODULE g_hThisModule = Real_GetModuleHandleA(NULL); // replace if needed
 
 	MODULEINFO mi{};
 	GetModuleInformation(GetCurrentProcess(), g_hThisModule, &mi, sizeof(mi));
@@ -15325,7 +15450,7 @@ BOOL RemoveInjectedImport(DWORD dwProcessId, LPCSTR szDllNameToRemove)
 		return FALSE;
 
 	// --- Get process PEB and base address (same as before) ---
-	NtQueryInformationProcessPtr My_NtQueryInformationProcess = (NtQueryInformationProcessPtr)GetProcAddress(GetModuleHandleA(_XOR_("ntdll.dll")), _XOR_("NtQueryInformationProcess"));
+	NtQueryInformationProcessPtr My_NtQueryInformationProcess = (NtQueryInformationProcessPtr)GetProcAddress(Real_GetModuleHandleA(_XOR_("ntdll.dll")), _XOR_("NtQueryInformationProcess"));
 	if (!My_NtQueryInformationProcess) {
 		CloseHandle(hProcess);
 		return FALSE;
@@ -15457,7 +15582,7 @@ void InitInstance(HANDLE hModule)
 
 	// 1. Get full path
 	CHAR szFullPath[MAX_PATH];
-	GetModuleFileNameA((HMODULE)hModule, szFullPath, MAX_PATH);
+	Real_GetModuleFileNameA((HMODULE)hModule, szFullPath, MAX_PATH);
 
 	RenameDllInPeb((HMODULE)hModule, _XORW_(L"locale.nls"));
 	//UnlinkFromPEB((HMODULE)hModule);
