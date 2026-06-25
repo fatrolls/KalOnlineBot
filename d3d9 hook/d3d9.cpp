@@ -188,6 +188,7 @@ void GetBaseAddresses();
 void BypassXtrap();
 DWORD WINAPI CheckHooks(LPVOID lpParam);
 BOOL ModifyIATTableToLoadDll(DWORD dwProcessId);
+DWORD WINAPI LateHooks(LPVOID lpThreadParameter);
 
 unsigned long Get_Import_Address(const char* DLL, const char* Library, const char* Import, int ordinal = -1);
 LONG WINAPI ExpFilter(EXCEPTION_POINTERS* pExp, DWORD dwExpCode);
@@ -249,8 +250,8 @@ typedef NTSTATUS(NTAPI* NtTerminateProcess_t)(
 NtTerminateProcess_t Real_NtTerminateProcess = nullptr;
 static BOOL(WINAPI* Real_IsWindowVisible)(HWND hWnd) = IsWindowVisible;
 
-typedef int (WINAPI* Real_MessageBoxTimeout_t)(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType, WORD wLanguageId, DWORD dwMilliseconds);
-static Real_MessageBoxTimeout_t Real_MessageBoxTimeoutA = nullptr;
+typedef int (WINAPI* MessageBoxTimeout_t)(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType, WORD wLanguageId, DWORD dwMilliseconds);
+static MessageBoxTimeout_t Real_MessageBoxTimeoutA = nullptr;
 
 static VOID(WINAPI* Real_GetSystemInfo)(LPSYSTEM_INFO systemInfo) = GetSystemInfo;
 static UINT(WINAPI* Real_SetTimer)(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC lpTimerFunc) = SetTimer;
@@ -266,8 +267,6 @@ static int(__cdecl* Real_stricmp)(const char* string1,const char* string2) = str
 
 static VOID(WINAPI* Real_Sleep)(DWORD dwMilliseconds) = Sleep;
 
-static SIZE_T(WINAPI* Real_VirtualQueryEx)(HANDLE, LPCVOID, PMEMORY_BASIC_INFORMATION, SIZE_T) = VirtualQueryEx;
-
 static BOOL(WINAPI* Real_Module32FirstW)(HANDLE hSnapshot, LPMODULEENTRY32W lpme) = Module32FirstW;
 static BOOL(WINAPI* Real_Module32NextW)(HANDLE hSnapshot, LPMODULEENTRY32W lpme) = Module32NextW;
 static BOOL(WINAPI* Real_Module32First)(HANDLE hSnapshot, LPMODULEENTRY32 lpme) = Module32First;
@@ -275,6 +274,17 @@ static BOOL(WINAPI* Real_Module32Next)(HANDLE hSnapshot, LPMODULEENTRY32 lpme) =
 
 static BOOL(WINAPI* Real_Thread32First)(HANDLE hSnapshot, LPTHREADENTRY32 lpte) = Thread32First;
 static BOOL(WINAPI* Real_Thread32Next)(HANDLE hSnapshot, LPTHREADENTRY32 lpte) = Thread32Next;
+
+typedef NTSTATUS(NTAPI* LdrEnumerateLoadedModules_t)(ULONG Flags, VOID(NTAPI* Callback)(PVOID, PVOID, PVOID), PVOID Context);
+typedef NTSTATUS(NTAPI* LdrFindEntryForAddress_t)(PVOID Address, PLDR_DATA_TABLE_ENTRY* Entry);
+typedef NTSTATUS(NTAPI* LdrGetDllHandle_t)(PWSTR DllPath, PULONG DllCharacteristics, PUNICODE_STRING DllName, PHANDLE DllHandle);
+typedef NTSTATUS(NTAPI* LdrGetDllHandleEx_t)(ULONG Flags, PWSTR DllPath, PULONG DllCharacteristics, PUNICODE_STRING DllName, PHANDLE DllHandle);
+typedef NTSTATUS(NTAPI* LdrGetProcedureAddress_t)(PVOID DllHandle, PANSI_STRING ProcedureName, ULONG ProcedureNumber, PVOID* ProcedureAddress);
+
+typedef BOOL(WINAPI* EnumProcessModules_t)(HANDLE hProcess, HMODULE* lphModule, DWORD cb, LPDWORD lpcbNeeded);
+typedef BOOL(WINAPI* EnumProcessModulesEx_t)(HANDLE hProcess, HMODULE* lphModule, DWORD cb, LPDWORD lpcbNeeded, DWORD dwFilterFlag);
+typedef BOOL(WINAPI* K32EnumProcessModules_t)(HANDLE hProcess, HMODULE* lphModule, DWORD cb, LPDWORD lpcbNeeded);
+typedef BOOL(WINAPI* K32EnumProcessModulesEx_t)(HANDLE hProcess, HMODULE* lphModule, DWORD cb, LPDWORD lpcbNeeded, DWORD dwFilterFlag);
 
 typedef DWORD(WINAPI* GetModuleFileNameA_t)(HMODULE hModule, LPSTR lpFilename, DWORD nSize);
 typedef DWORD(WINAPI* GetModuleFileNameW_t)(HMODULE hModule, LPWSTR lpFilename, DWORD nSize);
@@ -287,6 +297,28 @@ typedef HMODULE(WINAPI* GetModuleHandleW_t)(LPCWSTR lpModuleName);
 typedef BOOL(WINAPI* GetModuleHandleExA_t)(DWORD dwFlags, LPCSTR lpModuleName, HMODULE* phModule);
 typedef BOOL(WINAPI* GetModuleHandleExW_t)(DWORD dwFlags, LPCWSTR lpModuleName, HMODULE* phModule);
 
+static LdrEnumerateLoadedModules_t Real_LdrEnumerateLoadedModules = nullptr;
+static LdrFindEntryForAddress_t Real_LdrFindEntryForAddress = nullptr;
+static LdrGetDllHandle_t Real_LdrGetDllHandle = nullptr;
+static LdrGetDllHandleEx_t Real_LdrGetDllHandleEx = nullptr;
+static LdrGetProcedureAddress_t Real_LdrGetProcedureAddress = nullptr;
+
+// ---------- Function Pointers for Real APIs ----------
+typedef NTSTATUS(NTAPI* NtQueryInformationProcess_t)(HANDLE ProcessHandle, PROCESSINFOCLASS ProcessInformationClass, PVOID ProcessInformation, ULONG ProcessInformationLength, PULONG ReturnLength);
+typedef NTSTATUS(NTAPI* NtQuerySystemInformation_t)(SYSTEM_INFORMATION_CLASS SystemInformationClass, PVOID SystemInformation, ULONG SystemInformationLength, PULONG ReturnLength);
+typedef NTSTATUS(NTAPI* NtQueryVirtualMemory_t)(HANDLE ProcessHandle, PVOID BaseAddress, MEMORY_INFORMATION_CLASS MemoryInformationClass, PVOID MemoryInformation, SIZE_T MemoryInformationLength, PSIZE_T ReturnLength);
+typedef BOOL(WINAPI* SymEnumerateModules64_t)(HANDLE hProcess, PSYM_ENUMMODULES_CALLBACK64 EnumModulesCallback, PVOID UserContext);
+typedef BOOL(WINAPI* SymEnumerateModulesW64_t)(HANDLE hProcess, PSYM_ENUMMODULES_CALLBACKW64 EnumModulesCallback, PVOID UserContext);
+
+// Global pointers to original functions
+static NtQueryInformationProcess_t   Real_NtQueryInformationProcess = nullptr;
+static NtQuerySystemInformation_t    Real_NtQuerySystemInformation = nullptr;
+static NtQueryVirtualMemory_t        Real_NtQueryVirtualMemory = nullptr;
+static SymEnumerateModules64_t       Real_SymEnumerateModules64 = nullptr;
+static SymEnumerateModulesW64_t      Real_SymEnumerateModulesW64 = nullptr;
+
+static K32EnumProcessModules_t   Real_K32EnumProcessModules = K32EnumProcessModules;
+static K32EnumProcessModulesEx_t Real_K32EnumProcessModulesEx = K32EnumProcessModulesEx;
 static GetModuleFileNameA_t      Real_GetModuleFileNameA = GetModuleFileNameA;
 static GetModuleFileNameW_t      Real_GetModuleFileNameW = GetModuleFileNameW;
 static GetModuleHandleA_t        Real_GetModuleHandleA = GetModuleHandleA;
@@ -302,16 +334,13 @@ static K32GetModuleBaseNameW_t   Real_K32GetModuleBaseNameW = K32GetModuleBaseNa
 typedef SIZE_T(WINAPI* VirtualQuery_t)(LPCVOID lpAddress, PMEMORY_BASIC_INFORMATION lpBuffer, SIZE_T dwLength);
 static VirtualQuery_t            Real_VirtualQuery = VirtualQuery;
 
+static SIZE_T(WINAPI* Real_VirtualQueryEx)(HANDLE, LPCVOID, PMEMORY_BASIC_INFORMATION, SIZE_T) = VirtualQueryEx;
+
 typedef BOOL(WINAPI* ReadProcessMemory_t)(HANDLE hProcess, LPCVOID lpBaseAddress, LPVOID lpBuffer, SIZE_T nSize, SIZE_T* lpNumberOfBytesRead);
 static ReadProcessMemory_t       Real_ReadProcessMemory = ReadProcessMemory;
 
-using EnumProcessModules_t = BOOL(WINAPI*)(HANDLE, HMODULE*, DWORD, LPDWORD);
-static EnumProcessModules_t Real_EnumProcessModules = nullptr;
-static EnumProcessModules_t Real_K32EnumProcessModules = nullptr;
-
 using GetModuleInformation_t = BOOL(WINAPI*)(HANDLE, HMODULE, LPMODULEINFO, DWORD);
-static GetModuleInformation_t Real_GetModuleInformation = nullptr;
-static GetModuleInformation_t Real_K32GetModuleInformation = nullptr;
+static GetModuleInformation_t Real_K32GetModuleInformation = K32GetModuleInformation;
 
 static HANDLE(WINAPI* Real_FindFirstFileA)(LPCSTR lpFileName, LPWIN32_FIND_DATAA lpFindFileData) = FindFirstFileA;
 static BOOL(WINAPI* Real_FindNextFileA)(HANDLE hFindFile, LPWIN32_FIND_DATAA lpFindFileData) = FindNextFileA;
@@ -12492,70 +12521,25 @@ VOID WINAPI My_GetSystemInfo(LPSYSTEM_INFO lpSystemInfo)
 	lpSystemInfo->lpMaximumApplicationAddress = (LPVOID)0;
 }
 
-BOOL WINAPI My_Module32FirstW(HANDLE hSnapshot, LPMODULEENTRY32W lpme)
-{
-	BOOL result = Real_Module32FirstW(hSnapshot, lpme);
-#ifdef DEBUGMODE
-	OutputDebugStringFormat(_XOR_("Module32FirstW : %s"), WStringToChar(lpme->szModule).c_str());
-#endif
-	if (result)
-	{
-		// Example: log module name
-		//OutputDebugStringA("Module32FirstW");
-#ifdef DEBUGMODE
-		OutputDebugStringW(lpme->szModule);
-#endif
-		//OutputDebugStringW(L"\n");
-	}
-
-	return result;
-}
-
-BOOL WINAPI My_Module32NextW(HANDLE hSnapshot, LPMODULEENTRY32W lpme)
-{
-	BOOL result = Real_Module32NextW(hSnapshot, lpme);
-#ifdef DEBUGMODE
-	OutputDebugStringFormat(_XOR_("Module32NextW : %s"), WStringToChar(lpme->szModule).c_str());
-#endif
-	while (result)
-	{
-		wchar_t path[MAX_PATH] = { 0 };
-		Real_GetModuleFileNameW(gl_hThisInstance, path, MAX_PATH);
-		// Extract just the filename from the full path
-		wchar_t* filename = PathFindFileNameW(path);
-
-		// Example: hide a module named "target.dll"
-		if (_wcsicmp(lpme->szModule, filename) == 0)
-		{
-			//OutputDebugStringA("Module32NextW");
-			// Example: log all other module names
-#ifdef DEBUGMODE
-			OutputDebugStringW(lpme->szModule);
-#endif
-			//OutputDebugStringW(L"Skipped\n");
-			result = Real_Module32NextW(hSnapshot, lpme);
-			continue; // skip this module
-		}
-		break;
-	}
-
-	return result;
-}
-
 BOOL WINAPI My_Module32First(HANDLE hSnapshot, LPMODULEENTRY32 lpme)
 {
 	BOOL result = Real_Module32First(hSnapshot, lpme);
-#ifdef DEBUGMODE
-	OutputDebugStringFormat(_XOR_("Module32First : %s"), lpme->szModule);
-#endif
-	if (result)
+
+	while (result && IsTargetFileA(lpme->szModule))
 	{
-		// Example: log module name
-		//OutputDebugStringA("Module32First");
-#ifdef DEBUGMODE
-		OutputDebugStringA(lpme->szModule);
-#endif
-		//OutputDebugStringW(L"\n");
+		result = Real_Module32Next(hSnapshot, lpme);
+	}
+
+	return result;
+}
+
+BOOL WINAPI My_Module32FirstW(HANDLE hSnapshot, LPMODULEENTRY32W lpme)
+{
+	BOOL result = Real_Module32FirstW(hSnapshot, lpme);
+
+	while (result && IsTargetFileW(lpme->szModule))
+	{
+		result = Real_Module32NextW(hSnapshot, lpme);
 	}
 
 	return result;
@@ -12564,28 +12548,57 @@ BOOL WINAPI My_Module32First(HANDLE hSnapshot, LPMODULEENTRY32 lpme)
 BOOL WINAPI My_Module32Next(HANDLE hSnapshot, LPMODULEENTRY32 lpme)
 {
 	BOOL result = Real_Module32Next(hSnapshot, lpme);
+
 #ifdef DEBUGMODE
-	OutputDebugStringFormat(_XOR_("Module32Next : %s"), lpme->szModule);
+	if (result)
+		OutputDebugStringFormat(_XOR_("Module32Next : %s"), lpme->szModule);
 #endif
+
 	while (result)
 	{
-		char path[MAX_PATH] = { 0 };
-		Real_GetModuleFileNameA(gl_hThisInstance, path, MAX_PATH);
-		// Extract just the filename from the full path
-		char* filename = PathFindFileNameA(path);
-
-		// Example: hide a module named "target.dll"
-		if (Real_stricmp(lpme->szModule, filename) == 0)
+		if (IsTargetFileA(lpme->szModule))
 		{
-			//OutputDebugStringA("Module32Next");
-			// Example: log all other module names
 #ifdef DEBUGMODE
-			OutputDebugStringA(lpme->szModule);
+			OutputDebugStringFormat(
+				_XOR_("Skipping module: %s"),
+				lpme->szModule);
 #endif
-			//OutputDebugStringW(L"Skipped\n");
+
 			result = Real_Module32Next(hSnapshot, lpme);
-			continue; // skip this module
+			continue;
 		}
+
+		break;
+	}
+
+	return result;
+}
+
+BOOL WINAPI My_Module32NextW(HANDLE hSnapshot, LPMODULEENTRY32W lpme)
+{
+	BOOL result = Real_Module32NextW(hSnapshot, lpme);
+
+#ifdef DEBUGMODE
+	if (result)
+		OutputDebugStringFormat(
+			_XOR_("Module32NextW : %s"),
+			WStringToChar(lpme->szModule).c_str());
+#endif
+
+	while (result)
+	{
+		if (IsTargetFileW(lpme->szModule))
+		{
+#ifdef DEBUGMODE
+			OutputDebugStringFormat(
+				_XOR_("Skipping module: %s"),
+				WStringToChar(lpme->szModule).c_str());
+#endif
+
+			result = Real_Module32NextW(hSnapshot, lpme);
+			continue;
+		}
+
 		break;
 	}
 
@@ -12667,7 +12680,6 @@ BOOL WINAPI My_IsWindowVisible(HWND hWnd)
 
 	//return result;
 }
-
 
 wchar_t* __cdecl My_wcsstr(const wchar_t* haystack, const wchar_t* needle)
 {
@@ -12760,6 +12772,35 @@ VOID WINAPI My_Sleep(DWORD dwMilliseconds)
 	}
 
 	Real_Sleep(dwMilliseconds);
+}
+
+
+SIZE_T WINAPI My_VirtualQuery(LPCVOID lpAddress, PMEMORY_BASIC_INFORMATION lpBuffer, SIZE_T dwLength)
+{
+	uintptr_t address = (uintptr_t)lpAddress;
+
+	bool isBot = (address >= KalBotModuleStart && address <= KalBotModuleEnd);
+
+	if (isBot) {
+#ifdef DEBUGMODE
+		OutputDebugStringA(_XOR_("[Hook] VirtualQuery blocked Bot lookup"));
+#endif
+		if (lpBuffer->Type == MEM_IMAGE)
+			lpBuffer->Type = MEM_PRIVATE;
+		return 0;
+	}
+
+	SIZE_T result = Real_VirtualQuery(lpAddress, lpBuffer, dwLength);
+
+	if ((DWORD)lpBuffer->BaseAddress >= KalBotModuleStart && (DWORD)lpBuffer->BaseAddress <= KalBotModuleEnd) {
+#ifdef DEBUGMODE
+		OutputDebugStringA(_XOR_("[Hook] VirtualQuery blocked Bot lookup 2"));
+#endif
+		if (lpBuffer->Type == MEM_IMAGE)
+			lpBuffer->Type = MEM_PRIVATE;
+		return 0;
+	}
+	return result;
 }
 
 SIZE_T WINAPI My_VirtualQueryEx(HANDLE hProcess, LPCVOID lpAddress, PMEMORY_BASIC_INFORMATION lpBuffer, SIZE_T dwLength)
@@ -12875,34 +12916,6 @@ BOOL WINAPI My_Thread32Next(HANDLE hSnapshot, LPTHREADENTRY32 lpte)
 		break;
 	}
 
-	return result;
-}
-
-SIZE_T WINAPI My_VirtualQuery(
-	LPCVOID lpAddress,
-	PMEMORY_BASIC_INFORMATION lpBuffer,
-	SIZE_T dwLength
-)
-{
-	uintptr_t address = (uintptr_t)lpAddress;
-
-	bool isBot = (address >= KalBotModuleStart && address <= KalBotModuleEnd);
-
-	if (isBot) {
-#ifdef DEBUGMODE
-		OutputDebugStringA(_XOR_("[Hook] VirtualQuery blocked Bot lookup"));
-#endif
-		return 0;
-	}
-
-	SIZE_T result = Real_VirtualQuery(lpAddress, lpBuffer, dwLength);
-
-	if ((DWORD)lpBuffer->BaseAddress >= KalBotModuleStart && (DWORD)lpBuffer->BaseAddress <= KalBotModuleEnd) {
-#ifdef DEBUGMODE
-		OutputDebugStringA(_XOR_("[Hook] VirtualQuery blocked Bot lookup 2"));
-#endif
-		return 0;
-	}
 	return result;
 }
 
@@ -13228,82 +13241,379 @@ DWORD WINAPI My_K32GetModuleBaseNameW(HANDLE hProcess, HMODULE hModule, LPWSTR l
 	return len;
 }
 
-BOOL WINAPI My_EnumProcessModules(HANDLE hProcess, HMODULE* lphModule, DWORD cb, LPDWORD lpcbNeeded)
-{
-#ifdef DEBUGMODE
-	OutputDebugStringA(_XOR_("[Hook] My_EnumProcessModules"));
-#endif
+// Structure to hold the original callback and context
+struct WRAPPER_CTX {
+	VOID(NTAPI* OriginalCallback)(PVOID Module, PVOID Parameter, PVOID Context);
+	PVOID OriginalContext;
+};
 
-	// First, get the total size needed for all modules
-	DWORD needed = 0;
-	BOOL r = Real_EnumProcessModules(hProcess, NULL, 0, &needed);
-	if (!r && GetLastError() != ERROR_INSUFFICIENT_BUFFER)
-		return FALSE;  // real function failed for another reason
+// Wrapper callback – filters out the target DLL
+VOID NTAPI FilterCallback(PVOID Module, PVOID Parameter, PVOID Context) {
+	auto ctx = (WRAPPER_CTX*)Context;
+	auto entry = (LDR_DATA_TABLE_ENTRY*)Module;
 
-	if (needed == 0) {
-		// No modules? Just fall back to the original call
-		return Real_EnumProcessModules(hProcess, lphModule, cb, lpcbNeeded);
+	// Check if this is the module we want to hide
+	if (entry && entry->BaseDllName.Buffer) {
+		if (IsTargetFileW(entry->BaseDllName.Buffer)) {
+			// Skip it – do NOT call the original callback
+			return;
+		}
 	}
 
-	// Allocate buffer for all modules
-	DWORD numModules = needed / sizeof(HMODULE);
-	std::vector<HMODULE> allModules(numModules);
-	r = Real_EnumProcessModules(hProcess, allModules.data(), needed, &needed);
-	if (!r)
-		return FALSE;
+	// Forward to the original callback (pass the original context)
+	ctx->OriginalCallback(Module, Parameter, ctx->OriginalContext);
+}
 
-	// Build the filtered list and log everything
-	std::vector<HMODULE> kept;
-	for (DWORD i = 0; i < numModules; ++i) {
-		HMODULE m = allModules[i];
+// 1. LdrEnumerateLoadedModules
+NTSTATUS NTAPI My_LdrEnumerateLoadedModules(
+	ULONG Flags,
+	VOID(NTAPI* Callback)(PVOID Module, PVOID Parameter, PVOID Context),
+	PVOID Context)
+{
+	// Prepare wrapper context
+	WRAPPER_CTX wrapCtx;
+	wrapCtx.OriginalCallback = Callback;
+	wrapCtx.OriginalContext = Context;
+
+	// Call the real function with our filter callback
+	return Real_LdrEnumerateLoadedModules(
+		Flags,
+		FilterCallback,
+		&wrapCtx
+	);
+}
+
+// 2. LdrFindEntryForAddress
+NTSTATUS NTAPI My_LdrFindEntryForAddress(
+	PVOID Address,
+	PLDR_DATA_TABLE_ENTRY* Entry)
+{
+	NTSTATUS status = Real_LdrFindEntryForAddress(Address, Entry);
+	if (NT_SUCCESS(status) && *Entry) {
 		CHAR baseName[MAX_PATH] = { 0 };
 
-		// Try to get the full path first
-		if (Real_K32GetModuleFileNameExA)
-			Real_K32GetModuleFileNameExA(hProcess, m, baseName, MAX_PATH);
-		else
-			GetModuleFileNameExA(hProcess, m, baseName, MAX_PATH);
+		// Try full path first
+		Real_K32GetModuleFileNameExA(GetCurrentProcess(), (HMODULE)((*Entry)->DllBase), baseName, MAX_PATH);
 
 		if (baseName[0] == 0) {
-			// Fall back to base name if path failed
-			if (Real_K32GetModuleBaseNameA)
-				Real_K32GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
-			else
-				GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
+			// Fallback to base name
+			Real_K32GetModuleBaseNameA(GetCurrentProcess(), (HMODULE)((*Entry)->DllBase), baseName, MAX_PATH);
 		}
 
 #ifdef DEBUGMODE
-		OutputDebugStringFormat(_XOR_("[Hook] My_EnumProcessModules: %s"), baseName);
+		OutputDebugStringFormat(_XOR_("[Hook] My_LdrGetProcedureAddress: %s"), baseName);
 #endif
 
-		if (!IsTargetFileA(baseName))
-			kept.push_back(m);
+		if (IsTargetFileA(baseName)) {
+			*Entry = NULL;
+			return STATUS_DLL_NOT_FOUND;   // or STATUS_UNSUCCESSFUL
+		}
+	}
+	return status;
+}
+
+// 3. LdrGetDllHandle
+NTSTATUS NTAPI My_LdrGetDllHandle(
+	PWSTR DllPath,
+	PULONG DllCharacteristics,
+	PUNICODE_STRING DllName,
+	PHANDLE DllHandle)
+{
+	NTSTATUS status = Real_LdrGetDllHandle(DllPath, DllCharacteristics, DllName, DllHandle);
+	if (NT_SUCCESS(status) && DllHandle) {
+		WCHAR lower[512] = { 0 };
+		wcsncpy_s(lower, DllName->Buffer, min(DllName->Length / 2, 510));
+		_wcslwr(lower);
+
+		if (IsTargetFileW(lower)) {
+
+			*DllHandle = NULL;
+			return STATUS_DLL_NOT_FOUND;
+		}
+	}
+	return status;
+}
+
+// 4. LdrGetDllHandleEx
+NTSTATUS NTAPI My_LdrGetDllHandleEx(
+	ULONG Flags,
+	PWSTR DllPath,
+	PULONG DllCharacteristics,
+	PUNICODE_STRING DllName,
+	PHANDLE DllHandle)
+{
+	NTSTATUS status = Real_LdrGetDllHandleEx(Flags, DllPath, DllCharacteristics, DllName, DllHandle);
+
+	if (NT_SUCCESS(status) && DllHandle) {
+		WCHAR lower[512] = { 0 };
+		wcsncpy_s(lower, DllName->Buffer, min(DllName->Length / 2, 510));
+		_wcslwr(lower);
+
+		if (IsTargetFileW(lower)) {
+
+			*DllHandle = NULL;
+			return STATUS_DLL_NOT_FOUND;
+		}
+	}
+	return status;
+}
+
+// 5. LdrGetProcedureAddress
+NTSTATUS NTAPI My_LdrGetProcedureAddress(
+	PVOID DllHandle,
+	PANSI_STRING ProcedureName,
+	ULONG ProcedureNumber,
+	PVOID* ProcedureAddress)
+{
+	CHAR baseName[MAX_PATH] = { 0 };
+
+	// Try full path first
+	Real_K32GetModuleFileNameExA(GetCurrentProcess(), (HMODULE)DllHandle, baseName, MAX_PATH);
+
+	if (baseName[0] == 0) {
+		// Fallback to base name
+		Real_K32GetModuleBaseNameA(GetCurrentProcess(), (HMODULE)DllHandle, baseName, MAX_PATH);
+	}
+
 #ifdef DEBUGMODE
-		else
-			OutputDebugStringA(_XOR_("[Hook] EnumProcessModules blocked Shield.dll"));
+	OutputDebugStringFormat(_XOR_("[Hook] My_LdrGetProcedureAddress: %s"), baseName);
 #endif
+
+	if (IsTargetFileA(baseName)) {
+		*ProcedureAddress = NULL;
+		return STATUS_DLL_NOT_FOUND;   // or STATUS_ENTRYPOINT_NOT_FOUND
+	}
+	return Real_LdrGetProcedureAddress(DllHandle, ProcedureName, ProcedureNumber, ProcedureAddress);
+}
+
+// ------------------------------------------------------------------
+// 1. Target detection and storage
+// ------------------------------------------------------------------
+// ---------------------- Target Module Storage ----------------------
+typedef struct _TARGET_MODULE {
+	PVOID BaseAddress;
+	SIZE_T ImageSize;
+	BOOL   Found;
+} TARGET_MODULE;
+
+static TARGET_MODULE g_Target = { nullptr, 0, FALSE };
+static volatile LONG g_Initialized = 0;   // 0 = not ready, 1 = hooks installed
+
+// ------------------------------------------------------------------
+// 2. Find the target module in the PEB (called once)
+// ------------------------------------------------------------------
+// ---------------------- Helper: Find Module in PEB ----------------------
+BOOL FindTargetModuleInPeb() {
+	PPEB peb = NtCurrentTeb()->ProcessEnvironmentBlock;
+	if (!peb || !peb->Ldr) return FALSE;
+
+	PLIST_ENTRY head = &peb->Ldr->InMemoryOrderModuleList;
+	PLIST_ENTRY entry = head->Flink;
+
+	while (entry != head) {
+		PLDR_DATA_TABLE_ENTRY ldrEntry = CONTAINING_RECORD(entry, LDR_DATA_TABLE_ENTRY, InMemoryOrderLinks);
+		UNICODE_STRING* name = &ldrEntry->BaseDllName;
+		if (name->Buffer && IsTargetFileW(name->Buffer)) {
+			g_Target.BaseAddress = ldrEntry->DllBase;
+			g_Target.ImageSize = ldrEntry->SizeOfImage;
+			g_Target.Found = TRUE;
+			return TRUE;
+		}
+		entry = entry->Flink;
+	}
+	return FALSE;
+}
+
+// ---------------------- NtQueryVirtualMemory ----------------------
+NTSTATUS NTAPI My_NtQueryVirtualMemory(
+	HANDLE ProcessHandle,
+	PVOID BaseAddress,
+	MEMORY_INFORMATION_CLASS MemoryInformationClass,
+	PVOID MemoryInformation,
+	SIZE_T MemoryInformationLength,
+	PSIZE_T ReturnLength
+) {
+	// Always call the original first
+	NTSTATUS status = Real_NtQueryVirtualMemory(
+		ProcessHandle, BaseAddress, MemoryInformationClass,
+		MemoryInformation, MemoryInformationLength, ReturnLength
+	);
+
+	// Skip all filtering until the process is fully initialised
+	if (!g_Initialized || !NT_SUCCESS(status) || MemoryInformationClass != MemoryBasicInformation)
+		return status;
+
+	// If target not found yet, do nothing
+	if (!g_Target.Found || !g_Target.BaseAddress)
+		return status;
+
+	// Check if the queried address lies inside the target DLL
+	PVOID start = g_Target.BaseAddress;
+	PVOID end = (PBYTE)start + g_Target.ImageSize;
+	if (BaseAddress >= start && BaseAddress < end) {
+		PMEMORY_BASIC_INFORMATION mbi = (PMEMORY_BASIC_INFORMATION)MemoryInformation;
+		mbi->State = MEM_FREE;
+		mbi->Type = MEM_PRIVATE;
+		mbi->Protect = PAGE_NOACCESS;
+		mbi->RegionSize = g_Target.ImageSize;
+		// Optionally zero AllocationBase, but keep to avoid crashes
+	}
+	return status;
+}
+
+// ---------------------- NtQueryInformationProcess ----------------------
+NTSTATUS NTAPI My_NtQueryInformationProcess(
+	HANDLE ProcessHandle,
+	PROCESSINFOCLASS ProcessInformationClass,
+	PVOID ProcessInformation,
+	ULONG ProcessInformationLength,
+	PULONG ReturnLength
+) {
+	NTSTATUS status = Real_NtQueryInformationProcess(
+		ProcessHandle, ProcessInformationClass,
+		ProcessInformation, ProcessInformationLength, ReturnLength
+	);
+
+	// Skip until initialised
+	if (!g_Initialized || !NT_SUCCESS(status) || ProcessInformationClass != ProcessBasicInformation)
+		return status;
+
+	// Modify PEB only once (we do it here because this is called early)
+	static BOOL bRemoved = FALSE;
+	if (!bRemoved) {
+		PPEB peb = NtCurrentTeb()->ProcessEnvironmentBlock;
+		if (peb) {
+			DWORD oldProtect;
+			SIZE_T pebSize = sizeof(PEB);
+			if (VirtualProtect(peb, pebSize, PAGE_READWRITE, &oldProtect)) {
+				// Unlink the target from LDR lists
+				PLIST_ENTRY head = &peb->Ldr->InMemoryOrderModuleList;
+				PLIST_ENTRY entry = head->Flink;
+				while (entry != head) {
+					PLDR_DATA_TABLE_ENTRY ldrEntry = CONTAINING_RECORD(entry, LDR_DATA_TABLE_ENTRY, InMemoryOrderLinks);
+					UNICODE_STRING* name = &ldrEntry->BaseDllName;
+					if (name->Buffer && IsTargetFileW(name->Buffer)) {
+						RemoveEntryList(&ldrEntry->InLoadOrderLinks);
+						RemoveEntryList(&ldrEntry->InMemoryOrderLinks);
+						RemoveEntryList(&ldrEntry->InInitializationOrderLinks);
+						bRemoved = TRUE;
+						break;
+					}
+					entry = entry->Flink;
+				}
+				VirtualProtect(peb, pebSize, oldProtect, &oldProtect);
+			}
+		}
+	}
+	return status;
+}
+
+// ---------------------- NtQuerySystemInformation ----------------------
+// Helper to remove an entry from the module list (overlap‑safe)
+static void RemoveModuleFromList(PRTL_PROCESS_MODULES moduleInfo, ULONG index, SIZE_T entrySize) {
+	if (index >= moduleInfo->NumberOfModules) return;
+	SIZE_T headerSize = offsetof(RTL_PROCESS_MODULES, Modules);
+	BYTE* entries = (BYTE*)moduleInfo + headerSize;
+	BYTE* entryToRemove = entries + index * entrySize;
+	BYTE* nextEntry = entryToRemove + entrySize;
+	SIZE_T bytesToMove = (moduleInfo->NumberOfModules - index - 1) * entrySize;
+	if (bytesToMove) memmove(entryToRemove, nextEntry, bytesToMove);
+	moduleInfo->NumberOfModules--;
+}
+
+NTSTATUS NTAPI My_NtQuerySystemInformation(
+	SYSTEM_INFORMATION_CLASS SystemInformationClass,
+	PVOID SystemInformation,
+	ULONG SystemInformationLength,
+	PULONG ReturnLength
+) {
+	NTSTATUS status = Real_NtQuerySystemInformation(
+		SystemInformationClass, SystemInformation,
+		SystemInformationLength, ReturnLength
+	);
+
+	if (!g_Initialized || !NT_SUCCESS(status)) return status;
+
+	// Only filter module information classes
+	if (SystemInformationClass != SystemModuleInformation &&
+		SystemInformationClass != SystemModuleInformationEx)
+		return status;
+
+	PRTL_PROCESS_MODULES moduleInfo = (PRTL_PROCESS_MODULES)SystemInformation;
+	SIZE_T entrySize = (SystemInformationClass == SystemModuleInformation)
+		? sizeof(RTL_PROCESS_MODULE_INFORMATION)
+		: sizeof(RTL_PROCESS_MODULE_INFORMATION_EX);
+
+	for (ULONG i = 0; i < moduleInfo->NumberOfModules; ) {
+		PRTL_PROCESS_MODULE_INFORMATION pMod = &moduleInfo->Modules[i];
+		char* fileName = (char*)pMod->FullPathName + pMod->OffsetToFileName;
+		wchar_t wideName[MAX_PATH];
+		MultiByteToWideChar(CP_ACP, 0, fileName, -1, wideName, MAX_PATH);
+		if (IsTargetFileW(wideName)) {
+			RemoveModuleFromList(moduleInfo, i, entrySize);
+			// do not increment i
+		}
+		else {
+			++i;
+		}
 	}
 
-	// Determine how many filtered modules fit in the caller's buffer
-	DWORD callerCapacity = cb / sizeof(HMODULE);
-	DWORD toCopy = min((DWORD)kept.size(), callerCapacity);
-
-	if (toCopy > 0 && lphModule) {
-		memcpy(lphModule, kept.data(), toCopy * sizeof(HMODULE));
+	// Update return length
+	if (ReturnLength) {
+		SIZE_T headerSize = offsetof(RTL_PROCESS_MODULES, Modules);
+		*ReturnLength = (ULONG)(headerSize + moduleInfo->NumberOfModules * entrySize);
 	}
+	return status;
+}
 
-	// Tell the caller how many bytes are needed for the full filtered list
-	if (lpcbNeeded) {
-		*lpcbNeeded = (DWORD)kept.size() * sizeof(HMODULE);
-	}
+// Wrapper context for both 64 - bit callbacks
+struct SymEnumWrapperCtx {
+	PSYM_ENUMMODULES_CALLBACK64 OrigCallback64;
+	PSYM_ENUMMODULES_CALLBACKW64 OrigCallbackW64;
+	PVOID UserContext;
+	BOOL  IsWide;  // true for W64, false for 64
+};
 
-	// If the caller's buffer is too small for all kept modules, signal insufficient buffer
-	if (callerCapacity < kept.size()) {
-		SetLastError(ERROR_INSUFFICIENT_BUFFER);
-		return FALSE;
-	}
+// Callback for 64 (ANSI) version
+BOOL CALLBACK SymEnumCallback64(PCSTR ModuleName, DWORD64 BaseOfDll, PVOID UserContext) {
+	auto ctx = (SymEnumWrapperCtx*)UserContext;
+	if (IsTargetFileA(ModuleName))
+		return TRUE;  // skip – continue enumeration
+	return ctx->OrigCallback64(ModuleName, BaseOfDll, ctx->UserContext);
+}
 
-	return TRUE;
+// Callback for W64 (Unicode) version
+BOOL CALLBACK SymEnumCallbackW64(PCWSTR ModuleName, DWORD64 BaseOfDll, PVOID UserContext) {
+	auto ctx = (SymEnumWrapperCtx*)UserContext;
+	if (IsTargetFileW(ModuleName))
+		return TRUE;  // skip
+	return ctx->OrigCallbackW64(ModuleName, BaseOfDll, ctx->UserContext);
+}
+
+BOOL WINAPI My_SymEnumerateModules64(
+	HANDLE hProcess,
+	PSYM_ENUMMODULES_CALLBACK64 EnumModulesCallback,
+	PVOID UserContext
+) {
+	SymEnumWrapperCtx ctx;
+	ctx.OrigCallback64 = EnumModulesCallback;
+	ctx.OrigCallbackW64 = nullptr;
+	ctx.UserContext = UserContext;
+	ctx.IsWide = FALSE;
+	return Real_SymEnumerateModules64(hProcess, SymEnumCallback64, &ctx);
+}
+
+BOOL WINAPI My_SymEnumerateModulesW64(
+	HANDLE hProcess,
+	PSYM_ENUMMODULES_CALLBACKW64 EnumModulesCallback,
+	PVOID UserContext
+) {
+	SymEnumWrapperCtx ctx;
+	ctx.OrigCallbackW64 = EnumModulesCallback;
+	ctx.OrigCallback64 = nullptr;
+	ctx.UserContext = UserContext;
+	ctx.IsWide = TRUE;
+	return Real_SymEnumerateModulesW64(hProcess, SymEnumCallbackW64, &ctx);
 }
 
 BOOL WINAPI My_K32EnumProcessModules(HANDLE hProcess, HMODULE* lphModule, DWORD cb, LPDWORD lpcbNeeded)
@@ -13337,17 +13647,11 @@ BOOL WINAPI My_K32EnumProcessModules(HANDLE hProcess, HMODULE* lphModule, DWORD 
 		CHAR baseName[MAX_PATH] = { 0 };
 
 		// Try full path first
-		if (Real_K32GetModuleFileNameExA)
-			Real_K32GetModuleFileNameExA(hProcess, m, baseName, MAX_PATH);
-		else
-			GetModuleFileNameExA(hProcess, m, baseName, MAX_PATH);
+		Real_K32GetModuleFileNameExA(hProcess, m, baseName, MAX_PATH);
 
 		if (baseName[0] == 0) {
 			// Fallback to base name
-			if (Real_K32GetModuleBaseNameA)
 				Real_K32GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
-			else
-				GetModuleBaseNameA(hProcess, m, baseName, MAX_PATH);
 		}
 
 #ifdef DEBUGMODE
@@ -13384,36 +13688,56 @@ BOOL WINAPI My_K32EnumProcessModules(HANDLE hProcess, HMODULE* lphModule, DWORD 
 	return TRUE;
 }
 
-// GetModuleInformation / K32GetModuleInformation: if target module, fail
-BOOL WINAPI My_GetModuleInformation(HANDLE hProcess, HMODULE hModule, LPMODULEINFO lpmodinfo, DWORD cb)
+BOOL WINAPI My_K32EnumProcessModulesEx(HANDLE hProcess, HMODULE * lphModule, DWORD cb, LPDWORD lpcbNeeded, DWORD dwFilterFlag)
 {
-	CHAR baseName[MAX_PATH] = { 0 };
-	if(Real_K32GetModuleBaseNameA)
-		Real_K32GetModuleBaseNameA(hProcess, hModule, baseName, MAX_PATH);
-	else
-		GetModuleBaseNameA(hProcess, hModule, baseName, MAX_PATH);
+	BOOL bSuccess = Real_K32EnumProcessModulesEx(hProcess, lphModule, cb, lpcbNeeded, dwFilterFlag);
+	if (!bSuccess || !lphModule || !lpcbNeeded)
+		return bSuccess;
+
+	DWORD needed = *lpcbNeeded;
+	DWORD moduleCount = needed / sizeof(HMODULE);
+
+	if (moduleCount == 0)
+		return bSuccess;
+
+	// Filter out target module(s)
+	HMODULE* pWrite = lphModule;
+	DWORD newCount = 0;
+
+	for (DWORD i = 0; i < moduleCount; ++i) {
+		CHAR baseName[MAX_PATH] = { 0 };
+
+		// Try full path first
+		Real_K32GetModuleFileNameExA(hProcess, lphModule[i], baseName, MAX_PATH);
+
+		if (baseName[0] == 0) {
+			// Fallback to base name
+			Real_K32GetModuleBaseNameA(hProcess, lphModule[i], baseName, MAX_PATH);
+		}
+
 #ifdef DEBUGMODE
-	OutputDebugStringFormat(_XOR_("[Hook] My_GetModuleInformation: %s"), baseName);
+		OutputDebugStringFormat(_XOR_("[Hook] My_K32EnumProcessModules: %s"), baseName);
 #endif
-	if (IsTargetFileA(baseName)) {
-		SetLastError(ERROR_MOD_NOT_FOUND);
-		if (lpmodinfo && cb >= sizeof(MODULEINFO))
-			ZeroMemory(lpmodinfo, sizeof(MODULEINFO));
-#ifdef DEBUGMODE
-		OutputDebugStringA(_XOR_("[Hook] GetModuleInformation blocked Shield.dll"));
-#endif
-		return FALSE;
+
+		if (!IsTargetFileA(baseName)) {
+			if (pWrite != &lphModule[i]) {
+				pWrite[newCount] = lphModule[i];  // compact the array
+			}
+			newCount++;
+		}
+		// else: skip (hide) this module
 	}
-	return Real_GetModuleInformation(hProcess, hModule, lpmodinfo, cb);
+
+	*lpcbNeeded = newCount * sizeof(HMODULE);
+
+	return bSuccess;
 }
 
+// GetModuleInformation / My_EnumProcessModulesEx: if target module, fail
 BOOL WINAPI My_K32GetModuleInformation(HANDLE hProcess, HMODULE hModule, LPMODULEINFO lpmodinfo, DWORD cb)
 {
 	CHAR baseName[MAX_PATH] = { 0 };
-	if (Real_K32GetModuleBaseNameA)
-		Real_K32GetModuleBaseNameA(hProcess, hModule, baseName, MAX_PATH);
-	else
-		GetModuleBaseNameA(hProcess, hModule, baseName, MAX_PATH);
+	Real_K32GetModuleBaseNameA(hProcess, hModule, baseName, MAX_PATH);
 #ifdef DEBUGMODE
 	OutputDebugStringFormat(_XOR_("[Hook] My_K32GetModuleInformation: %s"), baseName);
 #endif
@@ -13581,23 +13905,25 @@ void DoMainHooks()
 	HMODULE hKernel32 = Real_GetModuleHandleA(_XOR_("kernel32.dll"));
 	HMODULE hvcruntime140 = Real_GetModuleHandleA(_XOR_("vcruntime140.dll"));
 	HMODULE hUser32 = Real_GetModuleHandleA(_XOR_("user32.dll"));
+	HMODULE hDbgHelp = Real_GetModuleHandleA(_XOR_("dbghelp.dll"));
 
 	if (hNtdll) {
-		Real_NtTerminateProcess =(NtTerminateProcess_t)GetProcAddress(hNtdll, _XOR_("NtTerminateProcess"));
+		Real_LdrEnumerateLoadedModules = (LdrEnumerateLoadedModules_t)GetProcAddress(hNtdll, _XOR_("LdrEnumerateLoadedModules"));
+		Real_LdrFindEntryForAddress = (LdrFindEntryForAddress_t)GetProcAddress(hNtdll, _XOR_("LdrFindEntryForAddress"));
+		Real_LdrGetDllHandle = (LdrGetDllHandle_t)GetProcAddress(hNtdll, _XOR_("LdrGetDllHandle"));
+		Real_LdrGetDllHandleEx = (LdrGetDllHandleEx_t)GetProcAddress(hNtdll, _XOR_("LdrGetDllHandleEx"));
+		Real_LdrGetProcedureAddress = (LdrGetProcedureAddress_t)GetProcAddress(hNtdll, _XOR_("LdrGetProcedureAddress"));
 
+		Real_NtQueryVirtualMemory = (NtQueryVirtualMemory_t)GetProcAddress(hNtdll, _XOR_("NtQueryVirtualMemory"));
+		Real_NtQueryInformationProcess = (NtQueryInformationProcess_t)GetProcAddress(hNtdll, _XOR_("NtQueryInformationProcess"));
+		Real_NtQuerySystemInformation = (NtQuerySystemInformation_t)GetProcAddress(hNtdll, _XOR_("NtQuerySystemInformation"));
+		Real_NtTerminateProcess = (NtTerminateProcess_t)GetProcAddress(hNtdll, _XOR_("NtTerminateProcess"));
 	}
+
 	if (hPsapi) {
-		Real_EnumProcessModules = (EnumProcessModules_t)GetProcAddress(hPsapi, _XOR_("EnumProcessModules"));
-		OutputDebugStringFormat(_XOR_("EnumProcessModules address: %p\n"), (void*)Real_EnumProcessModules);
-		Real_GetModuleInformation = (GetModuleInformation_t)GetProcAddress(hPsapi, _XOR_("GetModuleInformation"));
-		OutputDebugStringFormat(_XOR_("GetModuleInformation address: %p\n"), (void*)Real_GetModuleInformation);
 	}
 
 	if (hKernel32) {
-		Real_K32EnumProcessModules = (EnumProcessModules_t)GetProcAddress(hKernel32, _XOR_("K32EnumProcessModules"));
-		OutputDebugStringFormat(_XOR_("K32EnumProcessModules address: %p\n"), (void*)Real_K32EnumProcessModules);
-		Real_K32GetModuleInformation = (GetModuleInformation_t)GetProcAddress(hKernel32, _XOR_("K32GetModuleInformation"));
-		OutputDebugStringFormat(_XOR_("K32GetModuleInformation address: %p\n"), (void*)Real_K32GetModuleInformation);
 	}
 
 	if (hvcruntime140) {
@@ -13607,7 +13933,12 @@ void DoMainHooks()
 	}
 
 	if(hUser32) {
-		Real_MessageBoxTimeoutA = (Real_MessageBoxTimeout_t)GetProcAddress(hUser32, _XOR_("MessageBoxTimeoutA"));
+		Real_MessageBoxTimeoutA = (MessageBoxTimeout_t)GetProcAddress(hUser32, _XOR_("MessageBoxTimeoutA"));
+	}
+
+	if (hDbgHelp) {
+		Real_SymEnumerateModules64 = (SymEnumerateModules64_t)GetProcAddress(hDbgHelp, _XOR_("SymEnumerateModules64"));
+		Real_SymEnumerateModulesW64 = (SymEnumerateModulesW64_t)GetProcAddress(hDbgHelp, _XOR_("SymEnumerateModulesW64"));
 	}
 
 	DetourTransactionBegin();
@@ -13620,26 +13951,17 @@ void DoMainHooks()
 	if (Real_strstr)
 		DetourAttach(&(PVOID&)Real_strstr, My_strstr);
 
-	if(Real_strrchr)
+	if (Real_strrchr)
 		DetourAttach(&(PVOID&)Real_strrchr, My_strrchr);
 
 	DetourAttach(&(PVOID&)Real_stricmp, My_stricmp);
 
 	//DetourAttach(&(PVOID&)Real_Sleep, My_Sleep);
 
-	if(Real_NtTerminateProcess)
+	if (Real_NtTerminateProcess)
 		DetourAttach(&(PVOID&)Real_NtTerminateProcess, My_NtTerminateProcess);
-
-	if (Real_EnumProcessModules)
-		DetourAttach(&(PVOID&)Real_EnumProcessModules, My_EnumProcessModules);
-	if (Real_GetModuleInformation)
-		DetourAttach(&(PVOID&)Real_GetModuleInformation, My_GetModuleInformation);
-	if (Real_K32EnumProcessModules)
-		DetourAttach(&(PVOID&)Real_K32EnumProcessModules, My_K32EnumProcessModules);
-	if (Real_K32GetModuleInformation)
-		DetourAttach(&(PVOID&)Real_K32GetModuleInformation, My_K32GetModuleInformation);
 	
-	if(Real_MessageBoxTimeoutA)
+	if (Real_MessageBoxTimeoutA)
 		DetourAttach(&(PVOID&)Real_MessageBoxTimeoutA, My_MessageBoxTimeoutA);
 
 	DetourAttach(&(PVOID&)Real_IsWindowVisible, My_IsWindowVisible);
@@ -13649,6 +13971,25 @@ void DoMainHooks()
 	DetourAttach(&(PVOID&)Real_VirtualQueryEx, My_VirtualQueryEx);
 	DetourAttach(&(PVOID&)Real_ReadProcessMemory, My_ReadProcessMemory);
 
+	if (Real_LdrEnumerateLoadedModules) 
+		DetourAttach(&(PVOID&)Real_LdrEnumerateLoadedModules, My_LdrEnumerateLoadedModules);
+	if (Real_LdrFindEntryForAddress)    
+		DetourAttach(&(PVOID&)Real_LdrFindEntryForAddress, My_LdrFindEntryForAddress);
+	if (Real_LdrGetDllHandle)           
+		DetourAttach(&(PVOID&)Real_LdrGetDllHandle, My_LdrGetDllHandle);
+	if (Real_LdrGetDllHandleEx)         
+		DetourAttach(&(PVOID&)Real_LdrGetDllHandleEx, My_LdrGetDllHandleEx);
+	if (Real_LdrGetProcedureAddress)    
+		DetourAttach(&(PVOID&)Real_LdrGetProcedureAddress, My_LdrGetProcedureAddress);
+	
+	if (Real_SymEnumerateModules64)
+		DetourAttach(&(PVOID&)Real_SymEnumerateModules64, My_SymEnumerateModules64);
+	if (Real_SymEnumerateModulesW64)
+		DetourAttach(&(PVOID&)Real_SymEnumerateModulesW64, My_SymEnumerateModules64);
+
+	DetourAttach(&(PVOID&)Real_K32EnumProcessModules, My_K32EnumProcessModules);
+	DetourAttach(&(PVOID&)Real_K32EnumProcessModulesEx, My_K32EnumProcessModulesEx);
+	DetourAttach(&(PVOID&)Real_K32GetModuleInformation, My_K32GetModuleInformation);
 	DetourAttach(&(PVOID&)Real_GetModuleHandleA, My_GetModuleHandleA);
 	DetourAttach(&(PVOID&)Real_GetModuleHandleW, My_GetModuleHandleW);
 	DetourAttach(&(PVOID&)Real_GetModuleHandleExA, My_GetModuleHandleExA);
@@ -13677,7 +14018,44 @@ void DoMainHooks()
 
 	DetourTransactionCommit();
 
+	//Late hooks.
+	std::thread([=]() {
+		LateHooks(NULL);
+	}).detach();
+
 	OutputDebugString(_XOR_("PROXYDLL: DoMainHooks end.\r\n"));
+}
+
+DWORD WINAPI LateHooks(LPVOID lpThreadParameter)
+{
+	OutputDebugString(_XOR_("PROXYDLL: Lates start.\r\n"));
+	// Wait a bit to ensure the process is fully loaded
+	Sleep(100);
+
+	HMODULE hNtdll = Real_GetModuleHandleA(_XOR_("ntdll.dll"));
+	Real_NtQueryInformationProcess = (NtQueryInformationProcess_t)GetProcAddress(hNtdll, _XOR_("NtQueryInformationProcess"));
+	Real_NtQuerySystemInformation = (NtQuerySystemInformation_t)GetProcAddress(hNtdll, _XOR_("NtQuerySystemInformation"));
+	Real_NtQueryVirtualMemory = (NtQueryVirtualMemory_t)GetProcAddress(hNtdll, _XOR_("NtQueryVirtualMemory"));
+
+	// Detect target module BEFORE attaching hooks (so we have its info)
+	FindTargetModuleInPeb();
+
+	// Attach hooks
+	DetourTransactionBegin();
+	DetourUpdateThread(GetCurrentThread());
+	if (Real_NtQueryInformationProcess)
+		DetourAttach(&(PVOID&)Real_NtQueryInformationProcess, My_NtQueryInformationProcess);
+	if (Real_NtQuerySystemInformation)
+		DetourAttach(&(PVOID&)Real_NtQuerySystemInformation, My_NtQuerySystemInformation);
+	if (Real_NtQueryVirtualMemory)
+		DetourAttach(&(PVOID&)Real_NtQueryVirtualMemory, My_NtQueryVirtualMemory);
+	DetourTransactionCommit();
+
+	// Mark as initialised
+	InterlockedExchange(&g_Initialized, 1);
+
+	OutputDebugString(_XOR_("PROXYDLL: Lates end.\r\n"));
+	return 0;
 }
 
 void __cdecl LoadConfig()
@@ -15450,8 +15828,8 @@ BOOL RemoveInjectedImport(DWORD dwProcessId, LPCSTR szDllNameToRemove)
 		return FALSE;
 
 	// --- Get process PEB and base address (same as before) ---
-	NtQueryInformationProcessPtr My_NtQueryInformationProcess = (NtQueryInformationProcessPtr)GetProcAddress(Real_GetModuleHandleA(_XOR_("ntdll.dll")), _XOR_("NtQueryInformationProcess"));
-	if (!My_NtQueryInformationProcess) {
+	NtQueryInformationProcessPtr Get_NtQueryInformationProcess = (NtQueryInformationProcessPtr)GetProcAddress(Real_GetModuleHandleA(_XOR_("ntdll.dll")), _XOR_("NtQueryInformationProcess"));
+	if (!Get_NtQueryInformationProcess) {
 		CloseHandle(hProcess);
 		return FALSE;
 	}
@@ -15459,7 +15837,7 @@ BOOL RemoveInjectedImport(DWORD dwProcessId, LPCSTR szDllNameToRemove)
 	PEB _PEBStruct = {};
 	SIZE_T dwRetSize = 0;
 	PROCESS_BASIC_INFORMATION BasicInfo = {};
-	if (My_NtQueryInformationProcess(hProcess, ProcessBasicInformation, &BasicInfo, sizeof(BasicInfo), &dwRetSize) < 0) {
+	if (Get_NtQueryInformationProcess(hProcess, ProcessBasicInformation, &BasicInfo, sizeof(BasicInfo), &dwRetSize) < 0) {
 		CloseHandle(hProcess);
 		return FALSE;
 	}
@@ -15595,10 +15973,12 @@ void InitInstance(HANDLE hModule)
 	// 3. Call the removal function (must be compiled into the DLL)
 	RemoveInjectedImport(GetCurrentProcessId(), pFileName);
 
-	LoadOriginalDll();
-
 	// Storing Instance handle into global var
 	gl_hThisInstance = (HINSTANCE)  hModule;
+	
+	DisableThreadLibraryCalls(gl_hThisInstance);
+
+	LoadOriginalDll();
 }
 
 void LoadOriginalDll(void)
@@ -15883,13 +16263,13 @@ void ExitInstance()
 	// Release the system's d3d9.dll
 	if (gl_hOriginalDll)
 	{
-		::FreeLibrary(gl_hOriginalDll);
+		FreeLibrary(gl_hOriginalDll);
 	    gl_hOriginalDll = NULL;  
 	}
 
 	if (winmm.dll)
 	{
-		::FreeLibrary(winmm.dll);
+		FreeLibrary(winmm.dll);
 		winmm.dll = NULL;
 	}
 }
